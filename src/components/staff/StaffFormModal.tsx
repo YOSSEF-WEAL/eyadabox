@@ -1,7 +1,7 @@
 import Label from "@/components/form/Label";
 import Input from "@/components/form/input/InputField";
 import { Modal } from "@/components/ui/modal";
-import type { SaveStaffMemberInput, StaffMember, StaffRole } from "@/features/staff";
+import { STAFF_PASSWORD_MIN_LENGTH, type SaveStaffMemberInput, type SaveStaffMemberOptions, type StaffMember, type StaffRole } from "@/features/staff";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -11,17 +11,19 @@ type StaffFormModalProps = {
   error: string | null;
   isSaving: boolean;
   onClose: () => void;
-  onSave: (input: SaveStaffMemberInput) => Promise<void>;
+  onSave: (input: SaveStaffMemberInput, options?: SaveStaffMemberOptions) => Promise<void>;
 };
 
 function StaffForm({ staffMember, error, isSaving, onClose, onSave }: Omit<StaffFormModalProps, "isOpen">) {
   const { t } = useTranslation();
+  const isCreate = !staffMember;
   const [form, setForm] = useState<SaveStaffMemberInput>({
     displayName: staffMember?.displayName ?? "",
     username: staffMember?.username ?? "",
     role: staffMember?.role ?? "receptionist",
     isActive: staffMember?.isActive ?? true,
   });
+  const [password, setPassword] = useState("");
 
   const setValue = <Key extends keyof SaveStaffMemberInput>(key: Key, value: SaveStaffMemberInput[Key]) => {
     setForm((current) => ({ ...current, [key]: value }));
@@ -29,11 +31,11 @@ function StaffForm({ staffMember, error, isSaving, onClose, onSave }: Omit<Staff
 
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    await onSave(form);
+    await onSave(form, isCreate && password ? { password } : undefined);
   };
 
   return <form onSubmit={submit} className="p-6 sm:p-8">
-    <h2 className="text-title-sm font-semibold text-gray-800 dark:text-white/90">{t(staffMember ? "clinic.staff.editTitle" : "clinic.staff.addTitle")}</h2>
+    <h2 className="text-title-sm font-semibold text-gray-800 dark:text-white/90">{t(isCreate ? "clinic.staff.addTitle" : "clinic.staff.editTitle")}</h2>
     <p className="mt-1 text-theme-sm text-gray-500 dark:text-gray-400">{t("clinic.staff.formDescription")}</p>
     {error && <p className="mt-4 rounded-lg bg-error-50 p-3 text-theme-sm text-error-600 dark:bg-error-500/15 dark:text-error-400">{error}</p>}
     <div className="mt-6 grid gap-5 sm:grid-cols-2">
@@ -53,6 +55,11 @@ function StaffForm({ staffMember, error, isSaving, onClose, onSave }: Omit<Staff
           <option value="practitioner">{t("clinic.staff.roles.practitioner")}</option>
         </select>
       </div>
+      {isCreate && <div className="sm:col-span-2">
+        <Label htmlFor="staff-password">{t("clinic.staff.fields.password")}</Label>
+        <Input id="staff-password" type="password" dir="ltr" autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} />
+        <p className="mt-1 text-theme-xs text-gray-500 dark:text-gray-400">{t("clinic.staff.fields.passwordHint", { min: STAFF_PASSWORD_MIN_LENGTH })}</p>
+      </div>}
       <label className="sm:col-span-2 flex items-center gap-3 rounded-lg border border-gray-200 p-4 text-theme-sm font-medium text-gray-700 dark:border-gray-800 dark:text-gray-200">
         <input type="checkbox" checked={form.isActive} onChange={(event) => setValue("isActive", event.target.checked)} className="size-4 rounded border-gray-300 text-brand-500 focus:ring-brand-500 dark:border-gray-700" />
         {t("clinic.staff.fields.active")}

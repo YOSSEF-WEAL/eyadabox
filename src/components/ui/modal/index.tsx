@@ -22,10 +22,12 @@ export const Modal = ({ isOpen, onClose, children, className = "", showCloseButt
     let timeoutId: number | undefined;
 
     if (isOpen) {
-      setIsRendered(true);
-      frameId = requestAnimationFrame(() => setIsVisible(true));
+      frameId = requestAnimationFrame(() => {
+        setIsRendered(true);
+        setIsVisible(true);
+      });
     } else {
-      setIsVisible(false);
+      frameId = requestAnimationFrame(() => setIsVisible(false));
       timeoutId = window.setTimeout(() => setIsRendered(false), EXIT_DURATION_MS);
     }
 
@@ -50,7 +52,7 @@ export const Modal = ({ isOpen, onClose, children, className = "", showCloseButt
     return () => { document.body.style.overflow = previousOverflow; };
   }, [isRendered]);
 
-  if (!isRendered) return null;
+  if (!isRendered && !isOpen) return null;
 
   const contentClasses = isFullscreen ? "h-full w-full" : "relative w-full rounded-3xl bg-white dark:bg-gray-900";
 

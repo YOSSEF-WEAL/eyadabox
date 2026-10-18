@@ -4,8 +4,8 @@ import type { StaffRepository } from "./staffRepository";
 const STORAGE_KEY = "clinic-desk.staff";
 
 const demoStaff: StaffMember[] = [
-  { id: "ST-1001", displayName: "Clinic Administrator", username: "admin", role: "admin", isActive: true, createdAt: "2026-10-01T09:00:00.000Z", updatedAt: "2026-10-01T09:00:00.000Z" },
-  { id: "ST-1002", displayName: "Mona Reception", username: "mona", role: "receptionist", isActive: true, createdAt: "2026-10-02T09:00:00.000Z", updatedAt: "2026-10-02T09:00:00.000Z" },
+  { id: "ST-1001", displayName: "Clinic Administrator", username: "admin", role: "admin", isActive: true, hasCredentials: true, createdAt: "2026-10-01T09:00:00.000Z", updatedAt: "2026-10-01T09:00:00.000Z" },
+  { id: "ST-1002", displayName: "Mona Reception", username: "mona", role: "receptionist", isActive: true, hasCredentials: false, createdAt: "2026-10-02T09:00:00.000Z", updatedAt: "2026-10-02T09:00:00.000Z" },
 ];
 
 function readStaff(): StaffMember[] {
@@ -30,11 +30,11 @@ export class BrowserStaffRepository implements StaffRepository {
     return readStaff().find((member) => member.id === id) ?? null;
   }
 
-  async create(input: SaveStaffMemberInput): Promise<StaffMember> {
+  async create(input: SaveStaffMemberInput, password: string | null = null): Promise<StaffMember> {
     const staff = readStaff();
     if (staff.some((member) => member.username === input.username)) throw new Error("STAFF_USERNAME_TAKEN");
     const now = new Date().toISOString();
-    const member: StaffMember = { id: `ST-${String(1000 + staff.length + 1).padStart(4, "0")}`, ...input, createdAt: now, updatedAt: now };
+    const member: StaffMember = { id: `ST-${String(1000 + staff.length + 1).padStart(4, "0")}`, hasCredentials: Boolean(password), ...input, createdAt: now, updatedAt: now };
     writeStaff([...staff, member]);
     return member;
   }
@@ -48,5 +48,24 @@ export class BrowserStaffRepository implements StaffRepository {
     staff[index] = member;
     writeStaff(staff);
     return member;
+  }
+
+  async createCredentials(id: string): Promise<void> {
+    const staff = readStaff();
+    const member = staff.find((item) => item.id === id);
+    if (!member) throw new Error("STAFF_NOT_FOUND");
+    if (member.hasCredentials) throw new Error("STAFF_CREDENTIALS_ALREADY_SET");
+    member.hasCredentials = true;
+    member.updatedAt = new Date().toISOString();
+    writeStaff(staff);
+  }
+
+  async resetPassword(id: string): Promise<void> {
+    const staff = readStaff();
+    const member = staff.find((item) => item.id === id);
+    if (!member) throw new Error("STAFF_NOT_FOUND");
+    if (!member.hasCredentials) throw new Error("STAFF_CREDENTIALS_MISSING");
+    member.updatedAt = new Date().toISOString();
+    writeStaff(staff);
   }
 }

@@ -1,13 +1,13 @@
 import DangerActionCard, { type DangerRisk } from "@/components/settings/DangerActionCard";
 import DangerConfirmDialog from "@/components/settings/DangerConfirmDialog";
 import DangerExportCard from "@/components/settings/DangerExportCard";
+import { dangerZoneService, type DangerAction, type ExportKind, type LocalBackup } from "@/features/danger-zone";
 import { isTauriRuntime } from "@/lib/runtime/isTauriRuntime";
-import { invoke } from "@tauri-apps/api/core";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-type Action = "appointments" | "patients" | "practitioners" | "operational" | "factory_reset";
-type Backup = { name: string };
+type Action = DangerAction;
+type Backup = LocalBackup;
 type Dialog = { kind: "action"; action: Action } | { kind: "backup" };
 
 const DATA_ACTIONS: Array<{ action: Action; risk: DangerRisk }> = [
@@ -29,18 +29,21 @@ export default function DangerZoneCard() {
   const [busy, setBusy] = useState(false);
   const [dialogError, setDialogError] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ tone: "success" | "error"; text: string } | null>(null);
-  const [exportKind, setExportKind] = useState<"patients" | "appointments" | null>(null);
+  const [exportKind, setExportKind] = useState<ExportKind | null>(null);
 
-  const loadBackups = useCallback(async () => {
-    setBackupsState("loading");
-    try {
-      const items = await invoke<Backup[]>("list_local_backups");
-      setBackups(items);
-      setBackupName((current) => (items.some((item) => item.name === current) ? current : (items[0]?.name ?? "")));
-      setBackupsState("ready");
-    } catch {
-      setBackupsState("error");
-    }
+  const backupsRequestIdRef = useRef(0);
+  const loadBackups = useCallback(() => {
+    const requestId = ++backupsRequestIdRef.current;
+    return dangerZoneService.listBackups()
+      .then((items) => {
+        if (requestId !== backupsRequestIdRef.current) return;
+        setBackups(items);
+        setBackupName((current) => (items.some((item) => item.name === current) ? current : (items[0]?.name ?? "")));
+        setBackupsState("ready");
+      })
+      .catch(() => {
+        if (requestId === backupsRequestIdRef.current) setBackupsState("error");
+      });
   }, []);
 
   useEffect(() => {
@@ -65,14 +68,16 @@ export default function DangerZoneCard() {
     setDialogError(null);
     try {
       if (dialog.kind === "action") {
-        const backup = await invoke<string>("danger_zone_action", { action: dialog.action, confirmation: "DELETE" });
+        const backup = await dangerZoneService.runAction(dialog.action);
         setNotice({ tone: "success", text: t("clinic.danger.success", { backup }) });
         setDialog(null);
+        setBackupsState("loading");
         await loadBackups();
       } else {
-        await invoke("delete_local_backup", { backupName, confirmation: "DELETE" });
+        await dangerZoneService.deleteBackup(backupName);
         setNotice({ tone: "success", text: t("clinic.danger.backupDeleted") });
         setDialog(null);
+        setBackupsState("loading");
         await loadBackups();
       }
     } catch {
@@ -81,11 +86,11 @@ export default function DangerZoneCard() {
       setBusy(false);
     }
   };
-  const exportData = async (kind: "patients" | "appointments") => {
+  const exportData = async (kind: ExportKind) => {
     setExportKind(kind);
     setNotice(null);
     try {
-      const file = await invoke<string>("export_clinic_data", { kind });
+      const file = await dangerZoneService.exportData(kind);
       setNotice({ tone: "success", text: t("clinic.danger.exported", { file }) });
     } catch {
       setNotice({ tone: "error", text: t("clinic.danger.error") });

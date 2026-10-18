@@ -22,4 +22,4 @@ export interface CreatePatientInput {
   notes?: string;
 }
 
-export interface UpdatePatientInput extends CreatePatientInput {}
+export type UpdatePatientInput = CreatePatientInput;

@@ -19,14 +19,16 @@ export default function PractitionerEditor() {
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    if (!practitionerId) return;
-    try {
-      const practitioner = await practitionerService.findById(practitionerId);
-      if (!practitioner) { setError(t("clinic.practitioners.notFound")); return; }
-      setForm({ displayName: practitioner.displayName, specialty: practitioner.specialty, phone: practitioner.phone ?? "", workingHours: practitioner.workingHours });
-    } catch { setError(t("clinic.practitioners.loadError")); }
-    finally { setIsLoading(false); }
+  const load = useCallback(() => {
+    if (!practitionerId) return Promise.resolve();
+    return practitionerService.findById(practitionerId)
+      .then((practitioner) => {
+        if (!practitioner) { setError(t("clinic.practitioners.notFound")); return; }
+        setError(null);
+        setForm({ displayName: practitioner.displayName, specialty: practitioner.specialty, phone: practitioner.phone ?? "", workingHours: practitioner.workingHours });
+      })
+      .catch(() => { setError(t("clinic.practitioners.loadError")); })
+      .finally(() => { setIsLoading(false); });
   }, [practitionerId, t]);
   useEffect(() => { void load(); }, [load]);
 

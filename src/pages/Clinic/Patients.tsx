@@ -3,10 +3,10 @@ import PatientTable from "@/components/patients/PatientTable";
 import PageBreadCrumb from "@/components/common/PageBreadCrumb";
 import PageMeta from "@/components/common/PageMeta";
 import PatientSearchControls from "@/components/patients/PatientSearchControls";
-import { patientService, type CreatePatientInput, type Patient, type PatientSearchMode } from "@/features/patients";
+import { patientService, DUPLICATE_PHONE_CODE, type CreatePatientInput, type Patient, type PatientSaveOptions, type PatientSearchMode } from "@/features/patients";
 import { useModal } from "@/hooks/useModal";
 import { PlusIcon } from "@/icons";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 
@@ -22,15 +22,21 @@ export default function Patients() {
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const loadPatients = useCallback(async (searchQuery: string) => {
-    setIsLoading(true);
-    try {
-      setPatients(await patientService.search(searchQuery, searchMode));
-    } catch {
-      setError(t("clinic.patients.loadError"));
-    } finally {
-      setIsLoading(false);
-    }
+  const requestIdRef = useRef(0);
+  const loadPatients = useCallback((searchQuery: string) => {
+    const requestId = ++requestIdRef.current;
+    return patientService.search(searchQuery, searchMode)
+      .then((result) => {
+        if (requestId !== requestIdRef.current) return;
+        setError(null);
+        setPatients(result);
+      })
+      .catch(() => {
+        if (requestId === requestIdRef.current) setError(t("clinic.patients.loadError"));
+      })
+      .finally(() => {
+        if (requestId === requestIdRef.current) setIsLoading(false);
+      });
   }, [searchMode, t]);
 
   useEffect(() => { void loadPatients(query); }, [loadPatients, query]);
@@ -39,16 +45,18 @@ export default function Patients() {
   const handleEdit = (patient: Patient) => { setSelectedPatient(patient); setError(null); openModal(); };
   const handleClose = () => { setError(null); closeModal(); };
 
-  const handleSave = async (input: CreatePatientInput) => {
+  const handleSave = async (input: CreatePatientInput, options?: PatientSaveOptions) => {
     setIsSaving(true);
     setError(null);
     try {
-      if (selectedPatient) await patientService.update(selectedPatient.id, input);
-      else await patientService.create(input);
+      if (selectedPatient) await patientService.update(selectedPatient.id, input, options);
+      else await patientService.create(input, options);
+      setIsLoading(true);
       await loadPatients(query);
       closeModal();
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : t("clinic.patients.saveError"));
+      const message = saveError instanceof Error ? saveError.message : "";
+      setError(message === DUPLICATE_PHONE_CODE ? t("clinic.patients.duplicatePhoneError") : message === "PATIENT_PHONE_INVALID" ? t("clinic.patients.phoneInvalid") : saveError instanceof Error ? saveError.message : t("clinic.patients.saveError"));
     } finally {
       setIsSaving(false);
     }
@@ -66,7 +74,7 @@ export default function Patients() {
           <button type="button" onClick={handleAdd} className="inline-flex items-center justify-center gap-2 rounded-lg bg-brand-500 px-4 py-3 text-theme-sm font-medium text-white hover:bg-brand-600"><PlusIcon className="size-4" />{t("clinic.patients.addPatient")}</button>
         </div>
         <div className="p-5">
-          <div className="max-w-md"><PatientSearchControls query={query} mode={searchMode} onQueryChange={setQuery} onModeChange={(mode) => { setSearchMode(mode); setQuery(""); }} /></div>
+          <div className="max-w-md"><PatientSearchControls query={query} mode={searchMode} onQueryChange={(value) => { if (value === query) return; setIsLoading(true); setQuery(value); }} onModeChange={(mode) => { if (mode === searchMode && !query) return; setIsLoading(true); setSearchMode(mode); setQuery(""); }} /></div>
         </div>
         {isLoading ? <div className="py-14 text-center text-theme-sm text-gray-500 dark:text-gray-400">{t("clinic.actions.loading")}</div> : <PatientTable patients={patients} onEdit={handleEdit} onView={handleView} />}
       </section>

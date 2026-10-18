@@ -6,14 +6,17 @@ Create the persistent local data foundation before implementing patient or appoi
 
 ## Tables
 
-- Migration history: managed transactionally by the official Tauri SQL plugin.
-- `clinic_settings`: clinic identity, contact data, default locale, and scheduling defaults.
-- `staff_users`: local username, password hash, display name, role, active state, timestamps.
+- Migration history: managed transactionally by the official Tauri SQL plugin in `_sqlx_migrations`.
+- `clinic_settings`: clinic identity, contact data, default locale, scheduling defaults, and `session_expiry_days`.
+- `staff_users`: local username, password hash, display name, role, active state, profile fields, lockout counters, timestamps.
 - `practitioners`: practitioner profile, specialty label, active state, timestamps.
 - `patients`: internal ID, name, phone, optional date of birth, sex, address, notes, timestamps.
 - `appointments`: patient, practitioner, start/end, status, reason, notes, timestamps.
 - `working_hours`: practitioner weekday, start/end time, enabled state.
+- `auth_sessions`: persisted local session row (`id`, `staff_user_id`, `expires_at`, `created_at`).
 - `audit_log`: local administrative actions that affect data integrity.
+
+Migrations currently applied: `0001_clinic_core_schema`, `0002_auth_security`, `0003_staff_profile`, `0004_sessions_and_settings`.
 
 ## Database rules
 
@@ -21,7 +24,7 @@ Create the persistent local data foundation before implementing patient or appoi
 - Enable `PRAGMA foreign_keys = ON` for every connection.
 - Add indexes for patient name/phone, appointment practitioner/start time, appointment patient/start time, and active staff usernames.
 - Enforce appointment status values with a check constraint.
-- Use migrations that are idempotent, versioned, and recorded in `schema_migrations`.
+- Use migrations that are idempotent, versioned, and recorded by the SQL plugin in `_sqlx_migrations`.
 - Run compound operations in transactions.
 - Never store plaintext passwords. Use a modern password hash in Rust.
 
@@ -35,8 +38,10 @@ Create the persistent local data foundation before implementing patient or appoi
 ## Backup design
 
 - Store the live database under Tauri app-data.
-- Export a timestamped backup through a user-selected location.
+- Create timestamped, consistent `VACUUM INTO` backups in an app-managed `backups` directory. The frontend never supplies a filesystem path.
+- Create CSV exports for patients and appointments in an app-managed `exports` directory.
 - Validate a backup before restore and create a pre-restore safety copy.
+- Export/import to a user-selected location is implemented with the `tauri-plugin-dialog` Rust dependency: `export_local_backup` snapshots a managed backup to a user-chosen file (refusing the live database and app-managed backups), and `import_local_backup` validates a user-chosen file with the restore-candidate checks before storing it as a new managed backup. Dialogs and filesystem access stay in Rust; the webview is granted no dialog/filesystem capability and supplies only a validated backup name.
 
 ## Acceptance criteria
 
@@ -51,9 +56,9 @@ Create the persistent local data foundation before implementing patient or appoi
 - Added migration `0001_clinic_core_schema.sql` with clinic, staff, practitioner, patient, appointment, working-hours, and audit tables plus indexes and constraints.
 - Added typed SQLite repository implementations for patients, practitioners (including working hours), appointments, and clinic settings. The UI calls their feature services only.
 - At runtime, Tauri selects the SQLite repositories; browser-only execution keeps the existing local-storage demo repositories.
-- A new desktop database is initialized once with linked demo clinic, practitioner, patient, and appointment data, so the calendar is usable on first launch without reseeding a used clinic.
+- A new desktop database records the applied migrations in `_sqlx_migrations`; the app then creates the single `default` clinic settings row. Linked demo clinic, practitioner, patient, and appointment records are **not** created on a normal desktop launch.
 - Native database schema and development runtime were verified after completing the local Rust/MSVC/Windows SDK prerequisites. No installer or release package was created.
 
 ## Phase change
 
-The SQLite plugin and migration implementation are retained for later desktop conversion. Current web UI work must use typed service contracts and remain independent of the Tauri runtime.
+Desktop development is active (see `PROJECT_RULES.md`). The SQLite plugin and migrations are live in the desktop app; the browser/Vite runtime still uses local-storage demo repositories for UI development and never initializes SQLite.

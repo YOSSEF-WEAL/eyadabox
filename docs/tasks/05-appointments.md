@@ -33,3 +33,4 @@ Make daily scheduling easy for reception staff and doctors.
 - The appointment form reads patients through `PatientService`; it has no direct storage access.
 - Added the clinic appointments calendar alongside the list view. Selecting a slot starts a prefilled appointment, and selecting an existing event opens its edit form.
 - Added practitioner and appointment-status filters that update both the calendar and the list together.
+- Appointments outside a practitioner's configured working hours now require an explicit confirmation. The evaluation lives in `src/features/appointments/domain/workingHours.ts` and uses the computer's local timezone and calendar-day boundaries; both the create and edit entry points call it through `AppointmentService`, which rejects an unacknowledged out-of-hours change with `APPOINTMENT_OUTSIDE_WORKING_HOURS`. Cancelled appointments are exempt, and the existing same-practitioner conflict check is unchanged.

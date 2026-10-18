@@ -30,14 +30,15 @@ Windows 7, Windows 8/8.1, and 32-bit Windows are not supported release targets. 
 
 - Local first-run onboarding for the initial clinic administrator.
 - Native local sign-in with persistent, expiring local sessions and role-aware access.
-- Patient registration, search, editing, profile history, and archive protection.
-- Appointment calendar and list views, practitioner filtering, editing, conflict prevention, and global patient/appointment search.
+- Administrator credential provisioning/reset for clinic staff, plus a self-service profile password change; passwords are hashed in Rust and never returned to React.
+- Patient registration, search by name, phone, or internal ID, editing, profile history, and archive protection, with phone normalization and duplicate-phone warnings that never silently merge records.
+- Appointment calendar and list views, practitioner filtering, editing, conflict prevention, outside-working-hours confirmation, and global patient/appointment search.
 - Practitioner profiles and weekly working hours.
 - Clinic settings organized into clinic, updates, backups, and Danger Zone tabs.
 - Native app-update checks with download-and-restart support for published signed releases.
-- Admin-only local backup, restore, CSV export, data-cleanup, and factory-reset controls with safety backups and audit events.
+- Admin-only local backup, restore, CSV export, backup export/import to a user-chosen file through native dialogs, data-cleanup, and factory-reset controls with safety backups and audit events.
 - Focused appointment notifications for overdue, today, and upcoming appointments.
-- SQLite persistence in the operating-system application-data directory when running as the desktop app.
+- SQLite persistence in the operating-system application-data directory when running as the desktop app. Demo clinic records are seeded only in an explicit development build (`VITE_SEED_DEMO_DATA=true`), never on a normal clinic launch.
 - Bilingual Arabic/English UI with RTL support.
 
 ## Product principles

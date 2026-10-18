@@ -2,7 +2,7 @@ import PageBreadCrumb from "@/components/common/PageBreadCrumb";
 import PageMeta from "@/components/common/PageMeta";
 import { practitionerService, type Practitioner } from "@/features/practitioners";
 import { EyeIcon, PencilIcon, PlusIcon } from "@/icons";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 
@@ -12,11 +12,21 @@ export default function Practitioners() {
   const [practitioners, setPractitioners] = useState<Practitioner[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const load = useCallback(async () => {
-    setIsLoading(true);
-    try { setPractitioners(await practitionerService.list()); }
-    catch { setError(t("clinic.practitioners.loadError")); }
-    finally { setIsLoading(false); }
+  const requestIdRef = useRef(0);
+  const load = useCallback(() => {
+    const requestId = ++requestIdRef.current;
+    return practitionerService.list()
+      .then((result) => {
+        if (requestId !== requestIdRef.current) return;
+        setError(null);
+        setPractitioners(result);
+      })
+      .catch(() => {
+        if (requestId === requestIdRef.current) setError(t("clinic.practitioners.loadError"));
+      })
+      .finally(() => {
+        if (requestId === requestIdRef.current) setIsLoading(false);
+      });
   }, [t]);
   useEffect(() => { void load(); }, [load]);
 

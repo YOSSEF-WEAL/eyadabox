@@ -1,6 +1,11 @@
 import { getDatabase } from "@/lib/database/client";
 import { toDatabaseError } from "@/lib/database/errors";
-import type { CreatePatientInput, Patient, UpdatePatientInput } from "../domain/types";
+import type {
+  CreatePatientInput,
+  Patient,
+  UpdatePatientInput,
+} from "../domain/types";
+import { normalizePhone } from "../domain/phone";
 import type { PatientRepository, PatientSearchMode } from "./patientRepository";
 
 type PatientRow = {
@@ -16,7 +21,8 @@ type PatientRow = {
   updated_at: string;
 };
 
-const patientColumns = "id, full_name, phone, date_of_birth, sex, address, notes, archived_at, created_at, updated_at";
+const patientColumns =
+  "id, full_name, phone, date_of_birth, sex, address, notes, archived_at, created_at, updated_at";
 
 function mapPatient(row: PatientRow): Patient {
   return {
@@ -45,7 +51,17 @@ export class SqlitePatientRepository implements PatientRepository {
       const database = await getDatabase();
       await database.execute(
         `INSERT INTO patients (${patientColumns}) VALUES ($1, $2, $3, $4, $5, $6, $7, NULL, $8, $9)`,
-        [id, input.fullName, nullable(input.phone), input.dateOfBirth ?? null, input.sex ?? null, nullable(input.address), nullable(input.notes), now, now],
+        [
+          id,
+          input.fullName,
+          nullable(input.phone),
+          input.dateOfBirth ?? null,
+          input.sex ?? null,
+          nullable(input.address),
+          nullable(input.notes),
+          now,
+          now,
+        ],
       );
       return this.requireById(id);
     } catch (error) {
@@ -56,21 +72,47 @@ export class SqlitePatientRepository implements PatientRepository {
   async findById(id: string): Promise<Patient | null> {
     try {
       const database = await getDatabase();
-      const rows = await database.select<PatientRow[]>(`SELECT ${patientColumns} FROM patients WHERE id = $1`, [id]);
+      const rows = await database.select<PatientRow[]>(
+        `SELECT ${patientColumns} FROM patients WHERE id = $1`,
+        [id],
+      );
       return rows[0] ? mapPatient(rows[0]) : null;
     } catch (error) {
       throw toDatabaseError(error, "Unable to load the patient record.");
     }
   }
 
-  async search(query: string, mode: PatientSearchMode = "name"): Promise<Patient[]> {
-    const value = `%${query.trim()}%`;
-    const searchColumn = mode === "phone" ? "phone" : "full_name";
+  async search(
+    query: string,
+    mode: PatientSearchMode = "name",
+  ): Promise<Patient[]> {
+    const trimmed = query.trim();
     try {
       const database = await getDatabase();
+      if (mode === "id") {
+        const rows = await database.select<PatientRow[]>(
+          `SELECT ${patientColumns} FROM patients WHERE archived_at IS NULL AND id LIKE $1 COLLATE NOCASE ORDER BY full_name COLLATE NOCASE ASC LIMIT 100`,
+          [`%${trimmed}%`],
+        );
+        return rows.map(mapPatient);
+      }
+      if (mode === "phone") {
+        const clauses = ["phone LIKE $1 COLLATE NOCASE"];
+        const parameters: (string | number | null)[] = [`%${trimmed}%`];
+        const normalized = normalizePhone(trimmed);
+        if (normalized && normalized !== trimmed) {
+          clauses.push("phone LIKE $2 COLLATE NOCASE");
+          parameters.push(`%${normalized}%`);
+        }
+        const rows = await database.select<PatientRow[]>(
+          `SELECT ${patientColumns} FROM patients WHERE archived_at IS NULL AND (${clauses.join(" OR ")}) ORDER BY full_name COLLATE NOCASE ASC LIMIT 100`,
+          parameters,
+        );
+        return rows.map(mapPatient);
+      }
       const rows = await database.select<PatientRow[]>(
-        `SELECT ${patientColumns} FROM patients WHERE archived_at IS NULL AND ${searchColumn} LIKE $1 COLLATE NOCASE ORDER BY full_name COLLATE NOCASE ASC LIMIT 100`,
-        [value],
+        `SELECT ${patientColumns} FROM patients WHERE archived_at IS NULL AND full_name LIKE $1 COLLATE NOCASE ORDER BY full_name COLLATE NOCASE ASC LIMIT 100`,
+        [`%${trimmed}%`],
       );
       return rows.map(mapPatient);
     } catch (error) {
@@ -78,12 +120,40 @@ export class SqlitePatientRepository implements PatientRepository {
     }
   }
 
+  async findByNormalizedPhone(
+    normalized: string,
+    excludeId?: string,
+  ): Promise<Patient[]> {
+    try {
+      const database = await getDatabase();
+      const rows = await database.select<PatientRow[]>(
+        `SELECT ${patientColumns} FROM patients WHERE archived_at IS NULL AND phone IS NOT NULL`,
+      );
+      return rows
+        .filter(
+          (row) =>
+            row.id !== excludeId && normalizePhone(row.phone) === normalized,
+        )
+        .map(mapPatient);
+    } catch (error) {
+      throw toDatabaseError(
+        error,
+        "Unable to check for duplicate phone numbers.",
+      );
+    }
+  }
+
   async recent(limit: number): Promise<Patient[]> {
     try {
       const database = await getDatabase();
-      const rows = await database.select<PatientRow[]>(`SELECT ${patientColumns} FROM patients WHERE archived_at IS NULL ORDER BY created_at DESC LIMIT $1`, [Math.max(1, Math.min(limit, 100))]);
+      const rows = await database.select<PatientRow[]>(
+        `SELECT ${patientColumns} FROM patients WHERE archived_at IS NULL ORDER BY created_at DESC LIMIT $1`,
+        [Math.max(1, Math.min(limit, 100))],
+      );
       return rows.map(mapPatient);
-    } catch (error) { throw toDatabaseError(error, "Unable to load recent patients."); }
+    } catch (error) {
+      throw toDatabaseError(error, "Unable to load recent patients.");
+    }
   }
 
   async update(id: string, input: UpdatePatientInput): Promise<Patient> {
@@ -92,9 +162,19 @@ export class SqlitePatientRepository implements PatientRepository {
       const database = await getDatabase();
       const result = await database.execute(
         "UPDATE patients SET full_name = $1, phone = $2, date_of_birth = $3, sex = $4, address = $5, notes = $6, updated_at = $7 WHERE id = $8 AND archived_at IS NULL",
-        [input.fullName, nullable(input.phone), input.dateOfBirth ?? null, input.sex ?? null, nullable(input.address), nullable(input.notes), now, id],
+        [
+          input.fullName,
+          nullable(input.phone),
+          input.dateOfBirth ?? null,
+          input.sex ?? null,
+          nullable(input.address),
+          nullable(input.notes),
+          now,
+          id,
+        ],
       );
-      if (result.rowsAffected !== 1) throw new Error("Patient record was not found.");
+      if (result.rowsAffected !== 1)
+        throw new Error("Patient record was not found.");
       return this.requireById(id);
     } catch (error) {
       throw toDatabaseError(error, "Unable to update the patient record.");
@@ -105,7 +185,10 @@ export class SqlitePatientRepository implements PatientRepository {
     const now = new Date().toISOString();
     try {
       const database = await getDatabase();
-      await database.execute("UPDATE patients SET archived_at = $1, updated_at = $2 WHERE id = $3 AND archived_at IS NULL", [now, now, id]);
+      await database.execute(
+        "UPDATE patients SET archived_at = $1, updated_at = $2 WHERE id = $3 AND archived_at IS NULL",
+        [now, now, id],
+      );
     } catch (error) {
       throw toDatabaseError(error, "Unable to archive the patient record.");
     }

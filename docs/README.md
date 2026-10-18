@@ -21,14 +21,14 @@ The initial UI languages are English and Arabic. The selected interface language
 | ID | Task | Status |
 | --- | --- | --- |
 | [00](tasks/00-requirements-and-decisions.md) | Requirements and product decisions | Complete |
-| [01](tasks/01-tauri-foundation.md) | Tauri desktop foundation | Deferred until the desktop-conversion phase |
-| [02](tasks/02-database-and-migrations.md) | SQLite schema and migrations | Deferred native verification; API design retained |
+| [01](tasks/01-tauri-foundation.md) | Tauri desktop foundation | Implemented — Tauri 2 desktop shell and local debug runtime verified; distributable packaging deferred |
+| [02](tasks/02-database-and-migrations.md) | SQLite schema and migrations | Implemented — migrations `0001`–`0004` applied natively; API design retained |
 | [03](tasks/03-application-shell.md) | Clinic application shell and navigation | In progress — navigation and clinic dashboard implemented |
-| [04](tasks/04-patients.md) | Patient management | In progress — directory, demo data, add, and edit are implemented |
-| [05](tasks/05-appointments.md) | Appointment scheduling | In progress — demo schedule, add, edit, and conflict validation are implemented |
-| [06](tasks/06-settings-and-backups.md) | Settings, backup, and restore | In progress — clinic details and default appointment duration implemented |
-| [07](tasks/07-quality-and-release.md) | Quality assurance and Windows release | Not started |
-| [08](tasks/08-local-auth-and-onboarding.md) | Local authentication and first-run onboarding | Implemented; runtime verification pending user-authorized command |
+| [04](tasks/04-patients.md) | Patient management | In progress — directory, add, edit, profile, archive, and internal-ID/phone search implemented; demo patients exist only in the browser repository |
+| [05](tasks/05-appointments.md) | Appointment scheduling | In progress — calendar/list, add, edit, and conflict plus outside-working-hours validation implemented |
+| [06](tasks/06-settings-and-backups.md) | Settings, backup, and restore | In progress — clinic details, staff credentials, admin backups, restore, CSV export, native-dialog backup export/import, and Danger Zone implemented; runtime smoke test pending |
+| [07](tasks/07-quality-and-release.md) | Quality assurance and Windows release | In progress — focused frontend and Rust tests passed; full desktop verification, installer, and release checks remain pending |
+| [08](tasks/08-local-auth-and-onboarding.md) | Local authentication and first-run onboarding | Implemented — onboarding, persistent expiring sessions, role access, admin staff credentials, and profile password change; runtime verification pending user-authorized command |
 
 Each task contains scope, implementation details, dependencies, and acceptance criteria. A task is not marked complete until its acceptance criteria have been verified without running a build unless the user explicitly asks for one.
 

@@ -24,4 +24,18 @@ There is no HTTP API, localhost server, cloud dependency, or background Node.js 
 
 ## Data protection
 
-The database is backed up through an explicit local export flow. Restore first creates a safety copy of the current database and validates the selected backup before replacement. Updates preserve the application-data directory and never reset user data.
+The database is protected through an explicit local backup and restore flow rather than an arbitrary file-export flow:
+
+- Backups are consistent SQLite `VACUUM INTO` snapshots written to an app-managed `backups` directory; the frontend supplies a backup name, never a filesystem path.
+- Restore first validates the selected backup (integrity, foreign keys, required schema and migration checksums) and then creates a timestamped safety copy of the current database before replacement, and restarts the app.
+- Admin-only CSV exports for patients and appointments are written to an app-managed `exports` directory.
+- An administrator can export a managed backup to, or import one from, a user-chosen file through native save/open dialogs implemented entirely in Rust (`tauri-plugin-dialog`); the webview passes only a validated backup name and is granted no dialog or filesystem capability. Imported files are snapshotted and validated before being stored as a new managed backup, and the live database is replaced only through the confirmed restore flow.
+
+Writable data is stored only in the operating-system application-data directory, never beside the installed executable. Updates preserve that directory and never reset user data.
+
+## Current limitations
+
+- The Tauri SQL plugin grants `sql:allow-execute` across the clinic database. A local session able to use the bridge can read tables and modify staff roles or sessions; native role checks alone therefore do not establish a security boundary against an intentionally malicious local user. Private clinical notes are not implemented. The proposed encrypted-notes design and its limits are documented in `.mece/cells/20261018-notes-design/REPORT.md`.
+- Local sessions are stored in the same database, so the session row is subject to the same device-level access assumptions as the rest of the data.
+- The destructive Danger Zone actions, the full backup/restore cycle, and session persistence have not been exercised against real clinic data; a one-time manual smoke test on disposable data is required before release.
+- The workspace-reset recovery path writes a fail-closed marker before moving any database file. If a partial move cannot be fully rolled back, the marker is kept and the app refuses to open (or recreate) the database until the file state is resolved from the preserved safety copies; recovery is manual.

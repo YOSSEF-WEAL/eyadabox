@@ -1,5 +1,5 @@
 import Database from "@tauri-apps/plugin-sql";
-import { seedDemoData } from "./seedDemoData";
+import { ensureInitialClinicSettings, seedDemoClinicRecords, shouldSeedDemoData } from "./seedDemoData";
 
 const DATABASE_PATH = "sqlite:clinic-desk.db";
 let databasePromise: Promise<Database> | undefined;
@@ -10,7 +10,8 @@ export function getDatabase(): Promise<Database> {
       await database.execute("PRAGMA foreign_keys = ON");
       await database.execute("PRAGMA journal_mode = WAL");
       await database.execute("PRAGMA busy_timeout = 5000");
-      await seedDemoData(database);
+      await ensureInitialClinicSettings(database);
+      if (shouldSeedDemoData(import.meta.env)) await seedDemoClinicRecords(database);
       return database;
     });
   }

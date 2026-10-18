@@ -2,7 +2,7 @@ import PageMeta from "@/components/common/PageMeta";
 import { appointmentService, type Appointment } from "@/features/appointments";
 import { patientService, type Patient } from "@/features/patients";
 import { CalenderIcon, CheckCircleIcon, GroupIcon, TimeIcon } from "@/icons";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 function isSameDay(value: string, target: Date) {
@@ -17,18 +17,22 @@ export default function Dashboard() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      const [appointmentData, patientData] = await Promise.all([appointmentService.list(), patientService.search("")]);
-      setAppointments(appointmentData);
-      setPatients(patientData);
-    } catch {
-      setError(t("clinic.dashboard.loadError"));
-    } finally {
-      setIsLoading(false);
-    }
+  const requestIdRef = useRef(0);
+  const load = useCallback(() => {
+    const requestId = ++requestIdRef.current;
+    return Promise.all([appointmentService.list(), patientService.search("")])
+      .then(([appointmentData, patientData]) => {
+        if (requestId !== requestIdRef.current) return;
+        setError(null);
+        setAppointments(appointmentData);
+        setPatients(patientData);
+      })
+      .catch(() => {
+        if (requestId === requestIdRef.current) setError(t("clinic.dashboard.loadError"));
+      })
+      .finally(() => {
+        if (requestId === requestIdRef.current) setIsLoading(false);
+      });
   }, [t]);
 
   useEffect(() => { void load(); }, [load]);

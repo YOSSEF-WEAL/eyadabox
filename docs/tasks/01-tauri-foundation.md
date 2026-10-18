@@ -4,7 +4,7 @@
 
 - Windows desktop prerequisites were prepared: Rust is available under the user Cargo directory, MSVC Build Tools with C++ tools are installed, and Windows SDK 10.0.26100 was repaired to include system libraries.
 - Verified the Rust layer with `cargo check` and launched `clinic_desk.exe` in Tauri development mode. No installer or release package was created.
-- Verified the running desktop UI against the Vite development server. It now selects the SQLite feature repositories and initializes a fresh application-data database with linked demo records on first use.
+- Verified the running desktop UI against the Vite development server. It now selects the SQLite feature repositories and initializes the application-data database on first use. Demo clinic records are no longer created on a normal launch: they are seeded only when a Vite development build sets `VITE_SEED_DEMO_DATA=true`.
 
 - Tauri was initialized in `src-tauri/` on 2026-10-14.
 - The frontend API and CLI packages are installed.

@@ -1,12 +1,50 @@
-import type { CreatePatientInput, Patient, UpdatePatientInput } from "../domain/types";
+import type {
+  CreatePatientInput,
+  Patient,
+  UpdatePatientInput,
+} from "../domain/types";
+import { normalizePhone } from "../domain/phone";
 import type { PatientRepository, PatientSearchMode } from "./patientRepository";
 
 const STORAGE_KEY = "clinic-desk.demo-patients";
 
 const demoPatients: Patient[] = [
-  { id: "PT-1001", fullName: "Ahmed Hassan", phone: "01001234567", dateOfBirth: "1988-04-15", sex: "male", address: "Cairo", notes: null, archivedAt: null, createdAt: "2026-10-01T09:00:00.000Z", updatedAt: "2026-10-01T09:00:00.000Z" },
-  { id: "PT-1002", fullName: "Mariam Ali", phone: "01007654321", dateOfBirth: "1994-11-02", sex: "female", address: "Giza", notes: "Prefers afternoon appointments.", archivedAt: null, createdAt: "2026-10-03T11:30:00.000Z", updatedAt: "2026-10-03T11:30:00.000Z" },
-  { id: "PT-1003", fullName: "Omar Khaled", phone: "01112345678", dateOfBirth: null, sex: "unspecified", address: null, notes: null, archivedAt: null, createdAt: "2026-10-06T08:15:00.000Z", updatedAt: "2026-10-06T08:15:00.000Z" },
+  {
+    id: "PT-1001",
+    fullName: "Ahmed Hassan",
+    phone: "01001234567",
+    dateOfBirth: "1988-04-15",
+    sex: "male",
+    address: "Cairo",
+    notes: null,
+    archivedAt: null,
+    createdAt: "2026-10-01T09:00:00.000Z",
+    updatedAt: "2026-10-01T09:00:00.000Z",
+  },
+  {
+    id: "PT-1002",
+    fullName: "Mariam Ali",
+    phone: "01007654321",
+    dateOfBirth: "1994-11-02",
+    sex: "female",
+    address: "Giza",
+    notes: "Prefers afternoon appointments.",
+    archivedAt: null,
+    createdAt: "2026-10-03T11:30:00.000Z",
+    updatedAt: "2026-10-03T11:30:00.000Z",
+  },
+  {
+    id: "PT-1003",
+    fullName: "Omar Khaled",
+    phone: "01112345678",
+    dateOfBirth: null,
+    sex: "unspecified",
+    address: null,
+    notes: null,
+    archivedAt: null,
+    createdAt: "2026-10-06T08:15:00.000Z",
+    updatedAt: "2026-10-06T08:15:00.000Z",
+  },
 ];
 
 function readPatients(): Patient[] {
@@ -50,20 +88,52 @@ export class BrowserPatientRepository implements PatientRepository {
     return readPatients().find((patient) => patient.id === id) ?? null;
   }
 
-  async search(query: string, mode: PatientSearchMode = "name"): Promise<Patient[]> {
+  async search(
+    query: string,
+    mode: PatientSearchMode = "name",
+  ): Promise<Patient[]> {
     const normalizedQuery = query.trim().toLocaleLowerCase();
-    return readPatients().filter((patient) =>
-      !patient.archivedAt && (!normalizedQuery || (mode === "phone" ? patient.phone ?? "" : patient.fullName).toLocaleLowerCase().includes(normalizedQuery)),
+    const normalizedPhone = normalizePhone(query);
+    return readPatients().filter((patient) => {
+      if (patient.archivedAt || !normalizedQuery) return !patient.archivedAt;
+      if (mode === "id")
+        return patient.id.toLocaleLowerCase().includes(normalizedQuery);
+      if (mode === "phone") {
+        const raw = (patient.phone ?? "").toLocaleLowerCase();
+        if (raw.includes(normalizedQuery)) return true;
+        return (
+          normalizedPhone !== null &&
+          normalizePhone(patient.phone) === normalizedPhone
+        );
+      }
+      return patient.fullName.toLocaleLowerCase().includes(normalizedQuery);
+    });
+  }
+
+  async findByNormalizedPhone(
+    normalized: string,
+    excludeId?: string,
+  ): Promise<Patient[]> {
+    return readPatients().filter(
+      (patient) =>
+        !patient.archivedAt &&
+        patient.id !== excludeId &&
+        normalizePhone(patient.phone) === normalized,
     );
   }
 
   async recent(limit: number): Promise<Patient[]> {
-    return readPatients().filter((patient) => !patient.archivedAt).sort((first, second) => second.createdAt.localeCompare(first.createdAt)).slice(0, limit);
+    return readPatients()
+      .filter((patient) => !patient.archivedAt)
+      .sort((first, second) => second.createdAt.localeCompare(first.createdAt))
+      .slice(0, limit);
   }
 
   async update(id: string, input: UpdatePatientInput): Promise<Patient> {
     const patients = readPatients();
-    const index = patients.findIndex((patient) => patient.id === id && !patient.archivedAt);
+    const index = patients.findIndex(
+      (patient) => patient.id === id && !patient.archivedAt,
+    );
     if (index === -1) throw new Error("Patient record was not found.");
     const updatedPatient: Patient = {
       ...patients[index],

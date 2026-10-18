@@ -2,11 +2,12 @@
 
 ## What exists today
 
-- The application is developed as a React/Vite web interface.
-- Tauri wraps that interface as a native Windows desktop application and keeps the local SQLite database in the Windows application-data directory.
+- The application is a React/Vite web interface wrapped by Tauri as a native Windows desktop application. The repository contains the Tauri 2 native layer, SQLite migrations, and the local build script.
+- The current application version in `src-tauri/tauri.conf.json` is `0.1.4`.
 - The file currently created during local desktop verification is:
   - `src-tauri/target/debug/clinic_desk.exe`
 - This is a **debug/development executable**. It depends on the local development workflow and is not intended to be sent to clinic users.
+- `scripts\build-local.ps1` builds an offline x64 NSIS installer locally, deliberately skipping updater signatures. It does not publish anything; see "Release command" below for the publishable path.
 
 ## What clinic users should receive
 
@@ -78,4 +79,4 @@ https://github.com/YOSSEF-WEAL/eyadabox/releases
 
 ## Current decision
 
-No production installer has been built yet. This is deliberate: the project rule requires an explicit request before any distributable executable, packaging, or release command is run.
+No production installer or release has been verified in this review. The project rule requires an explicit request before any distributable executable, packaging, or release command is run.

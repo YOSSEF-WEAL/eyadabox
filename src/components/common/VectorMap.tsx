@@ -16,6 +16,25 @@ export type VectorMapMarker = {
   [key: string]: unknown;
 };
 
+export type VectorMapInstance = jsVectorMap & {
+  setScale?: (
+    scale: number,
+    anchorX?: number,
+    anchorY?: number,
+    isCentered?: boolean,
+    animate?: boolean,
+  ) => void;
+  _setScale?: (
+    scale: number,
+    anchorX?: number,
+    anchorY?: number,
+    isCentered?: boolean,
+    animate?: boolean,
+  ) => void;
+  _width?: number;
+  _height?: number;
+};
+
 export type VectorMapProps = {
   map?: string | Record<string, unknown>;
   containerStyle?: CSSProperties;
@@ -71,7 +90,9 @@ export type VectorMapProps = {
   ) => void;
   onViewportChange?: (scale: number, transX: number, transY: number) => void;
   onDestroyed?: () => void;
-  mapRef?: RefObject<any> | { current: any };
+  mapRef?:
+    | RefObject<VectorMapInstance | null>
+    | { current: VectorMapInstance | null };
   style?: CSSProperties;
   className?: string;
 };
@@ -175,10 +196,10 @@ export function VectorMap({
       };
     });
 
-    let mapInstance: any = null;
+    let mapInstance: VectorMapInstance | null = null;
 
     try {
-      mapInstance = new jsVectorMap({
+      const options: jsVectorMap.MapOptions = {
         selector: node,
         map: mapName,
         backgroundColor,
@@ -190,24 +211,49 @@ export function VectorMap({
         zoomMin,
         zoomAnimate,
         zoomStep,
-        ...(markers ? { markers: normalizedMarkers as any } : {}),
-        ...(markerStyle ? { markerStyle: markerStyle as any } : {}),
+        ...(markers
+          ? {
+              markers:
+                normalizedMarkers as unknown as jsVectorMap.MarkerConfig[],
+            }
+          : {}),
+        ...(markerStyle
+          ? { markerStyle: markerStyle as unknown as jsVectorMap.ElementStyle }
+          : {}),
         markersSelectable:
           markersSelectable ?? Boolean(selectedMarkers && selectedMarkers.length > 0),
         ...(markersSelectableOne !== undefined ? { markersSelectableOne } : {}),
         ...(selectedMarkers ? { selectedMarkers } : {}),
-        ...(regionStyle ? { regionStyle: regionStyle as any } : {}),
-        ...(regionLabelStyle ? { regionLabelStyle: regionLabelStyle as any } : {}),
+        ...(regionStyle
+          ? { regionStyle: regionStyle as unknown as jsVectorMap.ElementStyle }
+          : {}),
+        ...(regionLabelStyle
+          ? {
+              regionLabelStyle:
+                regionLabelStyle as unknown as jsVectorMap.ElementStyle,
+            }
+          : {}),
         regionsSelectable:
           regionsSelectable ?? Boolean(selectedRegions && selectedRegions.length > 0),
         ...(regionsSelectableOne !== undefined ? { regionsSelectableOne } : {}),
         ...(selectedRegions ? { selectedRegions } : {}),
-        ...(labels ? { labels: labels as any } : {}),
-        ...(lines ? { lines: lines as any } : {}),
-        ...(lineStyle ? { lineStyle: lineStyle as any } : {}),
-        ...(series ? { series: series as any } : {}),
-        ...(visualizeData ? { visualizeData: visualizeData as any } : {}),
-        ...(focusOn ? { focusOn: focusOn as any } : {}),
+        ...(labels ? { labels: labels as unknown as jsVectorMap.Labels } : {}),
+        ...(lines ? { lines: lines as unknown as jsVectorMap.LineConfig[] } : {}),
+        ...(lineStyle
+          ? { lineStyle: lineStyle as unknown as jsVectorMap.LineStyle }
+          : {}),
+        ...(series
+          ? { series: series as unknown as jsVectorMap.SeriesOptions }
+          : {}),
+        ...(visualizeData
+          ? {
+              visualizeData:
+                visualizeData as unknown as jsVectorMap.VisualizeDataOptions,
+            }
+          : {}),
+        ...(focusOn
+          ? { focusOn: focusOn as unknown as jsVectorMap.FocusConfig }
+          : {}),
         ...(onLoaded ? { onLoaded } : {}),
         ...(onRegionClick ? { onRegionClick } : {}),
         ...(onMarkerClick ? { onMarkerClick } : {}),
@@ -217,57 +263,66 @@ export function VectorMap({
           ? { onRegionTooltipShow }
           : onRegionTipShow
             ? {
-                onRegionTooltipShow: (event: any, tooltip: any, code: string) =>
-                  onRegionTipShow(event, tooltip, code),
+                onRegionTooltipShow: (
+                  event: unknown,
+                  tooltip: unknown,
+                  code: string,
+                ) => onRegionTipShow(event, tooltip, code),
               }
             : {}),
         ...(onMarkerTooltipShow
           ? { onMarkerTooltipShow }
           : onMarkerTipShow
             ? {
-                onMarkerTooltipShow: (event: any, tooltip: any, index: string) =>
-                  onMarkerTipShow(event, tooltip, Number(index)),
+                onMarkerTooltipShow: (
+                  event: unknown,
+                  tooltip: unknown,
+                  index: string,
+                ) => onMarkerTipShow(event, tooltip, Number(index)),
               }
             : {}),
         ...(onViewportChange ? { onViewportChange } : {}),
         ...(onDestroyed ? { onDestroyed } : {}),
-      });
+      };
+
+      mapInstance = new jsVectorMap(options);
+      const instance = mapInstance;
 
       // Compatibility helpers for custom zoom buttons
-      if (typeof mapInstance.setScale !== "function") {
-        mapInstance.setScale = function (
+      if (typeof instance.setScale !== "function") {
+        instance.setScale = function (
           scale: number,
           anchorX?: number,
           anchorY?: number,
           isCentered?: boolean,
           animate?: boolean,
         ) {
-          if (typeof (this as any)._setScale === "function") {
-            (this as any)._setScale(scale, anchorX, anchorY, isCentered, animate);
+          if (typeof instance._setScale === "function") {
+            instance._setScale(scale, anchorX, anchorY, isCentered, animate);
           }
         };
       }
 
-      if (!Object.prototype.hasOwnProperty.call(mapInstance, "width")) {
-        Object.defineProperty(mapInstance, "width", {
+      if (!Object.prototype.hasOwnProperty.call(instance, "width")) {
+        Object.defineProperty(instance, "width", {
           get() {
-            return (this as any)._width ?? node?.clientWidth ?? 0;
+            return instance._width ?? node.clientWidth ?? 0;
           },
           configurable: true,
         });
       }
 
-      if (!Object.prototype.hasOwnProperty.call(mapInstance, "height")) {
-        Object.defineProperty(mapInstance, "height", {
+      if (!Object.prototype.hasOwnProperty.call(instance, "height")) {
+        Object.defineProperty(instance, "height", {
           get() {
-            return (this as any)._height ?? node?.clientHeight ?? 0;
+            return instance._height ?? node.clientHeight ?? 0;
           },
           configurable: true,
         });
       }
 
       if (mapRef) {
-        mapRef.current = mapInstance;
+        mapRef.current = instance;
       }
     } catch (err) {
       console.error("Failed to initialize jsVectorMap:", err);

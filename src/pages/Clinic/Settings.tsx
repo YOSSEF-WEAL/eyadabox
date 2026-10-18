@@ -20,10 +20,10 @@ export default function Settings() {
   const [saving, setSaving] = useState(false);
   const tabs: SettingsTab[] = ["clinic", "updates", "backups", "danger"];
 
-  const load = useCallback(async () => {
-    try { setSettings(await clinicSettingsService.get()); }
-    catch { setError(t("clinic.settings.loadError")); }
-  }, [t]);
+  const load = useCallback(() =>
+    clinicSettingsService.get()
+      .then((result) => { setError(null); setSettings(result); })
+      .catch(() => { setError(t("clinic.settings.loadError")); }), [t]);
   useEffect(() => { void load(); }, [load]);
 
   const setValue = <Key extends keyof ClinicSettings>(key: Key, value: ClinicSettings[Key]) => {

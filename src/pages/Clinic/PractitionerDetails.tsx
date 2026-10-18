@@ -2,7 +2,7 @@ import PageBreadCrumb from "@/components/common/PageBreadCrumb";
 import PageMeta from "@/components/common/PageMeta";
 import { practitionerService, type Practitioner } from "@/features/practitioners";
 import { PencilIcon } from "@/icons";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router";
 
@@ -12,10 +12,15 @@ export default function PractitionerDetails() {
   const { practitionerId } = useParams();
   const [practitioner, setPractitioner] = useState<Practitioner | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const load = useCallback(async () => {
-    if (!practitionerId) return;
-    setPractitioner(await practitionerService.findById(practitionerId));
-    setIsLoading(false);
+  const requestIdRef = useRef(0);
+  const load = useCallback(() => {
+    if (!practitionerId) return Promise.resolve();
+    const requestId = ++requestIdRef.current;
+    return practitionerService.findById(practitionerId).then((result) => {
+      if (requestId !== requestIdRef.current) return;
+      setPractitioner(result);
+      setIsLoading(false);
+    });
   }, [practitionerId]);
   useEffect(() => { void load(); }, [load]);
 

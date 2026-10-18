@@ -18,7 +18,7 @@ Establish the MVP scope without over-specializing the system for one medical fie
 1. An administrator configures clinic details, practitioners, working hours, and local staff accounts.
 2. A receptionist finds an existing patient or registers a new patient.
 3. The receptionist creates, reschedules, cancels, or marks an appointment complete.
-4. A doctor opens the day schedule and the patient profile, then adds a private note when required.
+4. A doctor opens the day schedule and the patient profile, then adds a private note when required. This requirement is not yet implemented: the current database access boundary does not enforce confidentiality between staff roles.
 5. An administrator creates local backups and restores them when necessary.
 
 ## Out of scope for MVP

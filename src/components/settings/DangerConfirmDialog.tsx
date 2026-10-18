@@ -1,5 +1,5 @@
 import { Modal } from "@/components/ui/modal";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 const CONFIRM_PHRASE = "DELETE";
@@ -16,20 +16,14 @@ interface DangerConfirmDialogProps {
   onConfirm: () => void;
 }
 
-export default function DangerConfirmDialog({ isOpen, title, description, sentence, confirmAction, busy = false, error, onCancel, onConfirm }: DangerConfirmDialogProps) {
+function DangerConfirmDialogContent({ title, description, sentence, confirmAction, busy = false, error, onCancel, onConfirm }: Omit<DangerConfirmDialogProps, "isOpen">) {
   const { t } = useTranslation();
   const [phrase, setPhrase] = useState("");
-
-  useEffect(() => {
-    if (!isOpen) setPhrase("");
-  }, [isOpen]);
-
-  if (!isOpen) return null;
 
   const ready = phrase === CONFIRM_PHRASE && !busy;
 
   return (
-    <Modal isOpen={isOpen} onClose={busy ? () => undefined : onCancel} showCloseButton={!busy} className="max-w-lg" closeLabel={t("clinic.danger.close")}>
+    <Modal isOpen onClose={busy ? () => undefined : onCancel} showCloseButton={!busy} className="max-w-lg" closeLabel={t("clinic.danger.close")}>
       <div className="p-6 sm:p-7">
         <p className="text-theme-xs font-semibold uppercase tracking-wide text-error-600 dark:text-error-400">{t("clinic.danger.confirmTitle")}</p>
         <h3 className="mt-1 text-title-sm font-semibold text-gray-800 dark:text-white/90">{title}</h3>
@@ -60,4 +54,9 @@ export default function DangerConfirmDialog({ isOpen, title, description, senten
       </div>
     </Modal>
   );
+}
+
+export default function DangerConfirmDialog({ isOpen, ...rest }: DangerConfirmDialogProps) {
+  if (!isOpen) return null;
+  return <DangerConfirmDialogContent {...rest} />;
 }

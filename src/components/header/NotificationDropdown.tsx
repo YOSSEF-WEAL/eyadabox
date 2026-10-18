@@ -39,9 +39,9 @@ export default function NotificationDropdown() {
   const [notifications, setNotifications] = useState<ClinicNotification[]>([]);
   const [readNotificationIds, setReadNotificationIds] = useState(getReadNotificationIds);
 
-  const loadNotifications = useCallback(async () => {
-      try {
-        const [appointments, patients] = await Promise.all([appointmentService.list(), patientService.search("")]);
+  const loadNotifications = useCallback(() => {
+    return Promise.all([appointmentService.list(), patientService.search("")])
+      .then(([appointments, patients]) => {
         const patientNames = new Map(patients.map((patient) => [patient.id, patient.fullName]));
         const now = new Date();
         const tomorrow = new Date(startOfDay(now));
@@ -60,11 +60,13 @@ export default function NotificationDropdown() {
 
         actionable.sort((first, second) => first.startsAt.getTime() - second.startsAt.getTime());
         setNotifications(actionable);
-      } catch {
+      })
+      .catch(() => {
         setNotifications([]);
-      } finally {
+      })
+      .finally(() => {
         setIsLoading(false);
-      }
+      });
   }, [t]);
 
   useEffect(() => {
