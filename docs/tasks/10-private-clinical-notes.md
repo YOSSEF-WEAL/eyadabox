@@ -1,6 +1,6 @@
 # Task 10 - Confidential clinical notes
 
-Status: implemented and covered by automated tests; not exercised in a running desktop app.
+Status: implemented, covered by automated tests, and exercised in an isolated development build on 2026-12-25. Not yet tested as an installed release.
 
 ## Decisions (approved by the project owner)
 
@@ -48,11 +48,20 @@ Migration `0005_private_notes.sql` is additive and migrations 1-4 are unchanged.
 - Existing patient and appointment notes are unchanged and remain visible to every signed-in role.
 - CSV exports do not include confidential notes.
 
-## Manual checks on disposable data
+## Development smoke test (2026-12-25)
 
-- [ ] Upgrade a v0.1.5 workspace, and separately restore a v0.1.5 backup.
-- [ ] Enable the feature, save the recovery key, issue a code to a doctor, and redeem it.
-- [ ] Add, edit and delete notes as author, administrator and another doctor; confirm a receptionist sees no panel.
-- [ ] Leave the page idle for five minutes: notes hide and unsaved text returns after unlocking. Restart: notes start locked.
-- [ ] Reset an administrator password with the recovery key and open existing notes.
-- [ ] Check English, Arabic RTL and dark mode.
+Run with a separate app identifier and empty test data; the real clinic data folder was not used.
+
+- [x] Onboarding, enabling notes, issuing and redeeming codes, wrong-password and wrong-code messages.
+- [x] Notes as author, administrator and second doctor; receptionist refused in the UI and by direct commands.
+- [x] Note text absent from the database file; unsaved text kept after a lock; notes key expired five minutes after its last use. Mouse movement over the open notes page counts as use.
+- [x] Recovery key resets the administrator password and keeps existing notes readable.
+- [x] Restore of a simulated v0.1.5 backup (schema 4, CRLF checksums), upgrade to schema 5, and notes used afterwards.
+- [x] English, Arabic RTL and dark mode for the notes screens.
+
+Fixed during the test: five clinic messages used `{{name}}`-style placeholders that were shown literally, such as the archive confirmation.
+
+Still to do on disposable data:
+
+- [ ] Install the published v0.1.5, then upgrade it with a real installer build.
+- [ ] Native file dialogs for backup export and import, and the Danger Zone actions.
