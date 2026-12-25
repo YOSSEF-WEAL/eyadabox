@@ -128,20 +128,21 @@ function AppointmentTable({
         {rows.map((row) => (
           <tr key={row.id}>
             <td>
-              {dateTime.format(new Date(row.startsAt))} –{" "}
+              {/* The schedule heading already shows its date. */}
+              {(showPatient ? time : dateTime).format(new Date(row.startsAt))} –{" "}
               {time.format(new Date(row.endsAt))}
             </td>
             {showPatient && (
               <>
                 <td>{row.patientName}</td>
-                <td>
+                <td className="whitespace-nowrap">
                   <bdi>{row.phone || "—"}</bdi>
                 </td>
               </>
             )}
             <td>{row.practitionerName}</td>
             <td>{t(`clinic.appointments.statuses.${row.status}`)}</td>
-            <td>{row.reason || "—"}</td>
+            <td className="print-reason">{row.reason || "—"}</td>
           </tr>
         ))}
         {rows.length === 0 && (

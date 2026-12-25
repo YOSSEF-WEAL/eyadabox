@@ -92,9 +92,17 @@ Use only a disposable test account/database and a separately authorized app laun
 - [ ] Cancel and complete printing repeatedly; confirm `#clinic-print-root` and its patient data disappear immediately. Navigate away while preparation is pending and verify no stale printout opens. Check a print failure returns the localized error and removes the payload.
 - [ ] Verify existing appointment/patient editing, confidential-notes locking and backup/restore behavior remain intact on disposable data. No real clinic data was used for this task.
 
+## Follow-up review (2026-12-25)
+
+- **Yearly report speed:** the per-day breakdown joined every day to the whole appointments table. On synthetic data a one-year report took about 2.7 s with 20,000 appointments and 6.5 s with 50,000. It now reads the range once and assigns each appointment to its day.
+- **Refresh after midnight:** Refresh recalculates the Today, This week and This month dates, so an app left open overnight no longer reports the previous day.
+- **Schedule layout:** narrow columns split Arabic words and phone numbers across lines. Words and phone numbers now stay whole, and the schedule no longer repeats its date on every row.
+- **Printed pages:** the report, schedule and patient summary were rendered to PDF in headless Edge with fake data, in Arabic (dark theme) and English. A4 size, repeated headers, right-to-left layout and absence of all note text were checked. Ctrl+P without a prepared document is blank.
+- Still unchecked: the print dialog inside the desktop app and a physical printer.
+
 ## Remaining limitations
 
-- No app or installer smoke test, performance benchmark or visual print check was run. The automated tests do not establish actual printer pagination or dialog behavior.
+- No app or installer smoke test was run. The desktop print dialog and physical printing remain unverified.
 - Reports use a consistent native snapshot; schedule and patient-summary preparation reuse multiple existing commands and are not one database snapshot. Concurrent edits can change data between those reads; missing references abort printing.
 - Schedule preparation loads the existing uncapped appointment list and resolves distinct patients individually. This preserves completeness but may need performance work for unusually large installations; no silent cap was introduced.
 - Direct file access and operating-system control remain outside the app's role boundary. Printed demographics/reasons are sensitive clinic data and remain under the user's physical/document-handling responsibility.

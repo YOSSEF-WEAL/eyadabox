@@ -1152,7 +1152,9 @@ pre[class*="language-"].line-numbers {
   #clinic-print-root table { width: 100%; border-collapse: collapse; margin-block: 3mm; font-size: 9pt; }
   #clinic-print-root thead { display: table-header-group; }
   #clinic-print-root tr { break-inside: avoid; page-break-inside: avoid; }
-  #clinic-print-root th, #clinic-print-root td { border: 0.5pt solid black; padding: 2mm; text-align: start; overflow-wrap: anywhere; vertical-align: top; }
+  #clinic-print-root th, #clinic-print-root td { border: 0.5pt solid black; padding: 2mm; text-align: start; overflow-wrap: break-word; vertical-align: top; }
+  /* Only the free-text reason may break inside a word; other columns keep whole words. */
+  #clinic-print-root td.print-reason { overflow-wrap: anywhere; }
   #clinic-print-root dt { font-weight: bold; }
   #clinic-print-root button, #clinic-print-root dialog { display: none !important; }
 }

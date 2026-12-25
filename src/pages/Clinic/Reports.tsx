@@ -180,7 +180,11 @@ export default function Reports() {
             size="sm"
             variant="outline"
             disabled={printing}
-            onClick={() => setRevision((r) => r + 1)}
+            onClick={() => {
+              // Recompute "today" and similar presets in case the date has changed.
+              selectPreset(filters.preset);
+              setRevision((r) => r + 1);
+            }}
           >
             {t("clinic.reports.refresh")}
           </Button>

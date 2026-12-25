@@ -2,7 +2,7 @@ use super::*;
 use rusqlite::params;
 use serde::{Deserialize, Serialize};
 
-#[derive(Clone, Debug, Deserialize, Serialize)]
+#[derive(Clone, Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct LocalDay {
     pub date: String,
@@ -56,6 +56,23 @@ pub struct Report {
     pub registered_patients: i64,
     pub practitioners: Vec<PractitionerOption>,
     pub practitioner_id: Option<String>,
+}
+
+impl Counts {
+    fn add(&mut self, status: &str) -> Result<()> {
+        let count = match status {
+            "scheduled" => &mut self.scheduled,
+            "confirmed" => &mut self.confirmed,
+            "arrived" => &mut self.arrived,
+            "completed" => &mut self.completed,
+            "no_show" => &mut self.no_show,
+            "cancelled" => &mut self.cancelled,
+            _ => return Err("DATA_UNAVAILABLE".into()),
+        };
+        *count += 1;
+        self.total += 1;
+        Ok(())
+    }
 }
 
 // Fixed SQL fragments only; every filter and boundary is bound separately.
@@ -142,20 +159,26 @@ pub fn load(db: &mut Connection, cache: &Cache, input: ReportInput) -> Result<Re
     let to = input.days.last().unwrap().to.clone();
     let filter = input.practitioner_id.clone();
     let totals=tx.query_row(&format!("SELECT {AGGREGATES} FROM appointments a WHERE a.starts_at>=?1 AND a.starts_at<?2 AND (?3 IS NULL OR a.practitioner_id=?3)"),params![from,to,filter],|r|counts(r,0)).map_err(unavailable)?;
-    let serialized = serde_json::to_string(&input.days).map_err(|_| "DATA_INVALID")?;
-    let per_day = collect(
+    // One pass over the range: joining every day to the table would scan it once per day.
+    let mut per_day: Vec<DayResult> = input
+        .days
+        .iter()
+        .map(|day| DayResult {
+            date: day.date.clone(),
+            counts: Counts::default(),
+        })
+        .collect();
+    let rows: Vec<(String, String)> = collect(
         &tx,
-        &format!(
-            "WITH days AS (SELECT json_extract(value,'$.date') AS date, json_extract(value,'$.from') AS starts, json_extract(value,'$.to') AS ends FROM json_each(?1)) SELECT days.date, {AGGREGATES} FROM days LEFT JOIN appointments a ON a.starts_at>=days.starts AND a.starts_at<days.ends AND (?2 IS NULL OR a.practitioner_id=?2) GROUP BY days.date ORDER BY days.date"
-        ),
-        params![serialized, filter],
-        |r| {
-            Ok(DayResult {
-                date: r.get(0)?,
-                counts: counts(r, 1)?,
-            })
-        },
+        "SELECT starts_at,status FROM appointments WHERE starts_at>=?1 AND starts_at<?2 AND (?3 IS NULL OR practitioner_id=?3)",
+        params![from, to, filter],
+        |r| Ok((r.get(0)?, r.get(1)?)),
     )?;
+    for (starts_at, status) in rows {
+        // Days are contiguous, so the first one ending after the start contains it.
+        let day = input.days.partition_point(|day| day.to <= starts_at);
+        per_day[day].counts.add(&status)?;
+    }
     let per_practitioner = collect(
         &tx,
         &format!(
