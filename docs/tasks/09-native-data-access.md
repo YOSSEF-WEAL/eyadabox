@@ -88,7 +88,7 @@ Rust coverage includes fresh and v0.1.5-style databases, partial upgrades, uncha
 ## Known limitations and incomplete work
 
 - Manual desktop/installer smoke testing was deliberately not performed. No app launch, web/Tauri/installer build, version bump, push, tag or release was performed. Tests used temporary databases only; the actual clinic application-data directory was never opened or changed. `.mece/` was left untouched and uncommitted.
-- Someone with direct access to the database file can read or change it, including roles and sessions. The native boundary protects application IPC, not the operating-system account or disk. Existing general notes are visible to every signed-in role. Private clinical notes, reports and printing were not implemented.
+- Someone with direct access to the database file can read or change it, including roles and sessions. The native boundary protects application IPC, not the operating-system account or disk. Existing general notes are visible to every signed-in role. Private clinical notes were added later in [task 10](10-private-clinical-notes.md); reports and printing were not implemented.
 - v0.1.5 is published at [the existing GitHub release](https://github.com/YOSSEF-WEAL/eyadabox/releases/tag/v0.1.5). Publication is not a claim that manual clinic testing passed.
 - Upgrade compatibility is verified with a temporary v0.1.5-style database and migration history, not a real clinic database. Existing data is preserved; new input limits may require shortening an unusually long legacy field when editing it.
 - No implementation blocker is known. The manual checklist below remains unexecuted.

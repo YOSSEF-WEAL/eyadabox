@@ -35,7 +35,7 @@ Writable data is stored only in the operating-system application-data directory,
 
 ## Current limitations
 
-- The webview has no database query capability. Native commands resolve the persisted session and enforce roles for every clinic operation. Someone with direct access to the database file can still read or change it, including roles and sessions. Private clinical notes are not implemented; existing patient/appointment notes are visible to all signed-in roles.
+- The webview has no database query capability. Native commands resolve the persisted session and enforce roles for every clinic operation. Someone with direct access to the database file can still read or change it, including roles and sessions. Confidential clinical notes are encrypted and limited to doctors and administrators (see [task 10](tasks/10-private-clinical-notes.md)); existing patient/appointment notes are visible to all signed-in roles.
 - Local sessions are stored in the same database, so the session row is subject to the same device-level access assumptions as the rest of the data.
 - The destructive Danger Zone actions, the full backup/restore cycle, and session persistence have not been exercised against real clinic data; a one-time manual smoke test on disposable data is required before release.
 - The workspace-reset recovery path writes a fail-closed marker before moving any database file. If a partial move cannot be fully rolled back, the marker is kept and the app refuses to open (or recreate) the database until the file state is resolved from the preserved safety copies; recovery is manual.

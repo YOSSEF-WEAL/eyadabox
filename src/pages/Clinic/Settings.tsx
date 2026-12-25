@@ -5,11 +5,12 @@ import PageMeta from "@/components/common/PageMeta";
 import AppUpdateCard from "@/components/settings/AppUpdateCard";
 import DatabaseBackupCard from "@/components/settings/DatabaseBackupCard";
 import DangerZoneCard from "@/components/settings/DangerZoneCard";
+import PrivateNotesSecurityCard from "@/components/private-notes/PrivateNotesSecurityCard";
 import { clinicSettingsService, type ClinicSettings } from "@/features/settings";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-type SettingsTab = "clinic" | "updates" | "backups" | "danger";
+type SettingsTab = "clinic" | "privateNotes" | "updates" | "backups" | "danger";
 
 export default function Settings() {
   const { t } = useTranslation();
@@ -18,7 +19,7 @@ export default function Settings() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
   const [saving, setSaving] = useState(false);
-  const tabs: SettingsTab[] = ["clinic", "updates", "backups", "danger"];
+  const tabs: SettingsTab[] = ["clinic", "privateNotes", "updates", "backups", "danger"];
 
   const load = useCallback(() =>
     clinicSettingsService.get()
@@ -72,6 +73,7 @@ export default function Settings() {
             <div className="mt-7 flex justify-end"><button type="submit" disabled={saving} className="rounded-lg bg-brand-500 px-4 py-3 text-theme-sm font-medium text-white transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50">{t(saving ? "clinic.actions.saving" : "clinic.actions.save")}</button></div>
           </form>}
         </div>}
+        {activeTab === "privateNotes" && <div id="settings-panel-privateNotes" role="tabpanel" aria-labelledby="settings-tab-privateNotes"><PrivateNotesSecurityCard /></div>}
         {activeTab === "updates" && <div id="settings-panel-updates" role="tabpanel" aria-labelledby="settings-tab-updates"><AppUpdateCard /></div>}
         {activeTab === "backups" && <div id="settings-panel-backups" role="tabpanel" aria-labelledby="settings-tab-backups"><DatabaseBackupCard /></div>}
         {activeTab === "danger" && <div id="settings-panel-danger" role="tabpanel" aria-labelledby="settings-tab-danger"><DangerZoneCard /></div>}

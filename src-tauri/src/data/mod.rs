@@ -2,6 +2,7 @@
 pub mod appointments;
 pub mod patients;
 pub mod practitioners;
+pub mod private_notes;
 pub mod settings;
 pub mod staff;
 

@@ -73,6 +73,8 @@ pub fn admin_reset_staff_password_core(
         return Err("STAFF_LAST_ADMIN_REQUIRED".into());
     }
     invalidate_staff_sessions(&tx, &staff_user_id)?;
+    // The old password wrapped their notes key; an administrator issues a new access code.
+    private_notes::drop_access(&tx, &staff_user_id)?;
     audit_event(
         &tx,
         Some(&actor.id),
@@ -138,6 +140,9 @@ pub fn admin_set_staff_access_core(
     .map_err(|_| "STAFF_UNAVAILABLE")?;
     if !is_active {
         invalidate_staff_sessions(&tx, &staff_user_id)?;
+    }
+    if !is_active || role == "receptionist" {
+        private_notes::drop_access(&tx, &staff_user_id)?;
     }
     let details = serde_json::json!({ "role": role, "isActive": is_active }).to_string();
     audit_event(
@@ -283,6 +288,9 @@ pub fn admin_update_staff_core(
   ).map_err(|_| "STAFF_USERNAME_TAKEN")?;
     if !is_active {
         invalidate_staff_sessions(&tx, &staff_user_id)?;
+    }
+    if !is_active || role == "receptionist" {
+        private_notes::drop_access(&tx, &staff_user_id)?;
     }
     if active_credentialed_admin_count(&tx)? == 0 {
         return Err("STAFF_LAST_ADMIN_REQUIRED".into());

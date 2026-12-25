@@ -2,6 +2,7 @@ import AppointmentFormModal from "@/components/appointments/AppointmentFormModal
 import PageBreadCrumb from "@/components/common/PageBreadCrumb";
 import PageMeta from "@/components/common/PageMeta";
 import PatientFormModal from "@/components/patients/PatientFormModal";
+import PrivateNotesPanel from "@/components/private-notes/PrivateNotesPanel";
 import { Modal } from "@/components/ui/modal";
 import {
   appointmentService,
@@ -176,7 +177,7 @@ export default function PatientDetails() {
       <PageBreadCrumb pageTitle={t("clinic.patients.profileTitle")} />
 
       <section className="mx-auto max-w-5xl rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3">
-        {isLoading ? (
+        {isLoading && patient?.id !== patientId ? (
           <p className="p-6 text-theme-sm text-gray-500 dark:text-gray-400">
             {t("clinic.actions.loading")}
           </p>
@@ -298,6 +299,10 @@ export default function PatientDetails() {
                   {patient.notes || t("clinic.patients.noNotes")}
                 </p>
               </div>
+              <PrivateNotesPanel
+                patientId={patient.id}
+                isArchived={patient.archivedAt !== null}
+              />
 
               <div className="mt-8">
                 <div className="flex items-center gap-2">

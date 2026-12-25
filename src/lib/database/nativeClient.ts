@@ -20,7 +20,7 @@ export async function invokeData<T>(command: string, args?: Record<string, unkno
   } catch (error) {
     const code = error instanceof Error ? error.message : String(error);
     const key = messageKeys[code];
-    const featureCode = /^(STAFF_[A-Z_]+|DANGER_ZONE_FORBIDDEN|PATIENT_ARCHIVED|PATIENT_PHONE_INVALID|APPOINTMENT_CONFLICT)$/.test(code);
+    const featureCode = /^(STAFF_[A-Z_]+|NOTES_[A-Z_]+|AUTH_INVALID_CREDENTIALS|AUTH_ACCOUNT_LOCKED|AUTH_PASSWORD_WEAK|DANGER_ZONE_FORBIDDEN|PATIENT_ARCHIVED|PATIENT_PHONE_INVALID|APPOINTMENT_CONFLICT)$/.test(code);
     const message = key ? i18n.t(key) : featureCode ? code : i18n.t("clinic.dataErrors.unavailable");
     throw new DatabaseError(message, { cause: error });
   }

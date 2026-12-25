@@ -10,7 +10,7 @@
 - Dashboard routes require a native authenticated session. `/staff` and `/settings` additionally require the administrator role.
 - The browser/Vite runtime displays a localized message that secure sign-in requires the installed desktop app; it does not imitate authentication.
 - Administrator credential provisioning is implemented: `admin_create_staff_credentials`, `admin_reset_staff_password`, and `admin_set_staff_access` re-validate an active administrator on every call, enforce the password policy, write audit events, and enforce the last-active-credentialed-administrator guard. The Staff page exposes a Set/Reset password action and a credential status badge.
-- A signed-in user can change their own password through the native `change_password` command, which verifies the current password before updating the hash. No public sign-up or unauthenticated password-reset screen exists.
+- A signed-in user can change their own password through the native `change_password` command, which verifies the current password before updating the hash. No public sign-up exists. The only signed-out reset requires the confidential-notes recovery key ([task 10](10-private-clinical-notes.md)).
 
 ## Security boundary and limitation
 
@@ -20,7 +20,7 @@ All clinic reads and writes now use narrow Rust commands with persisted-session 
 
 ## Outstanding work and backup import/export
 
-- **Private clinical notes**: doctors and the clinic administrator must be able to read them; receptionists must not. Direct access to the database file exposes plaintext, so no private-notes table or UI has been added. A design for encrypted note contents, per-user password-derived key wrapping, session locking, and backup compatibility is recorded in `.mece/cells/20261018-notes-design/REPORT.md`. It requires approval to add `ring` and `zeroize` as direct dependencies and a decision on recovery if all authorized passwords are lost. The existing patient and appointment notes are not confidential. Encryption alone would not prevent someone with direct database-file write access from deleting or corrupting the encrypted records.
+- **Private clinical notes**: implemented with encrypted contents, per-user access and a recovery key. See [task 10](10-private-clinical-notes.md). The existing patient and appointment notes are not confidential.
 - **Client-side export/import to a user-selected folder**: implemented for backups through native save/open dialogs (`tauri-plugin-dialog`) that run entirely in Rust; the webview is granted no dialog/filesystem permission and passes only a validated backup name. Imported files are snapshotted and validated, and the live database is replaced only through the confirmed restore flow. App-managed backup and CSV export also exist.
 
 ## Verification status

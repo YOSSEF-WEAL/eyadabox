@@ -36,6 +36,7 @@ function ResetPasswordForm({ staffMember, error, isSaving, onClose, onSave }: Om
   return <form onSubmit={submit} className="p-6 sm:p-8">
     <h2 className="text-title-sm font-semibold text-gray-800 dark:text-white/90">{t(isReset ? "clinic.staff.resetPasswordTitle" : "clinic.staff.setPasswordTitle")}</h2>
     <p className="mt-1 text-theme-sm text-gray-500 dark:text-gray-400">{t(isReset ? "clinic.staff.resetPasswordDescription" : "clinic.staff.setPasswordDescription", { name: staffMember?.displayName ?? "" })}</p>
+    {isReset && staffMember?.role !== "receptionist" && <p className="mt-2 text-theme-sm text-warning-700 dark:text-warning-400">{t("clinic.privateNotes.resetWarning")}</p>}
     {message && <p className="mt-4 rounded-lg bg-error-50 p-3 text-theme-sm text-error-600 dark:bg-error-500/15 dark:text-error-400">{message}</p>}
     <div className="mt-6 grid gap-5">
       <div>

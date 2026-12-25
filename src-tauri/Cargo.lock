@@ -400,6 +400,7 @@ dependencies = [
  "argon2",
  "log",
  "rand_core",
+ "ring",
  "rusqlite",
  "serde",
  "serde_json",
@@ -409,6 +410,7 @@ dependencies = [
  "tauri-plugin-dialog",
  "tauri-plugin-log",
  "tauri-plugin-updater",
+ "zeroize",
 ]
 
 [[package]]

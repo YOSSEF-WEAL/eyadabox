@@ -7,7 +7,7 @@ use tauri::{AppHandle, Manager};
 pub struct Startup(pub Result<(), String>);
 pub struct Ready(pub Mutex<bool>);
 
-pub const MIGRATIONS: [(&str, &str); 4] = [
+pub const MIGRATIONS: [(&str, &str); 5] = [
     (
         "create_clinic_core_schema",
         include_str!("../migrations/0001_clinic_core_schema.sql"),
@@ -23,6 +23,10 @@ pub const MIGRATIONS: [(&str, &str); 4] = [
     (
         "add_local_sessions",
         include_str!("../migrations/0004_sessions_and_settings.sql"),
+    ),
+    (
+        "add_private_notes",
+        include_str!("../migrations/0005_private_notes.sql"),
     ),
 ];
 pub const HISTORY: &str = "CREATE TABLE IF NOT EXISTS _sqlx_migrations (
@@ -235,7 +239,8 @@ pub fn authorize_reset(path: &Path, cache: &Mutex<Option<crate::SafeUser>>) -> R
         _ => {}
     }
     match check_history(&db) {
-        Ok(count) if count != MIGRATIONS.len() => return Ok(()),
+        // A previous release is healthy data awaiting an upgrade, not a damaged workspace.
+        Ok(count) if (count as i64) < crate::MIN_RESTORABLE_SCHEMA_VERSION => return Ok(()),
         Err(code)
             if matches!(
                 code.as_str(),
@@ -305,7 +310,7 @@ mod tests {
     fn fresh_database_is_native_and_idempotent() {
         let workspace = Workspace::new();
         let mut db = initialize_path(&workspace.path()).unwrap();
-        assert_eq!(check_history(&db).unwrap(), 4);
+        assert_eq!(check_history(&db).unwrap(), MIGRATIONS.len());
         let description: String = db
             .query_row(
                 "SELECT description FROM _sqlx_migrations WHERE version=4",
@@ -352,6 +357,10 @@ mod tests {
             .unwrap()
             .map(|r| r.unwrap())
             .collect();
+        assert_eq!(
+            authorize_reset(&workspace.path(), &Mutex::new(None)).unwrap_err(),
+            "DANGER_ZONE_FORBIDDEN"
+        );
         initialize(&mut db).unwrap();
         assert_eq!(
             db.query_row("SELECT full_name FROM patients WHERE id='old'", [], |r| {
@@ -373,7 +382,8 @@ mod tests {
             .unwrap()
             .map(|r| r.unwrap())
             .collect();
-        assert_eq!(original, after);
+        assert_eq!(original, after[..4]);
+        assert_eq!(after.len(), MIGRATIONS.len());
         let reference = crate::migration_checksums(&crate::read_migration_rows(&db).unwrap());
         let backup = workspace.0.join("backup.db");
         db.execute("VACUUM INTO ?1", [backup.to_string_lossy().as_ref()])
@@ -398,7 +408,7 @@ mod tests {
                 reference.insert(index as i64 + 1, known[other].clone());
             }
             initialize(&mut db).unwrap();
-            assert_eq!(check_history(&db).unwrap(), 4);
+            assert_eq!(check_history(&db).unwrap(), MIGRATIONS.len());
             // A healthy database with either form must not fall into unauthenticated recovery.
             assert_eq!(
                 authorize_reset(&workspace.path(), &Mutex::new(None)).unwrap_err(),
@@ -421,7 +431,7 @@ mod tests {
         v015(&db, 1);
         db.execute("INSERT INTO patients (id,full_name,created_at,updated_at) VALUES ('old','Patient','original','original')",[]).unwrap();
         initialize(&mut db).unwrap();
-        assert_eq!(check_history(&db).unwrap(), 4);
+        assert_eq!(check_history(&db).unwrap(), MIGRATIONS.len());
         assert_eq!(
             db.query_row("SELECT count(*) FROM patients WHERE id='old'", [], |r| r
                 .get::<_, i64>(0))
@@ -442,7 +452,7 @@ mod tests {
                 "DATABASE_MIGRATION_FAILED",
             ),
             (
-                "INSERT INTO _sqlx_migrations (version,description,success,checksum,execution_time) VALUES (5,'future',1,x'00',0)",
+                "INSERT INTO _sqlx_migrations (version,description,success,checksum,execution_time) VALUES (6,'future',1,x'00',0)",
                 "DATABASE_SCHEMA_TOO_NEW",
             ),
             (

@@ -13,7 +13,10 @@ use tauri_plugin_dialog::DialogExt;
 
 const MAX_LOGIN_FAILURES: i64 = 5;
 const LOCK_SECONDS: u64 = 15 * 60;
-const CURRENT_SCHEMA_VERSION: i64 = 4;
+const CURRENT_SCHEMA_VERSION: i64 = 5;
+// Oldest schema whose backups can be restored; initialization then applies the later migrations.
+const MIN_RESTORABLE_SCHEMA_VERSION: i64 = 4;
+const PRIVATE_NOTES_TABLES: [&str; 4] = ["private_notes_keyring", "private_notes_recovery", "private_notes_grants", "patient_private_notes"];
 const RESTORE_CONFIRMATION: &str = "DELETE";
 // Fail-closed marker written before a workspace reset moves any database file. It survives a
 // rollback that could not be guaranteed, so a restart or retry refuses to open a partial
@@ -85,6 +88,17 @@ fn resolve_session_user(db: &Connection, cache: &Mutex<Option<SafeUser>>) -> Res
 fn hash_password(password: &str) -> Result<String, String> {
   let salt = SaltString::generate(&mut OsRng);
   Argon2::default().hash_password(password.as_bytes(), &salt).map(|value| value.to_string()).map_err(|_| "STAFF_UNAVAILABLE".into())
+}
+
+// Verifies a password and counts failures toward the shared sign-in lockout.
+fn verify_password_with_lockout(db: &Connection, id: &str, password: &str) -> Result<(), String> {
+  let row: Option<(String, i64, Option<String>)> = db.query_row("SELECT password_hash,failed_login_count,locked_until FROM staff_users WHERE id=?1 AND is_active=1 AND length(trim(password_hash))>0", [id], |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?))).optional().map_err(|_| "AUTH_UNAVAILABLE")?;
+  let Some((hash,failures,locked)) = row else { return Err("AUTH_INVALID_CREDENTIALS".into()) };
+  if locked.and_then(|v| v.parse::<u64>().ok()).is_some_and(|v| v > epoch()) { return Err("AUTH_ACCOUNT_LOCKED".into()); }
+  let valid = PasswordHash::new(&hash).ok().and_then(|h| Argon2::default().verify_password(password.as_bytes(), &h).ok()).is_some();
+  if !valid { let next = failures + 1; let until = (next >= MAX_LOGIN_FAILURES).then(|| (epoch()+LOCK_SECONDS).to_string()); db.execute("UPDATE staff_users SET failed_login_count=?1, locked_until=?2, updated_at=?3 WHERE id=?4", params![next,until,now(),id]).map_err(|_| "AUTH_UNAVAILABLE")?; let code = if next >= MAX_LOGIN_FAILURES { "AUTH_ACCOUNT_LOCKED" } else { "AUTH_INVALID_CREDENTIALS" }; return Err(code.into()); }
+  db.execute("UPDATE staff_users SET failed_login_count=0, locked_until=NULL WHERE id=?1", [id]).map_err(|_| "AUTH_UNAVAILABLE")?;
+  Ok(())
 }
 
 fn invalidate_staff_sessions(db: &Connection, staff_user_id: &str) -> Result<(), String> {
@@ -190,18 +204,17 @@ fn bootstrap_first_admin(app: AppHandle, state: State<AuthState>, display_name: 
   let user = SafeUser { id, display_name:name, username, role:"admin".into(), avatar_data_url:None, profile_phone:None, profile_bio:None }; start_session(&db, &user)?; *state.0.lock().map_err(|_| "AUTH_UNAVAILABLE")? = Some(user.clone()); Ok(user)
 }
 #[tauri::command]
-fn sign_in(app: AppHandle, state: State<AuthState>, username: String, password: String) -> Result<SafeUser, String> {
+fn sign_in(app: AppHandle, state: State<AuthState>, notes: State<data::private_notes::NotesState>, username: String, password: String) -> Result<SafeUser, String> {
   let db = open_db(&app)?; let username = normalize_username(&username);
-  let row: Option<(String,String,String,String,String,i64,Option<String>)> = db.query_row("SELECT id,display_name,username,role,password_hash,failed_login_count,locked_until FROM staff_users WHERE username=?1 AND is_active=1 AND length(trim(password_hash))>0", [username], |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?,r.get(5)?,r.get(6)?))).optional().map_err(|_| "AUTH_UNAVAILABLE")?;
-  let Some((id,name,username,role,hash,failures,locked)) = row else { return Err("AUTH_INVALID_CREDENTIALS".into()) };
-  if locked.and_then(|v| v.parse::<u64>().ok()).is_some_and(|v| v > epoch()) { return Err("AUTH_ACCOUNT_LOCKED".into()); }
-  let valid = PasswordHash::new(&hash).ok().and_then(|h| Argon2::default().verify_password(password.as_bytes(), &h).ok()).is_some();
-  if !valid { let next = failures + 1; let until = (next >= MAX_LOGIN_FAILURES).then(|| (epoch()+LOCK_SECONDS).to_string()); db.execute("UPDATE staff_users SET failed_login_count=?1, locked_until=?2, updated_at=?3 WHERE id=?4", params![next,until,now(),id]).map_err(|_| "AUTH_UNAVAILABLE")?; let code = if next >= MAX_LOGIN_FAILURES { "AUTH_ACCOUNT_LOCKED" } else { "AUTH_INVALID_CREDENTIALS" }; return Err(code.into()); }
+  let row: Option<(String,String,String,String)> = db.query_row("SELECT id,display_name,username,role FROM staff_users WHERE username=?1 AND is_active=1 AND length(trim(password_hash))>0", [username], |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?))).optional().map_err(|_| "AUTH_UNAVAILABLE")?;
+  let Some((id,name,username,role)) = row else { return Err("AUTH_INVALID_CREDENTIALS".into()) };
+  verify_password_with_lockout(&db, &id, &password)?;
+  data::private_notes::forget(&notes.0)?;
   db.execute("UPDATE staff_users SET failed_login_count=0, locked_until=NULL, updated_at=?1 WHERE id=?2", params![now(),id]).map_err(|_| "AUTH_UNAVAILABLE")?; audit(&db, Some(&id), "auth.sign_in", &id)?;
   let user=SafeUser{id,display_name:name,username,role,avatar_data_url:None,profile_phone:None,profile_bio:None}; start_session(&db, &user)?; *state.0.lock().map_err(|_| "AUTH_UNAVAILABLE")?=Some(user.clone()); Ok(user)
 }
 #[tauri::command]
-fn sign_out(app: AppHandle, state: State<AuthState>) -> Result<(), String> { let db=open_db(&app)?; db.execute("DELETE FROM auth_sessions WHERE id='local'", []).map_err(|_| "AUTH_UNAVAILABLE")?; if let Some(user)=state.0.lock().map_err(|_| "AUTH_UNAVAILABLE")?.take() { audit(&db,Some(&user.id),"auth.sign_out",&user.id)?; } Ok(()) }
+fn sign_out(app: AppHandle, state: State<AuthState>, notes: State<data::private_notes::NotesState>) -> Result<(), String> { data::private_notes::forget(&notes.0)?; let db=open_db(&app)?; db.execute("DELETE FROM auth_sessions WHERE id='local'", []).map_err(|_| "AUTH_UNAVAILABLE")?; if let Some(user)=state.0.lock().map_err(|_| "AUTH_UNAVAILABLE")?.take() { audit(&db,Some(&user.id),"auth.sign_out",&user.id)?; } Ok(()) }
 #[tauri::command]
 fn update_profile(app: AppHandle, state: State<AuthState>, display_name: String, profile_phone: Option<String>, profile_bio: Option<String>, avatar_data_url: Option<String>) -> Result<SafeUser, String> {
   let name = display_name.trim().to_owned(); if name.is_empty() { return Err("PROFILE_DISPLAY_NAME_REQUIRED".into()); }
@@ -214,15 +227,22 @@ fn update_profile(app: AppHandle, state: State<AuthState>, display_name: String,
 }
 #[tauri::command]
 fn change_password(app: AppHandle, state: State<AuthState>, current_password: String, new_password: String) -> Result<(), String> {
-  if !valid_password(&new_password) { return Err("AUTH_PASSWORD_WEAK".into()); }
-  let db = open_db(&app)?;
+  change_password_core(&mut open_db(&app)?, &state.0, &current_password, &new_password)
+}
+fn change_password_core(db: &mut Connection, cache: &Mutex<Option<SafeUser>>, current_password: &str, new_password: &str) -> Result<(), String> {
+  if !valid_password(new_password) { return Err("AUTH_PASSWORD_WEAK".into()); }
+  let tx = db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate).map_err(|_| "AUTH_UNAVAILABLE")?;
   // Require the saved session to still be valid; a cached profile user alone is not enough.
-  let current = resolve_session_user(&db, &state.0)?.ok_or("AUTH_INVALID_CREDENTIALS")?;
-  let hash: String = db.query_row("SELECT password_hash FROM staff_users WHERE id=?1 AND is_active=1", [&current.id], |r| r.get(0)).map_err(|_| "AUTH_INVALID_CREDENTIALS")?;
+  let current = resolve_session_user(&tx, cache)?.ok_or("AUTH_INVALID_CREDENTIALS")?;
+  let hash: String = tx.query_row("SELECT password_hash FROM staff_users WHERE id=?1 AND is_active=1", [&current.id], |r| r.get(0)).map_err(|_| "AUTH_INVALID_CREDENTIALS")?;
   let valid = PasswordHash::new(&hash).ok().and_then(|value| Argon2::default().verify_password(current_password.as_bytes(), &value).ok()).is_some();
   if !valid { return Err("AUTH_INVALID_CREDENTIALS".into()); }
-  let salt = SaltString::generate(&mut OsRng); let next_hash = Argon2::default().hash_password(new_password.as_bytes(), &salt).map_err(|_| "AUTH_UNAVAILABLE")?.to_string();
-  db.execute("UPDATE staff_users SET password_hash=?1, password_updated_at=?2, updated_at=?2 WHERE id=?3", params![next_hash, now(), current.id]).map_err(|_| "AUTH_UNAVAILABLE")?; audit(&db, Some(&current.id), "auth.change_password", &current.id)?; Ok(())
+  let next_hash = hash_password(new_password).map_err(|_| "AUTH_UNAVAILABLE")?;
+  tx.execute("UPDATE staff_users SET password_hash=?1, password_updated_at=?2, updated_at=?2 WHERE id=?3", params![next_hash, now(), current.id]).map_err(|_| "AUTH_UNAVAILABLE")?;
+  // Confidential-notes access is wrapped by the password, so both change together or not at all.
+  data::private_notes::rewrap(&tx, &current.id, current_password, new_password)?;
+  audit(&tx, Some(&current.id), "auth.change_password", &current.id)?;
+  tx.commit().map_err(|_| "AUTH_UNAVAILABLE".into())
 }
 
 fn recovery_marker_path(app: &AppHandle) -> Result<PathBuf, String> {
@@ -247,7 +267,7 @@ fn guarded_stage_database_recovery(database_path: &Path, directory: &Path, backu
   result
 }
 #[tauri::command]
-fn reset_local_database(app: AppHandle, state: State<AuthState>) -> Result<String, String> {
+fn reset_local_database(app: AppHandle, state: State<AuthState>, notes: State<data::private_notes::NotesState>) -> Result<String, String> {
   let ready = app.state::<database::Ready>();
   let mut initialized = ready.0.lock().map_err(|_| "DATABASE_RECOVERY_UNAVAILABLE")?;
   let database_path = local_db_path(&app)?;
@@ -259,7 +279,7 @@ fn reset_local_database(app: AppHandle, state: State<AuthState>) -> Result<Strin
   std::fs::create_dir_all(&backup_dir).map_err(|_| "DATABASE_RECOVERY_UNAVAILABLE")?;
   let backup_name = unique_backup_name(&backup_dir);
   match guarded_stage_database_recovery(&database_path, &backup_dir, &backup_name, &marker) {
-    Ok(()) => { *initialized = false; *state.0.lock().map_err(|_| "AUTH_UNAVAILABLE")? = None; Ok(backup_name) },
+    Ok(()) => { *initialized = false; data::private_notes::forget(&notes.0)?; *state.0.lock().map_err(|_| "AUTH_UNAVAILABLE")? = None; Ok(backup_name) },
     Err(code) => Err(recovery_error(code)),
   }
 }
@@ -422,7 +442,9 @@ fn validate_restore_candidate(path: &Path, reference: Option<&BTreeMap<i64, Vec<
   if !sqlite_table_exists(&db, "_sqlx_migrations")? { return Err("RESTORE_INCOMPATIBLE_SCHEMA".into()); }
   let rows = read_migration_rows(&db)?;
   if rows.keys().any(|version| *version > CURRENT_SCHEMA_VERSION) { return Err("RESTORE_SCHEMA_TOO_NEW".into()); }
-  for version in 1..=CURRENT_SCHEMA_VERSION {
+  let newest = rows.keys().max().copied().unwrap_or(0).max(MIN_RESTORABLE_SCHEMA_VERSION);
+  if newest >= 5 { for table in PRIVATE_NOTES_TABLES { if !sqlite_table_exists(&db, table)? { return Err("RESTORE_INCOMPATIBLE_SCHEMA".into()); } } }
+  for version in 1..=newest {
     match rows.get(&version) {
       Some((true, _)) => {}
       _ => return Err("RESTORE_INCOMPATIBLE_SCHEMA".into()),
@@ -748,6 +770,7 @@ pub fn run() {
   tauri::Builder::default()
     .manage(AuthState(Mutex::new(None)))
     .manage(database::Ready(Mutex::new(false)))
+    .manage(data::private_notes::NotesState(Mutex::new(None)))
     .invoke_handler(tauri::generate_handler![
       data::patients::patients_find,
       data::patients::patients_search,
@@ -762,6 +785,18 @@ pub fn run() {
       data::practitioners::practitioners_list,
       data::practitioners::practitioners_find,
       data::practitioners::practitioners_save,
+      data::private_notes::private_notes_status,
+      data::private_notes::private_notes_touch,
+      data::private_notes::private_notes_lock,
+      data::private_notes::private_notes_enable,
+      data::private_notes::private_notes_replace_recovery_key,
+      data::private_notes::private_notes_unlock,
+      data::private_notes::private_notes_issue_code,
+      data::private_notes::private_notes_redeem_code,
+      data::private_notes::private_notes_list,
+      data::private_notes::private_notes_save,
+      data::private_notes::private_notes_delete,
+      data::private_notes::recover_admin_access,
       data::settings::settings_get,
       data::settings::settings_save,
       data::staff::staff_list,
@@ -814,6 +849,7 @@ mod tests {
     db.execute_batch(include_str!("../migrations/0002_auth_security.sql")).expect("0002");
     db.execute_batch(include_str!("../migrations/0003_staff_profile.sql")).expect("0003");
     db.execute_batch(include_str!("../migrations/0004_sessions_and_settings.sql")).expect("0004");
+    db.execute_batch(include_str!("../migrations/0005_private_notes.sql")).expect("0005");
     db
   }
 
@@ -1028,6 +1064,7 @@ mod tests {
     db.execute_batch(include_str!("../migrations/0002_auth_security.sql")).unwrap();
     db.execute_batch(include_str!("../migrations/0003_staff_profile.sql")).unwrap();
     db.execute_batch(include_str!("../migrations/0004_sessions_and_settings.sql")).unwrap();
+    db.execute_batch(include_str!("../migrations/0005_private_notes.sql")).unwrap();
   }
 
   fn default_checksums() -> BTreeMap<i64, Vec<u8>> {
@@ -1079,6 +1116,17 @@ mod tests {
     let result = validate_restore_candidate(&path, None);
     let _ = std::fs::remove_file(&path);
     assert_eq!(result.unwrap_err(), "RESTORE_INVALID_BACKUP");
+  }
+
+  #[test]
+  fn restore_validation_accepts_a_previous_release_backup() {
+    let path = temp_path("previous");
+    create_schema(&path);
+    Connection::open(&path).unwrap().execute_batch("DROP TABLE patient_private_notes; DROP TABLE private_notes_grants; DROP TABLE private_notes_recovery; DROP TABLE private_notes_keyring;").unwrap();
+    add_migration_rows(&path, &default_checksums(), &valid_rows()[..4]);
+    let result = validate_restore_candidate(&path, Some(&default_checksums()));
+    let _ = std::fs::remove_file(&path);
+    assert!(result.is_ok(), "{result:?}");
   }
 
   #[test]
@@ -1242,6 +1290,7 @@ mod tests {
     db.execute_batch(include_str!("../migrations/0002_auth_security.sql")).unwrap();
     db.execute_batch(include_str!("../migrations/0003_staff_profile.sql")).unwrap();
     db.execute_batch(include_str!("../migrations/0004_sessions_and_settings.sql")).unwrap();
+    db.execute_batch(include_str!("../migrations/0005_private_notes.sql")).unwrap();
     add_migration_rows(path, &default_checksums(), &valid_rows());
     let mode: String = db.query_row("PRAGMA journal_mode=WAL", [], |row| row.get(0)).unwrap();
     assert_eq!(mode, "wal");
