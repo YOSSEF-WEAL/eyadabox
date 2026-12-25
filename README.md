@@ -6,11 +6,11 @@ Clinic Desk is an offline-first desktop workspace for small clinics. It keeps th
 
 Arabic and English interfaces are supported. The product uses the Arabic EyadaBox mark whenever the application language is Arabic and the English mark for all other supported interface languages.
 
-> Status: v0.1.5 is published. Development continues; publication does not establish that manual clinic testing has passed.
+> Current version: v0.2.0. See the [changelog](CHANGELOG.md). Development continues; publication does not establish that manual clinic testing has passed.
 
 ## Download for clinics
 
-**Published release:** [EyadaBox Clinic Desk v0.1.5](https://github.com/YOSSEF-WEAL/eyadabox/releases/tag/v0.1.5)
+**Current release:** [EyadaBox Clinic Desk v0.2.0](https://github.com/YOSSEF-WEAL/eyadabox/releases/tag/v0.2.0)
 
 Download the Windows installer from the assets on the published release page. Manual clinic workflow and disposable-data smoke testing remain outstanding.
 
@@ -136,7 +136,7 @@ docs/
 
 ## Release policy
 
-The debug executable is for local development only and must not be shared with clinics. A user-facing Windows installer is produced only from an explicitly requested, reviewed Tauri release build. v0.1.5 is already published at the release link above. See the [release guide](docs/tasks/07-windows-release-and-installation.md) for the distribution path and validation checklist.
+The debug executable is for local development only and must not be shared with clinics. A user-facing Windows installer is produced only from an explicitly requested, reviewed Tauri release build. Published versions are at the release link above. See the [release guide](docs/tasks/07-windows-release-and-installation.md) for the distribution path and validation checklist.
 
 ## License and template attribution
 

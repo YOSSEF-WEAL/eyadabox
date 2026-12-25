@@ -3,7 +3,7 @@
 ## What exists today
 
 - The application is a React/Vite web interface wrapped by Tauri as a native Windows desktop application. The repository contains the Tauri 2 native layer, SQLite migrations, and the local build script.
-- The current application version in `src-tauri/tauri.conf.json` is `0.1.5`.
+- The current application version in `src-tauri/tauri.conf.json` is `0.2.0`.
 - The file currently created during local desktop verification is:
   - `src-tauri/target/debug/clinic_desk.exe`
 - This is a **debug/development executable**. It depends on the local development workflow and is not intended to be sent to clinic users.
@@ -61,7 +61,13 @@ For each approved production release:
 3. Upload the generated x64 NSIS installer as a release asset.
 4. Copy the asset's exact download URL from GitHub into the README after the upload completes.
 
-v0.1.5 is published at [EyadaBox Clinic Desk v0.1.5](https://github.com/YOSSEF-WEAL/eyadabox/releases/tag/v0.1.5). Use that release page for its actual installer assets. Publication is not evidence of passed manual clinic testing; the checklist below remains outstanding.
+The current release is [EyadaBox Clinic Desk v0.2.0](https://github.com/YOSSEF-WEAL/eyadabox/releases/tag/v0.2.0). Use that release page for its actual installer assets. Publication is not evidence of passed manual clinic testing; the checklist below remains outstanding.
+
+## v0.2.0 upgrade check
+
+On 2026-12-25 the original v0.1.5 source ran in an isolated development copy and created two staff accounts, 120 patients, two practitioners with working hours, 60 appointments, settings and a backup. It was stopped abruptly with the data still in the SQLite write-ahead log, and v0.2.0 then opened the same files. Every existing table kept identical rows, the saved session and old passwords worked, and only migration 5 was added. Restoring the v0.1.5 backup from v0.2.0 also returned the original rows. No real clinic data was used.
+
+Not checked before publishing: the packaged installer itself, the in-app update from an installed v0.1.5, and printing on a physical printer.
 
 ## Recommended release checklist
 
@@ -75,4 +81,4 @@ v0.1.5 is published at [EyadaBox Clinic Desk v0.1.5](https://github.com/YOSSEF-W
 
 ## Current decision
 
-v0.1.5 is published. Manual clinic testing and the full installer/workflow checklist have not been established as passed in this review. The project rule requires an explicit request before any distributable executable, packaging, or release command is run.
+Manual clinic testing and the full installer/workflow checklist have not been established as passed in this review. The project rule requires an explicit request before any distributable executable, packaging, or release command is run.

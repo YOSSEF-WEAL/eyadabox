@@ -395,7 +395,7 @@ dependencies = [
 
 [[package]]
 name = "clinic_desk"
-version = "0.1.5"
+version = "0.2.0"
 dependencies = [
  "argon2",
  "log",
