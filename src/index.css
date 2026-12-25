@@ -1134,10 +1134,15 @@ pre[class*="language-"].line-numbers {
 /* Dedicated native print flow: Ctrl+P without a prepared document prints no app data. */
 #clinic-print-root { display: none; }
 @media print {
-  @page { size: A4 portrait; margin: 12mm; }
+  @page { size: A4 portrait; margin: 12mm;
+    /* Authored margin boxes replace the browser header and footer, which print the page URL. */
+    @top-center { content: ""; }
+    @bottom-center { content: counter(page) " / " counter(pages); font-size: 9pt; }
+  }
   html, body { background: white !important; color: black !important; height: auto !important; overflow: visible !important; }
   body > *:not(#clinic-print-root) { display: none !important; }
-  #clinic-print-root { display: block !important; font-family: Tahoma, Arial, sans-serif; font-size: 10pt; }
+  /* The inline padding keeps outer borders inside the area the print dialog clips. */
+  #clinic-print-root { display: block !important; padding-inline: 1mm; font-family: Tahoma, Arial, sans-serif; font-size: 10pt; }
   #clinic-print-root, #clinic-print-root * {
     color: black !important;
     background: white !important;
