@@ -7,7 +7,7 @@ Tauri 2 owns the Windows application window, native lifecycle, secure command bo
 ```
 React feature screen
   -> typed feature service
-  -> Tauri SQL plugin / narrow Rust command
+  -> typed native invoke -> session/role-checked Rust command
   -> SQLite database in app-data directory
 ```
 
@@ -35,7 +35,13 @@ Writable data is stored only in the operating-system application-data directory,
 
 ## Current limitations
 
-- The Tauri SQL plugin grants `sql:allow-execute` across the clinic database. A local session able to use the bridge can read tables and modify staff roles or sessions; native role checks alone therefore do not establish a security boundary against an intentionally malicious local user. Private clinical notes are not implemented. The proposed encrypted-notes design and its limits are documented in `.mece/cells/20261018-notes-design/REPORT.md`.
+- The webview has no database query capability. Native commands resolve the persisted session and enforce roles for every clinic operation. Someone with direct access to the database file can still read or change it, including roles and sessions. Private clinical notes are not implemented; existing patient/appointment notes are visible to all signed-in roles.
 - Local sessions are stored in the same database, so the session row is subject to the same device-level access assumptions as the rest of the data.
 - The destructive Danger Zone actions, the full backup/restore cycle, and session persistence have not been exercised against real clinic data; a one-time manual smoke test on disposable data is required before release.
 - The workspace-reset recovery path writes a fail-closed marker before moving any database file. If a partial move cannot be fully rolled back, the marker is kept and the app refuses to open (or recreate) the database until the file state is resolved from the preserved safety copies; recovery is manual.
+
+## Native database lifecycle
+
+Rust applies a pending restore before any database is opened. The webview recovery gate then invokes native initialization; failures show recovery rather than aborting app setup. Initialization preserves the v0.1.5 `_sqlx_migrations` schema, descriptions, and SHA-384 checksums over the unchanged migration bytes. Each migration and its history row commit together. Invalid history, failed rows, and newer schemas fail closed. All native connections enable foreign keys and a five-second busy timeout; the live database keeps WAL.
+
+The default clinic-settings row is initialized natively. Demo data requires both Vite development opt-in (`VITE_SEED_DEMO_DATA=true`) and a debug Rust binary; release IPC cannot seed it. Healthy workspace reset requires a persisted admin session. Structural recovery remains available without authentication, while operational access failures never authorize a reset. See [task 09](tasks/09-native-data-access.md) for the command matrix, checks, and disposable-data checklist.

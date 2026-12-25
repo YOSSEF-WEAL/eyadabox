@@ -6,7 +6,7 @@ Create the persistent local data foundation before implementing patient or appoi
 
 ## Tables
 
-- Migration history: managed transactionally by the official Tauri SQL plugin in `_sqlx_migrations`.
+- Migration history: managed transactionally by native rusqlite initialization, compatible with v0.1.5 history in `_sqlx_migrations`.
 - `clinic_settings`: clinic identity, contact data, default locale, scheduling defaults, and `session_expiry_days`.
 - `staff_users`: local username, password hash, display name, role, active state, profile fields, lockout counters, timestamps.
 - `practitioners`: practitioner profile, specialty label, active state, timestamps.
@@ -24,14 +24,14 @@ Migrations currently applied: `0001_clinic_core_schema`, `0002_auth_security`, `
 - Enable `PRAGMA foreign_keys = ON` for every connection.
 - Add indexes for patient name/phone, appointment practitioner/start time, appointment patient/start time, and active staff usernames.
 - Enforce appointment status values with a check constraint.
-- Use migrations that are idempotent, versioned, and recorded by the SQL plugin in `_sqlx_migrations`.
+- Use migrations that are idempotent, versioned, and recorded by native initialization in `_sqlx_migrations`.
 - Run compound operations in transactions.
 - Never store plaintext passwords. Use a modern password hash in Rust.
 
 ## Access layer
 
 - Define TypeScript domain types separate from SQL row types.
-- Keep queries in repository modules under `src/features/<feature>/data/`.
+- Keep native queries in focused Rust modules under `src-tauri/src/data/`; frontend repository modules under `src/features/<feature>/data/` use typed invoke calls.
 - Expose typed use-case services to React screens.
 - Convert native/database errors to concise, actionable Arabic/English UI messages.
 
@@ -52,7 +52,7 @@ Migrations currently applied: `0001_clinic_core_schema`, `0002_auth_security`, `
 
 ## Implementation record
 
-- Added the official Tauri SQL plugin configured for SQLite.
+- Originally used the database plugin; task 09 removes that bridge and preserves its migration history using native initialization.
 - Added migration `0001_clinic_core_schema.sql` with clinic, staff, practitioner, patient, appointment, working-hours, and audit tables plus indexes and constraints.
 - Added typed SQLite repository implementations for patients, practitioners (including working hours), appointments, and clinic settings. The UI calls their feature services only.
 - At runtime, Tauri selects the SQLite repositories; browser-only execution keeps the existing local-storage demo repositories.
@@ -61,4 +61,4 @@ Migrations currently applied: `0001_clinic_core_schema`, `0002_auth_security`, `
 
 ## Phase change
 
-Desktop development is active (see `PROJECT_RULES.md`). The SQLite plugin and migrations are live in the desktop app; the browser/Vite runtime still uses local-storage demo repositories for UI development and never initializes SQLite.
+Desktop development is active (see `PROJECT_RULES.md`). Native SQLite initialization and migrations are live in the desktop app; the browser/Vite runtime still uses local-storage demo repositories for UI development and never initializes SQLite.

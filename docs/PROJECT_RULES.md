@@ -12,7 +12,7 @@ When a build becomes useful, report what command should be run and why, then wai
 - `src-tauri/target/debug/clinic_desk.exe` is a developer-only executable and must never be handed to clinic users. The user-facing artifact is the NSIS installer produced by `npm run tauri:build` under `src-tauri/target/release/bundle/nsis/` after an explicitly requested release build.
 - Keep Tauri configuration and the SQLite API boundary in the repository for the later desktop phase, but do not make the current web UI depend on a native runtime.
 - Keep the application offline-first. Do not add a local HTTP server, remote database, cloud account, or telemetry unless the user asks for it.
-- Use Tauri 2, React, TypeScript, Tailwind CSS, Rust, and SQLite. Prefer Tauri SQL and secure Rust commands over new services.
+- Use Tauri 2, React, TypeScript, Tailwind CSS, Rust, and SQLite. Use narrow, session-checked Rust commands and rusqlite for data access; do not expose a database query bridge to the webview.
 - Persist writable data only in the operating system application-data directory, never beside the installed executable.
 - Use migrations, parameterized queries, foreign keys, indexes, transactions, and user-safe error messages for all database work.
 - Keep business logic and persistence behind typed feature APIs. React pages and UI components may call feature services or hooks only; they must not import Tauri, SQLite, or SQL query code directly.
