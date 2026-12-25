@@ -226,7 +226,7 @@
     },
     "appointments": {
       "views": {"multiMonthYear": "Year", "dayGridMonth": "Month", "timeGridWeek": "Week", "timeGridDay": "Day"},
-      "shownPeriod": "Loaded period: {from} to {to} (end excluded)",
+      "shownPeriod": "Showing appointments for {period}",
       "addAppointment": "Add appointment",
       "addTitle": "Add appointment",
       "editTitle": "Edit appointment",

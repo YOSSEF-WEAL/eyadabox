@@ -86,7 +86,7 @@ const CalendarEventItem: React.FC<CalendarEventItemProps> = ({ eventInfo }) => {
   return (
     <div
       className={cn(
-        "event-fc-color flex items-center rounded-md py-1 ps-1.5 pe-2 transition-colors sm:rounded-lg sm:py-1.5 sm:ps-2.5 sm:pe-3",
+        "event-fc-color flex w-full min-w-0 items-center overflow-hidden rounded-md py-1 ps-1.5 pe-2 transition-colors sm:rounded-lg sm:py-1.5 sm:ps-2.5 sm:pe-3",
         colors.bg,
       )}
     >
@@ -96,13 +96,16 @@ const CalendarEventItem: React.FC<CalendarEventItemProps> = ({ eventInfo }) => {
           colors.dot,
         )}
       />
-      {eventInfo.timeText && (
-        <div className="fc-event-time me-1 p-0 text-[10px] font-normal text-gray-500 sm:me-1.5 sm:text-xs dark:text-gray-400">
-          {eventInfo.timeText}
+      {/* Stacked so the name keeps the full width of a month cell. */}
+      <div className="min-w-0 flex-1">
+        <div className="fc-event-title truncate p-0 text-[11px] font-medium text-gray-700 sm:text-xs dark:text-white">
+          {eventInfo.event.title || ""}
         </div>
-      )}
-      <div className="fc-event-title truncate p-0 text-[11px] font-medium text-gray-700 sm:text-xs dark:text-white">
-        {eventInfo.event.title || ""}
+        {eventInfo.timeText && (
+          <div className="fc-event-time truncate p-0 text-[10px] font-normal text-gray-500 sm:text-[11px] dark:text-gray-400">
+            {eventInfo.timeText}
+          </div>
+        )}
       </div>
     </div>
   );

@@ -4,6 +4,7 @@ import {
   notificationItems,
 } from "@/features/appointments/domain/periods";
 import { LatestRequest } from "@/features/appointments/domain/latestRequest";
+import { localDate } from "@/features/reports/domain/dateRange";
 import { BellAltIcon } from "@/icons";
 import { cn } from "@/utils";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -139,7 +140,7 @@ export default function NotificationDropdown() {
           {notifications.map((notification) => (
             <li key={notification.id}>
               <Link
-                to="/appointments"
+                to={`/appointments?date=${localDate(notification.startsAt)}`}
                 onClick={() => {
                   markAsRead(notification.id);
                   setIsOpen(false);

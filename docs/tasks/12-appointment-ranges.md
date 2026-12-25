@@ -17,7 +17,7 @@ No dependencies, lockfiles, schema, migrations 0001–0005, indexes, versions or
 
 ## Screen and printing behavior
 
-The calendar loads the range supplied by FullCalendar `datesSet`, including padding, rather than deriving an arbitrary month on the page. Its instance stays mounted during initial loading, navigation and save refreshes; loading text does not replace the calendar. Saving invalidates pending work and reloads the current range through an effect. A latest-request guard ignores outdated success, failure and completion callbacks, including after cleanup/unmount. The preceding loaded rows remain available while the next period loads; the list states the **loaded** interval, explicitly labelling the exclusive end, alongside the loading indicator. Practitioner and status filters continue to apply to the loaded period. A failed reload shows the localized error and retains the preceding loaded interval.
+The calendar loads the range supplied by FullCalendar `datesSet`, including padding, rather than deriving an arbitrary month on the page. Its instance stays mounted during initial loading, navigation and save refreshes; loading text does not replace the calendar. Saving invalidates pending work and reloads the current range through an effect. A latest-request guard ignores outdated success, failure and completion callbacks, including after cleanup/unmount. The preceding loaded rows remain available while the next period loads; the list states the **loaded** interval as calendar dates, ending on the last day shown, alongside the loading indicator. Practitioner and status filters continue to apply to the loaded period. A failed reload shows the localized error and retains the preceding loaded interval.
 
 Dashboard and notifications consume joined labels directly rather than `patientService.search("")`. Browser demo adapters provide the same projections and rules without relying on capped directory search; the demo patient repository counts its own complete storage.
 
@@ -77,7 +77,7 @@ Eight new Rust tests cover all three allowed roles; saved-session expiry, sign-o
 No app was launched and no build/packaging command was run. Calendar visuals, actual WebView2 behavior, rendered view persistence and print preview/output were **not visually verified in this task**. Automated locale and stale-response checks do not replace those runtime checks. Use only a disposable database after a separately authorized launch:
 
 - [ ] As admin, doctor and receptionist, browse day/week/month/year, rapidly navigate with delayed responses, then switch views. The newest result must win; the calendar must remain visible and retain its chosen view/date.
-- [ ] Confirm Saturday-start weeks, the loaded interval/exclusive end, padding-day rows, practitioner/status filters, empty periods, failure feedback and preserved previous results during loading.
+- [ ] Confirm Saturday-start weeks, the loaded interval and its last day, padding-day rows, practitioner/status filters, empty periods, failure feedback and preserved previous results during loading.
 - [ ] Create/edit an appointment, including an archived patient and a patient alphabetically outside the first 100. Verify the picker starts with the correct patient and general notes, saving refreshes the current period, and normal picker search/recent results still work. Test add-from-patient links too. Existing active-practitioner scheduling validation remains in force.
 - [ ] With more than 100 registrations today, reconcile the dashboard count. Check each appointment status, local midnight, 23-/25-hour days and a next appointment several years away.
 - [ ] Check old overdue notifications, today's remaining items, exact next-24-hour boundaries, unread persistence and a list over 100 items. No old overdue rows should disappear.
@@ -86,6 +86,18 @@ No app was launched and no build/packaging command was run. Calendar visuals, ac
 - [ ] Sign out, expire the session or deactivate the account while open; verify native reads fail closed with localized UI errors.
 
 No pending decision is required. Larger-data indexing, notification pagination and physical/runtime verification remain outside this completed implementation scope.
+
+## Review follow-up
+
+The review rendered the calendar in headless Edge against the Vite dev server with mocked native commands and fabricated data (no build, no Tauri process, no database). It covered Arabic and English month, week and year views, rapid navigation with a slow first response, a failed load and recovery, switching language on an open view, and notification links. It fixed:
+
+- **Notification links open the appointment's day.** The list no longer holds every appointment ever, so an old overdue item was not visible after following its notification to the current month. The link is now `/appointments?date=YYYY-MM-DD`, which opens the day view; invalid dates are ignored.
+- **Month events stay inside their day.** They overflowed into the next cell and hid names, with a duplicate marker beside each one. The patient name now has the full width, with the time below it.
+- **Time labels.** Week and day axis labels were cut off ("12" read as "1"). Times always include minutes, and the Arabic calendar uses the same `ar-EG` digits as the lists and printouts.
+- **Loaded period** is shown as dates ending on the last visible day, rather than midnight timestamps with an "end excluded" note.
+- **Add from a patient link** still opens the form when that patient is archived or no longer exists, with no patient preselected.
+
+Not covered: the packaged app, WebView2, and a real database behind these screens.
 
 ## Changed files by area
 

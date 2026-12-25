@@ -226,7 +226,7 @@
     },
     "appointments": {
       "views": {"multiMonthYear": "السنة", "dayGridMonth": "الشهر", "timeGridWeek": "الأسبوع", "timeGridDay": "اليوم"},
-      "shownPeriod": "الفترة المحمّلة: من {from} إلى {to} (النهاية غير مشمولة)",
+      "shownPeriod": "الحجوزات المعروضة: {period}",
       "listTitle": "قائمة الحجوزات",
       "listDescription": "استخدم القائمة للمراجعة السريعة والتقويم لإدارة المواعيد.",
       "unknownPatient": "مريض غير معروف",

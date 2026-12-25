@@ -24,7 +24,7 @@ import { useModal } from "@/hooks/useModal";
 import { PencilIcon, PlusIcon } from "@/icons";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useSearchParams } from "react-router";
+import { useLocation, useSearchParams } from "react-router";
 
 type DraftTimes = { startsAt: string; endsAt: string } | null;
 
@@ -54,6 +54,9 @@ function makeDraftTimes(
 export default function Appointments() {
   const { t, i18n } = useTranslation();
   const [searchParams] = useSearchParams();
+  // The location key lets the same notification be followed twice.
+  const { key: locationKey } = useLocation();
+  const focusDate = searchParams.get("date");
   const { isOpen, openModal, closeModal } = useModal();
   const [appointments, setAppointments] = useState<AppointmentRow[]>([]);
   const [range, setRange] = useState<AppointmentRange | null>(null);
@@ -146,11 +149,8 @@ export default function Appointments() {
     void editRequests.current.run(
       () => patientService.findById(patientId),
       (patient) => {
-        if (!patient) {
-          setError(t("clinic.appointments.loadError"));
-          return;
-        }
-        show(patient);
+        // A stale or archived link must not block booking someone else.
+        show(patient && !patient.archivedAt ? patient : null);
       },
       () => setError(t("clinic.appointments.loadError")),
       () => {},
@@ -216,6 +216,10 @@ export default function Appointments() {
   const formatter = new Intl.DateTimeFormat(
     i18n.language === "ar" ? "ar-EG" : "en-GB",
     { dateStyle: "medium", timeStyle: "short" },
+  );
+  const periodFormatter = new Intl.DateTimeFormat(
+    i18n.language === "ar" ? "ar-EG" : "en-GB",
+    { dateStyle: "medium" },
   );
 
   return (
@@ -313,6 +317,8 @@ export default function Appointments() {
 
         <ClinicAppointmentsCalendar
           appointments={filteredAppointments}
+          focusDate={focusDate}
+          focusKey={locationKey}
           onRangeChange={changeRange}
           defaultAppointmentMinutes={defaultAppointmentMinutes}
           onCreateAt={(start, end, allDay) => openAdd(start, end, allDay)}
@@ -327,8 +333,11 @@ export default function Appointments() {
             <p className="mt-1 text-theme-sm text-gray-500 dark:text-gray-400">
               {loadedRange
                 ? t("clinic.appointments.shownPeriod", {
-                    from: formatter.format(new Date(loadedRange.from)),
-                    to: formatter.format(new Date(loadedRange.to)),
+                    // The stored end is exclusive; people read the last day shown.
+                    period: periodFormatter.formatRange(
+                      new Date(loadedRange.from),
+                      new Date(Date.parse(loadedRange.to) - 1),
+                    ),
                   })
                 : t("clinic.appointments.listDescription")}
             </p>
@@ -399,9 +408,7 @@ export default function Appointments() {
       <AppointmentFormModal
         isOpen={isOpen}
         appointment={selected}
-        initialPatientId={
-          selected ? undefined : (searchParams.get("patientId") ?? undefined)
-        }
+        initialPatientId={selected ? undefined : patients[0]?.id}
         initialStartsAt={draftTimes?.startsAt}
         initialEndsAt={draftTimes?.endsAt}
         patients={patients}

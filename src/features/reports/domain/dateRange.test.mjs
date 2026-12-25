@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildLocalDays, presetRange } from "./dateRange.ts";
+import { buildLocalDays, isLocalDate, presetRange } from "./dateRange.ts";
 
 test("today, Saturday week start, month and inclusive custom ranges", () => {
   const now = new Date(2026, 11, 25, 15);
@@ -34,6 +34,11 @@ test("rejects invalid dates, reversed ranges and more than 366 days", () => {
   ])
     assert.throws(() => buildLocalDays(from, to));
   assert.equal(buildLocalDays("2024-01-01", "2024-12-31").length, 366);
+});
+test("only real calendar dates are accepted from a link", () => {
+  assert.equal(isLocalDate("2024-02-29"), true);
+  for (const value of ["2026-02-29", "2026-6-8", "today", ""])
+    assert.equal(isLocalDate(value), false);
 });
 test("local day boundaries honor 23-hour and 25-hour DST days, not UTC dates", () => {
   const previous = process.env.TZ;

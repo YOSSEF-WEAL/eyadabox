@@ -5,7 +5,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import { useTheme } from "@/context/ThemeContext";
 import type { AppointmentRow, AppointmentRange } from "@/features/appointments";
 import { visibleRange } from "@/features/appointments/domain/periods";
-import { WEEK_START } from "@/features/reports/domain/dateRange";
+import { isLocalDate, WEEK_START } from "@/features/reports/domain/dateRange";
 import type {
   CalendarRef,
   DateSelectInfo,
@@ -30,11 +30,18 @@ import { useTranslation } from "react-i18next";
 
 type Props = {
   appointments: AppointmentRow[];
+  /** Local calendar day to open, when the page was reached from a link. */
+  focusDate: string | null;
+  focusKey: string;
   onRangeChange: (range: AppointmentRange) => void;
   defaultAppointmentMinutes: number;
   onCreateAt: (start: Date, end: Date, allDay: boolean) => void;
   onEdit: (appointment: AppointmentRow) => void;
 };
+
+// Same digits as the lists and printouts, which format dates with ar-EG.
+const egyptianLocale = { ...arLocale, code: "ar-EG" };
+const timeFormat = { hour: "numeric", minute: "2-digit" } as const;
 
 const eventLevels: Record<AppointmentRow["status"], string> = {
   scheduled: "Primary",
@@ -47,6 +54,8 @@ const eventLevels: Record<AppointmentRow["status"], string> = {
 
 export default function ClinicAppointmentsCalendar({
   appointments,
+  focusDate,
+  focusKey,
   onRangeChange,
   defaultAppointmentMinutes,
   onCreateAt,
@@ -81,6 +90,11 @@ export default function ClinicAppointmentsCalendar({
     });
     return () => cancelAnimationFrame(frameId);
   }, [dir]);
+
+  useEffect(() => {
+    if (focusDate && isLocalDate(focusDate))
+      calendarRef.current?.getApi()?.changeView("timeGridDay", focusDate);
+  }, [focusDate, focusKey]);
 
   const handleViewChange = (viewKey: string) => {
     setCurrentView(viewKey);
@@ -120,7 +134,9 @@ export default function ClinicAppointmentsCalendar({
           ]}
           initialView="dayGridMonth"
           direction={dir}
-          locale={i18n.language === "ar" ? arLocale : enLocale}
+          locale={i18n.language === "ar" ? egyptianLocale : enLocale}
+          eventTimeFormat={timeFormat}
+          slotHeaderFormat={timeFormat}
           firstDay={WEEK_START}
           headerToolbar={{
             start: "prev,next addAppointmentButton",
@@ -198,7 +214,8 @@ export default function ClinicAppointmentsCalendar({
           tableHeaderClass="border-0! bg-gray-50! dark:bg-gray-900!"
           dayHeaderDividerClass="border-b! border-t-0! border-x-0! border-gray-200! p-0! dark:border-gray-800!"
           slotHeaderDividerClass="border-e! border-s-0! border-y-0! border-gray-200! dark:border-gray-800!"
-          slotHeaderClass="px-2! py-2! text-start! text-xs! font-medium! text-gray-400 sm:px-3!"
+          slotHeaderClass="px-0! py-2! text-start! text-xs! font-medium! text-gray-400"
+          slotHeaderInnerClass="px-2! whitespace-nowrap"
           slotLaneClass="border-gray-100! dark:border-gray-800/60!"
           dayLaneClass="border-gray-200! dark:border-gray-800!"
           eventClass="focus:shadow-none"
@@ -206,6 +223,8 @@ export default function ClinicAppointmentsCalendar({
           columnEventInnerClass="h-full border-0! bg-transparent! p-0!"
           rowEventClass="bg-transparent! border-0! px-1! py-0.5! shadow-none! hover:shadow-none! focus:outline-none"
           rowEventInnerClass="border-0! bg-transparent! p-0!"
+          listItemEventBeforeClass="hidden!"
+          listItemEventInnerClass="min-w-0 flex-1 p-0!"
           selectable
           select={handleSelect}
           events={events}

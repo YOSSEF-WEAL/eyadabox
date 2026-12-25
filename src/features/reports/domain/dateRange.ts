@@ -15,6 +15,14 @@ function parse(value: string): Date {
     throw new Error("DATA_INVALID");
   return date;
 }
+export function isLocalDate(value: string): boolean {
+  try {
+    parse(value);
+    return true;
+  } catch {
+    return false;
+  }
+}
 function next(value: string): string {
   const date = parse(value);
   date.setDate(date.getDate() + 1);
