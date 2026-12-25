@@ -11,6 +11,7 @@ import Practitioners from "./pages/Clinic/Practitioners";
 import PractitionerDetails from "./pages/Clinic/PractitionerDetails";
 import PractitionerEditor from "./pages/Clinic/PractitionerEditor";
 import Settings from "./pages/Clinic/Settings";
+import Reports from "./pages/Clinic/Reports";
 import Staff from "./pages/Clinic/Staff";
 import NotFound from "./pages/OtherPage/NotFound";
 import UserProfiles from "./pages/UserProfiles";
@@ -41,6 +42,7 @@ export default function App() {
             <Route element={<RequireAdmin />}>
               <Route path="/settings" element={<Settings />} />
               <Route path="/staff" element={<Staff />} />
+              <Route path="/reports" element={<Reports />} />
             </Route>
 
             {/* Others Page */}

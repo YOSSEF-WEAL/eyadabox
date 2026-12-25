@@ -1,29 +1,24 @@
 import { useSidebar } from "@/context/SidebarContext";
 import ClinicLogo from "@/components/common/ClinicLogo";
-import { CalenderIcon, DashboardAltIcon, MultiUserIcon, SettingsAltIcon, UserCircleIcon } from "@/icons";
+import { CalenderIcon, ChartAltIcon, DashboardAltIcon, MultiUserIcon, SettingsAltIcon, UserCircleIcon } from "@/icons";
 import { cn } from "@/utils";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation } from "react-router";
 
-type NavigationItem = {
-  key: "clinicDashboard" | "appointments" | "patients" | "practitioners" | "staff" | "clinicSettings";
-  path: string;
-  icon: React.ReactNode;
-};
+import { useAuth } from "@/features/auth/AuthProvider";
+import { navigationForRole } from "./navigation";
 
-const navigationItems: NavigationItem[] = [
-  { key: "clinicDashboard", path: "/", icon: <DashboardAltIcon fontSize={24} /> },
-  { key: "appointments", path: "/appointments", icon: <CalenderIcon fontSize={24} /> },
-  { key: "patients", path: "/patients", icon: <UserCircleIcon fontSize={24} /> },
-  { key: "practitioners", path: "/practitioners", icon: <UserCircleIcon fontSize={24} /> },
-  { key: "staff", path: "/staff", icon: <MultiUserIcon fontSize={24} /> },
-  { key: "clinicSettings", path: "/settings", icon: <SettingsAltIcon fontSize={24} /> },
-];
+const icons = {
+  clinicDashboard: DashboardAltIcon, appointments: CalenderIcon, patients: UserCircleIcon,
+  practitioners: UserCircleIcon, staff: MultiUserIcon, clinicSettings: SettingsAltIcon, reports: ChartAltIcon,
+};
 
 export default function AppSidebar() {
   const { isExpanded, isMobileOpen, isHovered, setIsHovered, setIsMobileOpen } = useSidebar();
   const { t } = useTranslation();
+  const { user } = useAuth();
+  const navigationItems = navigationForRole(user?.role);
   const location = useLocation();
   const showLabels = isExpanded || isHovered || isMobileOpen;
 
@@ -53,11 +48,12 @@ export default function AppSidebar() {
         </h2>
         <ul className="flex flex-col gap-1">
           {navigationItems.map((item) => {
+            const Icon = icons[item.key];
             const active = location.pathname === item.path;
             return (
               <li key={item.key}>
                 <Link to={item.path} className={`group menu-item ${active ? "menu-item-active" : "menu-item-inactive"}`}>
-                  <span className={`menu-item-icon-size ${active ? "menu-item-icon-active" : "menu-item-icon-inactive"}`}>{item.icon}</span>
+                  <span className={`menu-item-icon-size ${active ? "menu-item-icon-active" : "menu-item-icon-inactive"}`}><Icon fontSize={24} /></span>
                   {showLabels && <span className="menu-item-text">{t(`sidebar.items.${item.key}`)}</span>}
                 </Link>
               </li>
