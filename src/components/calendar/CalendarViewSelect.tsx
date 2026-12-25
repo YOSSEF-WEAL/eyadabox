@@ -3,6 +3,8 @@ import { cn } from "@/utils";
 import React, { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CALENDAR_VIEW_OPTIONS } from "./types";
+import { CalendarViewChevronIcon } from "@/icons";
+import { useTranslation } from "react-i18next";
 
 export interface CalendarViewSelectProps {
   currentView: string;
@@ -15,6 +17,7 @@ const CalendarViewSelect: React.FC<CalendarViewSelectProps> = ({
   onViewChange,
   portalNode,
 }) => {
+  const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -41,26 +44,17 @@ const CalendarViewSelect: React.FC<CalendarViewSelectProps> = ({
         aria-expanded={isOpen}
         aria-haspopup="listbox"
       >
-        <span className="calendar-view-label">{activeOption.label}</span>
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
+        <span className="calendar-view-label">
+          {t(`clinic.appointments.views.${activeOption.key}`)}
+        </span>
+        <CalendarViewChevronIcon
           className={cn(
             "calendar-view-chevron h-4 w-4 transition-transform duration-200 sm:h-4.5 sm:w-4.5",
             {
               "rotate-180": isOpen,
             },
           )}
-        >
-          <path d="m6 9 6 6 6-6" />
-        </svg>
+        />
       </button>
 
       {isOpen && (
@@ -78,7 +72,7 @@ const CalendarViewSelect: React.FC<CalendarViewSelectProps> = ({
                   : "font-normal",
               )}
             >
-              {view.label}
+              {t(`clinic.appointments.views.${view.key}`)}
             </button>
           ))}
         </div>

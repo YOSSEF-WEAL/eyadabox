@@ -7,6 +7,8 @@ import {
   appointmentService,
   OUTSIDE_WORKING_HOURS_CODE,
   type Appointment,
+  type AppointmentRow,
+  type AppointmentRange,
   type AppointmentSaveOptions,
   type AppointmentStatus,
   type SaveAppointmentInput,
@@ -17,6 +19,7 @@ import {
   type Practitioner,
 } from "@/features/practitioners";
 import { clinicSettingsService } from "@/features/settings";
+import { LatestRequest } from "@/features/appointments/domain/latestRequest";
 import { useModal } from "@/hooks/useModal";
 import { PencilIcon, PlusIcon } from "@/icons";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -52,7 +55,10 @@ export default function Appointments() {
   const { t, i18n } = useTranslation();
   const [searchParams] = useSearchParams();
   const { isOpen, openModal, closeModal } = useModal();
-  const [appointments, setAppointments] = useState<Appointment[]>([]);
+  const [appointments, setAppointments] = useState<AppointmentRow[]>([]);
+  const [range, setRange] = useState<AppointmentRange | null>(null);
+  const [loadedRange, setLoadedRange] = useState<AppointmentRange | null>(null);
+  const [revision, setRevision] = useState(0);
   const [patients, setPatients] = useState<Patient[]>([]);
   const [practitioners, setPractitioners] = useState<Practitioner[]>([]);
   const [selected, setSelected] = useState<Appointment | null>(null);
@@ -67,20 +73,6 @@ export default function Appointments() {
   const [isSaving, setIsSaving] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
-  const patientNames = useMemo(
-    () => new Map(patients.map((patient) => [patient.id, patient.fullName])),
-    [patients],
-  );
-  const practitionerNames = useMemo(
-    () =>
-      new Map(
-        practitioners.map((practitioner) => [
-          practitioner.id,
-          practitioner.displayName,
-        ]),
-      ),
-    [practitioners],
-  );
   const filteredAppointments = useMemo(
     () =>
       appointments.filter(
@@ -92,49 +84,101 @@ export default function Appointments() {
     [appointments, practitionerFilter, statusFilter],
   );
 
-  const requestIdRef = useRef(0);
+  const requests = useRef(new LatestRequest());
   const load = useCallback(() => {
-    const requestId = ++requestIdRef.current;
-    return Promise.all([
-      appointmentService.list(),
-      patientService.search(""),
-      practitionerService.list(),
-      clinicSettingsService.get(),
-    ])
-      .then(([appointmentData, patientData, practitionerData, settings]) => {
-        if (requestId !== requestIdRef.current) return;
+    if (!range) return Promise.resolve();
+    return requests.current.run(
+      () =>
+        Promise.all([
+          appointmentService.range(range),
+          practitionerService.listIncludingInactive(),
+          clinicSettingsService.get(),
+        ]),
+      ([appointmentData, practitionerData, settings]) => {
         setError(null);
         setAppointments(appointmentData);
-        setPatients(patientData);
+        setLoadedRange(range);
         setPractitioners(practitionerData);
         setDefaultAppointmentMinutes(settings.defaultAppointmentMinutes);
-      })
-      .catch(() => {
-        if (requestId === requestIdRef.current) setError(t("clinic.appointments.loadError"));
-      })
-      .finally(() => {
-        if (requestId === requestIdRef.current) setIsLoading(false);
-      });
-  }, [t]);
+      },
+      () => setError(t("clinic.appointments.loadError")),
+      () => setIsLoading(false),
+    );
+  }, [range, t]);
 
   useEffect(() => {
     void load();
-  }, [load]);
+    const guard = requests.current;
+    return () => guard.cancel();
+  }, [load, revision]);
 
+  const changeRange = useCallback(
+    (next: AppointmentRange) => {
+      if (range?.from === next.from && range.to === next.to) return;
+      requests.current.cancel();
+      setIsLoading(true);
+      setRange(next);
+    },
+    [range],
+  );
+
+  const editRequests = useRef(new LatestRequest());
+  useEffect(() => {
+    const guard = editRequests.current;
+    return () => guard.cancel();
+  }, []);
   const openAdd = (start?: Date, end?: Date, allDay?: boolean) => {
-    setSelected(null);
-    setDraftTimes(
-      makeDraftTimes(defaultAppointmentMinutes, start, end, allDay),
+    editRequests.current.cancel();
+    const show = (patient: Patient | null) => {
+      setPatients(patient ? [patient] : []);
+      setSelected(null);
+      setDraftTimes(
+        makeDraftTimes(defaultAppointmentMinutes, start, end, allDay),
+      );
+      setError(null);
+      openModal();
+    };
+    const patientId = searchParams.get("patientId");
+    if (!patientId) {
+      show(null);
+      return;
+    }
+    void editRequests.current.run(
+      () => patientService.findById(patientId),
+      (patient) => {
+        if (!patient) {
+          setError(t("clinic.appointments.loadError"));
+          return;
+        }
+        show(patient);
+      },
+      () => setError(t("clinic.appointments.loadError")),
+      () => {},
     );
-    setError(null);
-    openModal();
   };
-
-  const openEdit = (appointment: Appointment) => {
-    setSelected(appointment);
-    setDraftTimes(null);
-    setError(null);
-    openModal();
+  const openEdit = (appointment: AppointmentRow) => {
+    void editRequests.current.run(
+      async () => {
+        const fullAppointment = await appointmentService.findById(
+          appointment.id,
+        );
+        if (!fullAppointment) throw new Error("DATA_NOT_FOUND");
+        const patient = await patientService.findById(
+          fullAppointment.patientId,
+        );
+        if (!patient) throw new Error("DATA_NOT_FOUND");
+        return [fullAppointment, patient] as const;
+      },
+      ([fullAppointment, patient]) => {
+        setPatients([patient]);
+        setSelected(fullAppointment);
+        setDraftTimes(null);
+        setError(null);
+        openModal();
+      },
+      () => setError(t("clinic.appointments.loadError")),
+      () => {},
+    );
   };
 
   const save = async (
@@ -147,16 +191,18 @@ export default function Appointments() {
       if (selected)
         await appointmentService.update(selected.id, input, options);
       else await appointmentService.create(input, options);
+      requests.current.cancel();
       setIsLoading(true);
-      await load();
+      setRevision((value) => value + 1);
       closeModal();
     } catch (saveError) {
       const message = saveError instanceof Error ? saveError.message : "";
       setError(
         message === "PATIENT_ARCHIVED"
           ? t("clinic.appointments.archivedPatientError")
-          : (message === "APPOINTMENT_CONFLICT" || message ===
-              "This practitioner already has an appointment in that time slot.")
+          : message === "APPOINTMENT_CONFLICT" ||
+              message ===
+                "This practitioner already has an appointment in that time slot."
             ? t("clinic.appointments.conflictError")
             : message === OUTSIDE_WORKING_HOURS_CODE
               ? t("clinic.appointments.outsideHoursError")
@@ -201,146 +247,154 @@ export default function Appointments() {
 
       <PrintScheduleControls />
 
-      {isLoading ? (
-        <section className="rounded-2xl border border-gray-200 bg-white py-14 text-center text-theme-sm text-gray-500 dark:border-gray-800 dark:bg-white/3 dark:text-gray-400">
+      {error && !isOpen && (
+        <p
+          role="alert"
+          className="mb-4 text-theme-sm text-error-600 dark:text-error-400"
+        >
+          {error}
+        </p>
+      )}
+      {isLoading && (
+        <p
+          role="status"
+          className="mb-4 text-theme-sm text-gray-500 dark:text-gray-400"
+        >
           {t("clinic.actions.loading")}
+        </p>
+      )}
+      <>
+        <section className="mb-6 rounded-2xl border border-gray-200 bg-white p-4 sm:p-5 dark:border-gray-800 dark:bg-white/3">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="text-theme-sm font-medium text-gray-700 dark:text-gray-300">
+              <span className="mb-2 block">
+                {t("clinic.appointments.filters.practitioner")}
+              </span>
+              <select
+                value={practitionerFilter}
+                onChange={(event) => setPractitionerFilter(event.target.value)}
+                className="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 text-theme-sm text-gray-800 shadow-theme-xs dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+              >
+                <option value="all">
+                  {t("clinic.appointments.filters.allPractitioners")}
+                </option>
+                {practitioners.map((practitioner) => (
+                  <option key={practitioner.id} value={practitioner.id}>
+                    {practitioner.displayName}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="text-theme-sm font-medium text-gray-700 dark:text-gray-300">
+              <span className="mb-2 block">
+                {t("clinic.appointments.filters.status")}
+              </span>
+              <select
+                value={statusFilter}
+                onChange={(event) =>
+                  setStatusFilter(
+                    event.target.value as AppointmentStatus | "all",
+                  )
+                }
+                className="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 text-theme-sm text-gray-800 shadow-theme-xs dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+              >
+                <option value="all">
+                  {t("clinic.appointments.filters.allStatuses")}
+                </option>
+                {appointmentStatuses.map((status) => (
+                  <option key={status} value={status}>
+                    {t(`clinic.appointments.statuses.${status}`)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
         </section>
-      ) : (
-        <>
-          <section className="mb-6 rounded-2xl border border-gray-200 bg-white p-4 sm:p-5 dark:border-gray-800 dark:bg-white/3">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className="text-theme-sm font-medium text-gray-700 dark:text-gray-300">
-                <span className="mb-2 block">
-                  {t("clinic.appointments.filters.practitioner")}
-                </span>
-                <select
-                  value={practitionerFilter}
-                  onChange={(event) =>
-                    setPractitionerFilter(event.target.value)
-                  }
-                  className="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 text-theme-sm text-gray-800 shadow-theme-xs dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
-                >
-                  <option value="all">
-                    {t("clinic.appointments.filters.allPractitioners")}
-                  </option>
-                  {practitioners.map((practitioner) => (
-                    <option key={practitioner.id} value={practitioner.id}>
-                      {practitioner.displayName}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="text-theme-sm font-medium text-gray-700 dark:text-gray-300">
-                <span className="mb-2 block">
-                  {t("clinic.appointments.filters.status")}
-                </span>
-                <select
-                  value={statusFilter}
-                  onChange={(event) =>
-                    setStatusFilter(
-                      event.target.value as AppointmentStatus | "all",
-                    )
-                  }
-                  className="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 text-theme-sm text-gray-800 shadow-theme-xs dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
-                >
-                  <option value="all">
-                    {t("clinic.appointments.filters.allStatuses")}
-                  </option>
-                  {appointmentStatuses.map((status) => (
-                    <option key={status} value={status}>
-                      {t(`clinic.appointments.statuses.${status}`)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-          </section>
 
-          <ClinicAppointmentsCalendar
-            appointments={filteredAppointments}
-            patientNames={patientNames}
-            defaultAppointmentMinutes={defaultAppointmentMinutes}
-            onCreateAt={(start, end, allDay) => openAdd(start, end, allDay)}
-            onEdit={openEdit}
-          />
+        <ClinicAppointmentsCalendar
+          appointments={filteredAppointments}
+          onRangeChange={changeRange}
+          defaultAppointmentMinutes={defaultAppointmentMinutes}
+          onCreateAt={(start, end, allDay) => openAdd(start, end, allDay)}
+          onEdit={openEdit}
+        />
 
-          <section className="mt-6 overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3">
-            <div className="border-b border-gray-100 px-5 py-4 dark:border-gray-800">
-              <h2 className="text-theme-lg font-semibold text-gray-800 dark:text-white/90">
-                {t("clinic.appointments.listTitle")}
-              </h2>
-              <p className="mt-1 text-theme-sm text-gray-500 dark:text-gray-400">
-                {t("clinic.appointments.listDescription")}
-              </p>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="min-w-full">
-                <thead className="border-b border-gray-100 dark:border-gray-800">
-                  <tr>
-                    {[
-                      "patient",
-                      "practitioner",
-                      "time",
-                      "status",
-                      "actions",
-                    ].map((column) => (
+        <section className="mt-6 overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3">
+          <div className="border-b border-gray-100 px-5 py-4 dark:border-gray-800">
+            <h2 className="text-theme-lg font-semibold text-gray-800 dark:text-white/90">
+              {t("clinic.appointments.listTitle")}
+            </h2>
+            <p className="mt-1 text-theme-sm text-gray-500 dark:text-gray-400">
+              {loadedRange
+                ? t("clinic.appointments.shownPeriod", {
+                    from: formatter.format(new Date(loadedRange.from)),
+                    to: formatter.format(new Date(loadedRange.to)),
+                  })
+                : t("clinic.appointments.listDescription")}
+            </p>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="min-w-full">
+              <thead className="border-b border-gray-100 dark:border-gray-800">
+                <tr>
+                  {["patient", "practitioner", "time", "status", "actions"].map(
+                    (column) => (
                       <th
                         key={column}
                         className="px-5 py-3 text-start text-theme-xs font-medium text-gray-500 dark:text-gray-400"
                       >
                         {t(`clinic.appointments.columns.${column}`)}
                       </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-                  {filteredAppointments.map((appointment) => (
-                    <tr key={appointment.id}>
-                      <td className="px-5 py-4 text-theme-sm font-medium text-gray-800 dark:text-white/90">
-                        {patientNames.get(appointment.patientId) ?? "—"}
-                      </td>
-                      <td className="px-5 py-4 text-theme-sm text-gray-600 dark:text-gray-300">
-                        {practitionerNames.get(appointment.practitionerId) ??
-                          "—"}
-                      </td>
-                      <td className="px-5 py-4 text-theme-sm text-gray-600 dark:text-gray-300">
-                        {formatter.format(new Date(appointment.startsAt))}
-                      </td>
-                      <td className="px-5 py-4">
-                        <span className="rounded-full bg-brand-50 px-2.5 py-1 text-theme-xs font-medium text-brand-600 dark:bg-brand-500/15 dark:text-brand-400">
-                          {t(
-                            `clinic.appointments.statuses.${appointment.status}`,
-                          )}
-                        </span>
-                      </td>
-                      <td className="px-5 py-4">
-                        <button
-                          type="button"
-                          onClick={() => openEdit(appointment)}
-                          className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-theme-sm font-medium text-brand-500 hover:bg-brand-50 dark:text-brand-400 dark:hover:bg-brand-500/15"
-                        >
-                          <PencilIcon className="size-4" />
-                          {t("clinic.actions.edit")}
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                  {filteredAppointments.length === 0 && (
-                    <tr>
-                      <td
-                        colSpan={5}
-                        className="px-5 py-12 text-center text-theme-sm text-gray-500 dark:text-gray-400"
-                      >
-                        {t("clinic.appointments.noResults")}
-                      </td>
-                    </tr>
+                    ),
                   )}
-                </tbody>
-              </table>
-            </div>
-          </section>
-        </>
-      )}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+                {filteredAppointments.map((appointment) => (
+                  <tr key={appointment.id}>
+                    <td className="px-5 py-4 text-theme-sm font-medium text-gray-800 dark:text-white/90">
+                      {appointment.patientName}
+                    </td>
+                    <td className="px-5 py-4 text-theme-sm text-gray-600 dark:text-gray-300">
+                      {appointment.practitionerName}
+                    </td>
+                    <td className="px-5 py-4 text-theme-sm text-gray-600 dark:text-gray-300">
+                      {formatter.format(new Date(appointment.startsAt))}
+                    </td>
+                    <td className="px-5 py-4">
+                      <span className="rounded-full bg-brand-50 px-2.5 py-1 text-theme-xs font-medium text-brand-600 dark:bg-brand-500/15 dark:text-brand-400">
+                        {t(
+                          `clinic.appointments.statuses.${appointment.status}`,
+                        )}
+                      </span>
+                    </td>
+                    <td className="px-5 py-4">
+                      <button
+                        type="button"
+                        onClick={() => openEdit(appointment)}
+                        className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-theme-sm font-medium text-brand-500 hover:bg-brand-50 dark:text-brand-400 dark:hover:bg-brand-500/15"
+                      >
+                        <PencilIcon className="size-4" />
+                        {t("clinic.actions.edit")}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+                {filteredAppointments.length === 0 && (
+                  <tr>
+                    <td
+                      colSpan={5}
+                      className="px-5 py-12 text-center text-theme-sm text-gray-500 dark:text-gray-400"
+                    >
+                      {t("clinic.appointments.noResults")}
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </>
 
       <AppointmentFormModal
         isOpen={isOpen}

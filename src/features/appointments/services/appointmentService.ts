@@ -1,5 +1,11 @@
 import type { AppointmentRepository } from "../data/appointmentRepository";
-import type { Appointment, SaveAppointmentInput } from "../domain/types";
+import type {
+  Appointment,
+  AppointmentRange,
+  AppointmentRow,
+  DashboardAppointments,
+  SaveAppointmentInput,
+} from "../domain/types";
 import { validateAppointmentInput } from "../domain/validation.ts";
 import {
   evaluateAppointmentWorkingHours,
@@ -39,8 +45,17 @@ export class AppointmentService {
     this.patientLookup = patientLookup;
     this.practitionerLookup = practitionerLookup;
   }
-  list(): Promise<Appointment[]> {
-    return this.repository.list();
+  range(range: AppointmentRange): Promise<AppointmentRow[]> {
+    return this.repository.range(range);
+  }
+  dashboard(range: AppointmentRange): Promise<DashboardAppointments> {
+    return this.repository.dashboard(range);
+  }
+  notifications(through: string): Promise<AppointmentRow[]> {
+    return this.repository.notifications(through);
+  }
+  findById(id: string): Promise<Appointment | null> {
+    return this.repository.findById(id);
   }
   search(query: string): Promise<Appointment[]> {
     return this.repository.search(query);

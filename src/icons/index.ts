@@ -243,3 +243,4 @@ export {
   TextIcon,
   UserAltIcon,
 };
+export { ReactComponent as CalendarViewChevronIcon } from "./calendar-view-chevron.svg?react";

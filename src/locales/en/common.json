@@ -225,6 +225,8 @@
       "columns": { "patient": "Patient", "phone": "Phone", "dateOfBirth": "Date of birth", "address": "Address", "actions": "Actions" }
     },
     "appointments": {
+      "views": {"multiMonthYear": "Year", "dayGridMonth": "Month", "timeGridWeek": "Week", "timeGridDay": "Day"},
+      "shownPeriod": "Loaded period: {from} to {to} (end excluded)",
       "addAppointment": "Add appointment",
       "addTitle": "Add appointment",
       "editTitle": "Edit appointment",

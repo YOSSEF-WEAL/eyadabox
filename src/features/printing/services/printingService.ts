@@ -1,4 +1,8 @@
-import type { Appointment } from "../../appointments/domain/types";
+import type {
+  Appointment,
+  AppointmentRange,
+  AppointmentRow,
+} from "../../appointments/domain/types";
 import type { ClinicReport } from "../../reports/domain/types";
 import { buildLocalDays } from "../../reports/domain/dateRange.ts";
 import type {
@@ -10,7 +14,7 @@ import type {
 
 interface Sources {
   appointments: {
-    list(): Promise<Appointment[]>;
+    range(range: AppointmentRange): Promise<AppointmentRow[]>;
     listByPatient(id: string): Promise<Appointment[]>;
   };
   patients: { findById(id: string): Promise<PrintPatient | null> };
@@ -71,34 +75,32 @@ export class PrintingService {
     practitionerId: string | null,
   ): Promise<PrintJob> {
     const [day] = buildLocalDays(date, date);
-    const [all, practitioners, settings] = await Promise.all([
-      this.sources.appointments.list(),
+    const [appointments, practitioners, settings] = await Promise.all([
+      this.sources.appointments.range({
+        from: day.from,
+        to: day.to,
+        practitionerId,
+      }),
       this.sources.practitioners.listIncludingInactive(),
       this.sources.settings.get(),
     ]);
-    const appointments = all.filter(
-      (a) =>
-        a.startsAt >= day.from &&
-        a.startsAt < day.to &&
-        (!practitionerId || a.practitionerId === practitionerId),
-    );
     const names = new Map(practitioners.map((p) => [p.id, p.displayName]));
     const practitionerName = practitionerId ? names.get(practitionerId) : null;
     if (practitionerId && !practitionerName)
       throw new Error("PRINT_INCOMPLETE");
-    // Search is capped at 100 and excludes archives. Resolve every referenced ID instead.
-    const patients = new Map(
-      await Promise.all(
-        [...new Set(appointments.map((a) => a.patientId))].map(
-          async (id) => [id, await this.sources.patients.findById(id)] as const,
-        ),
-      ),
-    );
     const rows = appointments
       .map((a) => {
-        const subject = patients.get(a.patientId);
-        if (!subject) throw new Error("PRINT_INCOMPLETE");
-        return row(a, subject, names);
+        // Explicit projection: even unexpected extra fields cannot reach the print root.
+        return {
+          id: a.id,
+          startsAt: a.startsAt,
+          endsAt: a.endsAt,
+          patientName: a.patientName,
+          phone: a.patientPhone,
+          practitionerName: a.practitionerName,
+          status: a.status,
+          reason: a.reason,
+        };
       })
       .sort(
         (a, b) =>

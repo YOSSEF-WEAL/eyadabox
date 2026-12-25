@@ -225,6 +225,8 @@
       "columns": { "patient": "المريض", "phone": "الهاتف", "dateOfBirth": "تاريخ الميلاد", "address": "العنوان", "actions": "إجراءات" }
     },
     "appointments": {
+      "views": {"multiMonthYear": "السنة", "dayGridMonth": "الشهر", "timeGridWeek": "الأسبوع", "timeGridDay": "اليوم"},
+      "shownPeriod": "الفترة المحمّلة: من {from} إلى {to} (النهاية غير مشمولة)",
       "listTitle": "قائمة الحجوزات",
       "listDescription": "استخدم القائمة للمراجعة السريعة والتقويم لإدارة المواعيد.",
       "unknownPatient": "مريض غير معروف",

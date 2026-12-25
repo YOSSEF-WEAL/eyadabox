@@ -65,6 +65,9 @@ function toNullable(value: string | undefined): string | null {
 }
 
 export class BrowserPatientRepository implements PatientRepository {
+  async countCreatedBetween(from: string, to: string): Promise<number> {
+    return readPatients().filter(p => p.createdAt >= from && p.createdAt < to).length;
+  }
   async create(input: CreatePatientInput): Promise<Patient> {
     const patients = readPatients();
     const now = new Date().toISOString();

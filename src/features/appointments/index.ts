@@ -21,6 +21,9 @@ export type {
 } from "./domain/workingHours";
 export type {
   Appointment,
+  AppointmentRow,
+  AppointmentRange,
+  DashboardAppointments,
   AppointmentStatus,
   PractitionerOption,
   SaveAppointmentInput,

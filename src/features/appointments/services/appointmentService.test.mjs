@@ -16,7 +16,6 @@ const outsideInput = { patientId: "PT-1", practitionerId: "DR-1", startsAt: at(7
 function makeService({ archived = false, conflict = false, practitioner = true } = {}) {
   const calls = { create: [], update: [] };
   const repository = {
-    async list() { return []; },
     async search() { return []; },
     async listByPatient() { return []; },
     async create(input) { if (conflict) throw new Error("This practitioner already has an appointment in that time slot."); calls.create.push(input); return { id: "AP-1", ...input }; },

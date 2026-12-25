@@ -24,12 +24,23 @@ function fixture(count = 1) {
     status: "completed",
     reason: "Review",
     notes: "GENERAL_APPOINTMENT_SECRET",
+    patientName: patient.fullName,
+    patientPhone: patient.phone,
+    patientArchivedAt: patient.archivedAt,
+    practitionerName: "Historical Doctor",
+    practitionerIsActive: false,
+    privateNotes: "CONFIDENTIAL_SECRET",
   }));
   const lookups = [];
   const sources = {
     appointments: {
-      async list() {
-        return appointments;
+      async range({ from, to, practitionerId }) {
+        return appointments.filter(
+          (a) =>
+            a.startsAt >= from &&
+            a.startsAt < to &&
+            (!practitionerId || a.practitionerId === practitionerId),
+        );
       },
       async listByPatient() {
         return appointments;
@@ -61,11 +72,11 @@ function fixture(count = 1) {
   };
   return { service: new PrintingService(sources), sources, lookups };
 }
-test("schedule resolves every patient beyond the search cap and omits all content fields", async () => {
+test("schedule uses joined labels beyond the search cap without patient lookups or note text", async () => {
   const { service, lookups } = fixture(125);
   const job = await service.schedule("2026-10-14", null);
   assert.equal(job.content.appointments.length, 125);
-  assert.equal(lookups.length, 125);
+  assert.equal(lookups.length, 0);
   assert.equal(
     job.content.appointments[0].practitionerName,
     "Historical Doctor",
@@ -85,7 +96,7 @@ test("patient summary includes complete history for archived patients but no con
     /SECRET|notes|privateNotes|UNPRINTED_EXTRA/,
   );
 });
-test("schedule applies the selected local day and practitioner, and refuses missing labels", async () => {
+test("schedule sends the selected local day and practitioner and refuses unknown practitioners", async () => {
   const { service, sources } = fixture();
   assert.equal(
     (await service.schedule("2026-10-13", null)).content.appointments.length,
@@ -96,9 +107,16 @@ test("schedule applies the selected local day and practitioner, and refuses miss
       .length,
     1,
   );
-  sources.patients.findById = async () => null;
+  let requested;
+  sources.appointments.range = async (range) => {
+    requested = range;
+    return [];
+  };
+  await service.schedule("2026-10-14", "inactive");
+  assert.equal(requested.practitionerId, "inactive");
+  assert.ok(requested.from < requested.to);
   await assert.rejects(
-    () => service.schedule("2026-10-14", null),
+    () => service.schedule("2026-10-14", "missing"),
     /PRINT_INCOMPLETE/,
   );
 });
