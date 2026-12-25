@@ -1,5 +1,6 @@
 import AppointmentFormModal from "@/components/appointments/AppointmentFormModal";
 import ClinicAppointmentsCalendar from "@/components/appointments/ClinicAppointmentsCalendar";
+import PrintScheduleControls from "@/components/printing/PrintScheduleControls";
 import PageBreadCrumb from "@/components/common/PageBreadCrumb";
 import PageMeta from "@/components/common/PageMeta";
 import {
@@ -197,6 +198,8 @@ export default function Appointments() {
           {t("clinic.appointments.addAppointment")}
         </button>
       </div>
+
+      <PrintScheduleControls />
 
       {isLoading ? (
         <section className="rounded-2xl border border-gray-200 bg-white py-14 text-center text-theme-sm text-gray-500 dark:border-gray-800 dark:bg-white/3 dark:text-gray-400">

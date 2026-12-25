@@ -1130,3 +1130,29 @@ pre[class*="language-"].line-numbers {
     min-width: 580px;
   }
 }
+
+/* Dedicated native print flow: Ctrl+P without a prepared document prints no app data. */
+#clinic-print-root { display: none; }
+@media print {
+  @page { size: A4 portrait; margin: 12mm; }
+  html, body { background: white !important; color: black !important; height: auto !important; overflow: visible !important; }
+  body > *:not(#clinic-print-root) { display: none !important; }
+  #clinic-print-root { display: block !important; font-family: Tahoma, Arial, sans-serif; font-size: 10pt; }
+  #clinic-print-root, #clinic-print-root * {
+    color: black !important;
+    background: white !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    overflow: visible !important;
+  }
+  #clinic-print-root header { border-bottom: 1pt solid black; margin-block-end: 5mm; padding-block-end: 3mm; }
+  #clinic-print-root h1 { font-size: 18pt; font-weight: bold; }
+  #clinic-print-root h2 { font-size: 14pt; font-weight: bold; margin-block: 4mm; break-after: avoid; }
+  #clinic-print-root h3 { font-size: 12pt; font-weight: bold; margin-block: 3mm; break-after: avoid; }
+  #clinic-print-root table { width: 100%; border-collapse: collapse; margin-block: 3mm; font-size: 9pt; }
+  #clinic-print-root thead { display: table-header-group; }
+  #clinic-print-root tr { break-inside: avoid; page-break-inside: avoid; }
+  #clinic-print-root th, #clinic-print-root td { border: 0.5pt solid black; padding: 2mm; text-align: start; overflow-wrap: anywhere; vertical-align: top; }
+  #clinic-print-root dt { font-weight: bold; }
+  #clinic-print-root button, #clinic-print-root dialog { display: none !important; }
+}

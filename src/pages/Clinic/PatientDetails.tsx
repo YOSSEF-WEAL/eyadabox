@@ -1,4 +1,5 @@
 import AppointmentFormModal from "@/components/appointments/AppointmentFormModal";
+import PrintPatientButton from "@/components/printing/PrintPatientButton";
 import PageBreadCrumb from "@/components/common/PageBreadCrumb";
 import PageMeta from "@/components/common/PageMeta";
 import PatientFormModal from "@/components/patients/PatientFormModal";
@@ -225,6 +226,7 @@ export default function PatientDetails() {
                   {patient.id}
                 </p>
               </div>
+              <PrintPatientButton patientId={patient.id} />
               {!patient.archivedAt && (
                 <div className="flex flex-wrap gap-3">
                   <button

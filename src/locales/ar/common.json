@@ -10,6 +10,61 @@
     "seeAll": "عرض الكل"
   },
   "clinic": {
+    "reports": {
+      "title": "تقارير العيادة",
+      "description": "نشاط الحجوزات وتسجيل المرضى خلال فترة بالتوقيت المحلي.",
+      "period": "الفترة",
+      "presets": {
+        "today": "اليوم",
+        "week": "هذا الأسبوع",
+        "month": "هذا الشهر",
+        "custom": "فترة مخصصة"
+      },
+      "from": "من",
+      "through": "إلى (شامل)",
+      "practitioner": "الطبيب",
+      "allPractitioners": "كل الأطباء",
+      "inactive": "غير نشط",
+      "rangeHelp": "حتى 366 يومًا محليًا. يبدأ الأسبوع يوم السبت. يشمل التقرير تاريخ النهاية.",
+      "range": "{from} – {to}",
+      "rangeDefinition": "تُحسب الحجوزات حسب وقت بدايتها: من منتصف الليل المحلي في أول يوم وحتى منتصف الليل التالي لآخر يوم، دون تضمين حد النهاية.",
+      "historyDefinition": "تظل بيانات المرضى المؤرشفين والأطباء غير النشطين ضمن السجل التاريخي.",
+      "total": "إجمالي الحجوزات",
+      "registeredPatients": "المرضى المسجلون (العيادة بالكامل)",
+      "completionRate": "نسبة الإكمال",
+      "cancellationRate": "نسبة الإلغاء",
+      "noShowRate": "نسبة عدم الحضور",
+      "rateDefinitions": "الإكمال = المكتمل ÷ (المكتمل + عدم الحضور). عدم الحضور = عدم الحضور ÷ (المكتمل + عدم الحضور). الإلغاء = الملغى ÷ كل الحجوزات. يظهر المقام الصفري بالرمز —. تسجيل المرضى يخص العيادة بالكامل ولا يتأثر بفلتر الطبيب.",
+      "byStatus": "الحجوزات حسب الحالة",
+      "perDay": "الحجوزات لكل يوم محلي",
+      "day": "اليوم",
+      "perPractitioner": "الحجوزات لكل طبيب",
+      "empty": "لا توجد حجوزات خلال هذه الفترة.",
+      "invalidRange": "اختر تاريخين صالحين بالترتيب، بحد أقصى 366 يومًا شاملًا.",
+      "loadError": "تعذر تحميل التقرير. حاول مجددًا.",
+      "refresh": "تحديث"
+    },
+    "print": {
+      "report": "طباعة التقرير المحمّل",
+      "schedule": "طباعة جدول اليوم",
+      "patient": "طباعة ملخص المريض",
+      "reportTitle": "تقرير العيادة",
+      "scheduleTitle": "جدول اليوم",
+      "patientTitle": "ملخص المريض",
+      "preparing": "جارٍ تجهيز الطباعة…",
+      "error": "تعذر تجهيز نسخة كاملة للطباعة. حاول مجددًا.",
+      "empty": "لا توجد حجوزات للطباعة.",
+      "printedAt": "وقت الطباعة: {time}",
+      "patientId": "رقم المريض",
+      "columns": {
+        "time": "الوقت",
+        "patient": "المريض",
+        "phone": "الهاتف",
+        "practitioner": "الطبيب",
+        "status": "الحالة",
+        "reason": "السبب"
+      }
+    },
     "privateNotes": {
       "title": "ملاحظات طبية سرية",
       "description": "مشفرة، ولا يقرؤها إلا الأطباء والمسؤولون.",
@@ -270,7 +325,8 @@
     "groups": { "menu": "القائمة", "support": "الدعم", "others": "أخرى" },
     "badges": { "new": "جديد", "pro": "احترافي" },
     "items": {
-      "dashboard": "لوحة التحكم", "clinicDashboard": "نظرة عامة", "appointments": "الحجوزات", "patients": "المرضى", "practitioners": "الأطباء", "clinicSettings": "الإعدادات", "staff": "الموظفون", "ecommerceHome": "التجارة الإلكترونية", "calendar": "التقويم", "userProfile": "الملف الشخصي", "forms": "النماذج", "formElements": "عناصر النماذج", "tables": "الجداول", "basicTables": "الجداول الأساسية", "pages": "الصفحات", "blankPage": "صفحة فارغة", "charts": "المخططات", "lineChart": "مخطط خطي", "barChart": "مخطط أعمدة", "uiElements": "عناصر الواجهة", "alerts": "التنبيهات", "avatar": "الصورة الشخصية", "badge": "الشارات", "buttons": "الأزرار", "images": "الصور", "videos": "الفيديوهات", "authentication": "تسجيل الدخول", "signIn": "تسجيل الدخول", "signUp": "إنشاء حساب"
+      "dashboard": "لوحة التحكم", "clinicDashboard": "نظرة عامة", "appointments": "الحجوزات", "patients": "المرضى", "practitioners": "الأطباء", "reports": "التقارير",
+      "clinicSettings": "الإعدادات", "staff": "الموظفون", "ecommerceHome": "التجارة الإلكترونية", "calendar": "التقويم", "userProfile": "الملف الشخصي", "forms": "النماذج", "formElements": "عناصر النماذج", "tables": "الجداول", "basicTables": "الجداول الأساسية", "pages": "الصفحات", "blankPage": "صفحة فارغة", "charts": "المخططات", "lineChart": "مخطط خطي", "barChart": "مخطط أعمدة", "uiElements": "عناصر الواجهة", "alerts": "التنبيهات", "avatar": "الصورة الشخصية", "badge": "الشارات", "buttons": "الأزرار", "images": "الصور", "videos": "الفيديوهات", "authentication": "تسجيل الدخول", "signIn": "تسجيل الدخول", "signUp": "إنشاء حساب"
     },
     "widget": { "title": "لوحة تحكم Tailwind CSS", "description": "قالب جاهز يحتوي على مكونات وصفحات للوحة التحكم.", "purchasePlan": "عرض الخطة" }
   },
