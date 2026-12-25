@@ -6,13 +6,13 @@ Clinic Desk is an offline-first desktop workspace for small clinics. It keeps th
 
 Arabic and English interfaces are supported. The product uses the Arabic EyadaBox mark whenever the application language is Arabic and the English mark for all other supported interface languages.
 
-> Status: active development. The application is not yet released for clinic use.
+> Status: v0.1.5 is published. Development continues; publication does not establish that manual clinic testing has passed.
 
 ## Download for clinics
 
-**Available releases:** [View EyadaBox Clinic Desk releases](https://github.com/YOSSEF-WEAL/eyadabox/releases)
+**Published release:** [EyadaBox Clinic Desk v0.1.5](https://github.com/YOSSEF-WEAL/eyadabox/releases/tag/v0.1.5)
 
-There is no production installer published yet. The direct `.exe` download link is added only after the actual signed installer has been built and attached to a GitHub Release; this prevents a broken or misleading download link. It never points to the development executable.
+Download the Windows installer from the assets on the published release page. Manual clinic workflow and disposable-data smoke testing remain outstanding.
 
 ### Client requirements
 
@@ -56,7 +56,7 @@ Windows 7, Windows 8/8.1, and 32-bit Windows are not supported release targets. 
 | Desktop runtime | Tauri 2 and Rust |
 | Local data | SQLite with migrations |
 | Localization | i18next with Arabic RTL and English |
-| Authentication | Native Tauri commands, Argon2id, in-memory session |
+| Authentication | Native Tauri commands, Argon2id, persisted expiring session |
 
 ## First-run experience
 
@@ -136,7 +136,7 @@ docs/
 
 ## Release policy
 
-The debug executable is for local development only and must not be shared with clinics. A user-facing Windows installer is produced only from an explicitly requested, reviewed Tauri release build. After publishing that installer to GitHub Releases, add its exact GitHub asset URL here. See the [release guide](docs/tasks/07-windows-release-and-installation.md) for the distribution path and validation checklist.
+The debug executable is for local development only and must not be shared with clinics. A user-facing Windows installer is produced only from an explicitly requested, reviewed Tauri release build. v0.1.5 is already published at the release link above. See the [release guide](docs/tasks/07-windows-release-and-installation.md) for the distribution path and validation checklist.
 
 ## License and template attribution
 
