@@ -167,7 +167,7 @@ fn assert_all_refused(db: &mut Connection, cache: &Cache) {
         patients::save(db, cache, None, patient_input()).map(|_| ()),
         patients::save(db, cache, Some("patient".into()), patient_input()).map(|_| ()),
         patients::archive(db, cache, "patient".into()),
-        appointments::list(db, cache).map(|_| ()),
+        appointments::find(db, cache, "missing".into()).map(|_| ()),
         appointments::search(db, cache, "".into()).map(|_| ()),
         appointments::by_patient(db, cache, "patient".into()).map(|_| ()),
         appointments::save(
@@ -255,7 +255,7 @@ fn receptionist_and_doctor_can_use_clinic_data_but_no_admin_operations() {
         let input = appointment_input("09:00", "09:30", "scheduled");
         let id = record_id(appointments::save(&mut db, &cache, None, input.clone()).unwrap());
         appointments::save(&mut db, &cache, Some(id), input).unwrap();
-        appointments::list(&db, &cache).unwrap();
+        appointments::find(&db, &cache, "missing".into()).unwrap();
         appointments::search(&db, &cache, "Review".into()).unwrap();
         appointments::by_patient(&db, &cache, "patient".into()).unwrap();
     }

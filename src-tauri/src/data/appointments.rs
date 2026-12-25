@@ -42,14 +42,16 @@ fn map(r: &Row<'_>) -> rusqlite::Result<Appointment> {
     })
 }
 const COLUMNS: &str = "a.id, a.patient_id, a.practitioner_id, a.starts_at, a.ends_at, a.status, a.reason, a.notes, a.created_at, a.updated_at";
-pub fn list(db: &Connection, cache: &Cache) -> Result<Vec<Appointment>> {
+pub fn find(db: &Connection, cache: &Cache, id: String) -> Result<Option<Appointment>> {
     signed_in(db, cache)?;
-    collect(
-        db,
-        &format!("SELECT {COLUMNS} FROM appointments a ORDER BY a.starts_at ASC"),
-        [],
+    text(&id, 200, true)?;
+    db.query_row(
+        &format!("SELECT {COLUMNS} FROM appointments a WHERE a.id=?1"),
+        [id],
         map,
     )
+    .optional()
+    .map_err(unavailable)
 }
 pub fn search(db: &Connection, cache: &Cache, query: String) -> Result<Vec<Appointment>> {
     signed_in(db, cache)?;
@@ -152,12 +154,13 @@ pub fn save(
 }
 
 #[tauri::command]
-pub fn appointments_list(
+pub fn appointments_find(
     app: tauri::AppHandle,
     state: tauri::State<crate::AuthState>,
-) -> Result<Vec<Appointment>> {
+    id: String,
+) -> Result<Option<Appointment>> {
     let db = crate::open_db(&app)?;
-    list(&db, &state.0)
+    find(&db, &state.0, id)
 }
 
 #[tauri::command]
