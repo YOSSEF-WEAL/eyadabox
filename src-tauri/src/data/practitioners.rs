@@ -59,9 +59,17 @@ fn hours(db: &Connection, mut practitioner: Practitioner) -> Result<Practitioner
     Ok(practitioner)
 }
 pub fn list(db: &Connection, cache: &Cache) -> Result<Vec<Practitioner>> {
-    signed_in(db, cache)?;
-    collect(db,"SELECT id, display_name, specialty, phone, is_active, created_at, updated_at FROM practitioners WHERE is_active=1 ORDER BY display_name COLLATE NOCASE ASC", [], map)?.into_iter().map(|p| hours(db,p)).collect()
+    list_for_history(db, cache, false)
 }
+pub fn list_for_history(
+    db: &Connection,
+    cache: &Cache,
+    include_inactive: bool,
+) -> Result<Vec<Practitioner>> {
+    signed_in(db, cache)?;
+    collect(db,"SELECT id, display_name, specialty, phone, is_active, created_at, updated_at FROM practitioners WHERE (?1 OR is_active=1) ORDER BY display_name COLLATE NOCASE ASC", [include_inactive], map)?.into_iter().map(|p| hours(db,p)).collect()
+}
+
 pub fn find(
     db: &Connection,
     cache: &Cache,
@@ -129,9 +137,14 @@ pub fn save(
 pub fn practitioners_list(
     app: tauri::AppHandle,
     state: tauri::State<crate::AuthState>,
+    include_inactive: Option<bool>,
 ) -> Result<Vec<Practitioner>> {
     let db = crate::open_db(&app)?;
-    list(&db, &state.0)
+    if include_inactive.unwrap_or(false) {
+        list_for_history(&db, &state.0, true)
+    } else {
+        list(&db, &state.0)
+    }
 }
 
 #[tauri::command]

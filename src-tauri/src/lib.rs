@@ -772,6 +772,7 @@ pub fn run() {
     .manage(database::Ready(Mutex::new(false)))
     .manage(data::private_notes::NotesState(Mutex::new(None)))
     .invoke_handler(tauri::generate_handler![
+      data::reports::reports_load,
       data::patients::patients_find,
       data::patients::patients_search,
       data::patients::patients_duplicates,

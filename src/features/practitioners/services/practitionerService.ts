@@ -16,6 +16,7 @@ export class PractitionerService {
     this.repository = repository;
   }
   list(): Promise<Practitioner[]> { return this.repository.list(); }
+  listIncludingInactive(): Promise<Practitioner[]> { return this.repository.list(true); }
   findById(id: string): Promise<Practitioner | null> { return this.repository.findById(id); }
   create(input: SavePractitionerInput): Promise<Practitioner> { return this.repository.create(validate(input)); }
   update(id: string, input: SavePractitionerInput): Promise<Practitioner> { return this.repository.update(id, validate(input)); }
