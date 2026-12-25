@@ -154,8 +154,8 @@ export default function Appointments() {
       setError(
         message === "PATIENT_ARCHIVED"
           ? t("clinic.appointments.archivedPatientError")
-          : message ===
-              "This practitioner already has an appointment in that time slot."
+          : (message === "APPOINTMENT_CONFLICT" || message ===
+              "This practitioner already has an appointment in that time slot.")
             ? t("clinic.appointments.conflictError")
             : message === OUTSIDE_WORKING_HOURS_CODE
               ? t("clinic.appointments.outsideHoursError")

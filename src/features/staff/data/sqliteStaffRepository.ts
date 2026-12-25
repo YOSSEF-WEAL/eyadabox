@@ -1,44 +1,26 @@
-import { invoke } from "@tauri-apps/api/core";
-import { getDatabase } from "@/lib/database/client";
-import { DatabaseError, toDatabaseError } from "@/lib/database/errors";
+import { invokeData as invokeNative } from "@/lib/database/nativeClient";
+import { toDatabaseError } from "@/lib/database/errors";
 import type { SaveStaffMemberInput, StaffMember, StaffRole } from "../domain/types";
 import type { StaffRepository } from "./staffRepository";
-
-type StaffRow = {
-  id: string;
-  display_name: string;
-  username: string;
-  role: "admin" | "doctor" | "receptionist";
-  is_active: number;
-  has_credentials: number;
-  created_at: string;
-  updated_at: string;
-};
 
 /** Shape returned by the native `admin_create_staff` / `admin_update_staff` commands. */
 type SafeStaff = {
   id: string;
   displayName: string;
   username: string;
-  role: StaffRow["role"];
+  role: "admin" | "doctor" | "receptionist";
   isActive: boolean;
   hasCredentials: boolean;
   createdAt: string;
   updatedAt: string;
 };
 
-const columns = "id, display_name, username, role, is_active, created_at, updated_at, (length(trim(COALESCE(password_hash, ''))) > 0) AS has_credentials";
-
-function toStaffRole(role: StaffRow["role"]): StaffRole {
+function toStaffRole(role: "admin" | "doctor" | "receptionist"): StaffRole {
   return role === "doctor" ? "practitioner" : role;
 }
 
-function toDatabaseRole(role: StaffRole): StaffRow["role"] {
+function toDatabaseRole(role: StaffRole): "admin" | "doctor" | "receptionist" {
   return role === "practitioner" ? "doctor" : role;
-}
-
-function mapStaff(row: StaffRow): StaffMember {
-  return { id: row.id, displayName: row.display_name, username: row.username, role: toStaffRole(row.role), isActive: row.is_active === 1, hasCredentials: row.has_credentials === 1, createdAt: row.created_at, updatedAt: row.updated_at };
 }
 
 /** Maps a native `SafeStaff` directly, so a committed write is never misreported by a re-read. */
@@ -46,36 +28,14 @@ function mapSafeStaff(staff: SafeStaff): StaffMember {
   return { id: staff.id, displayName: staff.displayName, username: staff.username, role: toStaffRole(staff.role), isActive: staff.isActive, hasCredentials: staff.hasCredentials, createdAt: staff.createdAt, updatedAt: staff.updatedAt };
 }
 
-async function invokeNative<T>(command: string, args?: Record<string, unknown>): Promise<T> {
-  try {
-    return await invoke<T>(command, args);
-  } catch (error) {
-    // Native commands reject with a plain error code string; normalize it into
-    // an Error so callers can map it to a localized message.
-    const message = error instanceof Error ? error.message : String(error);
-    throw new DatabaseError(message, { cause: error });
-  }
-}
-
 export class SqliteStaffRepository implements StaffRepository {
   async list(): Promise<StaffMember[]> {
-    try {
-      const database = await getDatabase();
-      const rows = await database.select<StaffRow[]>(`SELECT ${columns} FROM staff_users ORDER BY display_name COLLATE NOCASE ASC`);
-      return rows.map(mapStaff);
-    } catch (error) {
-      throw toDatabaseError(error, "Unable to load staff members.");
-    }
+    return (await invokeNative<SafeStaff[]>("staff_list")).map(mapSafeStaff);
   }
 
   async findById(id: string): Promise<StaffMember | null> {
-    try {
-      const database = await getDatabase();
-      const rows = await database.select<StaffRow[]>(`SELECT ${columns} FROM staff_users WHERE id = $1`, [id]);
-      return rows[0] ? mapStaff(rows[0]) : null;
-    } catch (error) {
-      throw toDatabaseError(error, "Unable to load the staff member.");
-    }
+    const row = await invokeNative<SafeStaff | null>("staff_find", { staffUserId: id });
+    return row ? mapSafeStaff(row) : null;
   }
 
   async create(input: SaveStaffMemberInput, password: string | null = null): Promise<StaffMember> {

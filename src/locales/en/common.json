@@ -10,6 +10,7 @@
     "seeAll": "See all"
   },
   "clinic": {
+    "dataErrors": {"invalid": "Some values are invalid or too long. Check the form and try again.", "notFound": "The requested record was not found.", "unavailable": "Clinic data is unavailable. Please try again.", "unauthenticated": "Your session has ended. Sign in again.", "forbidden": "Only an administrator can perform this action."},
     "appName": "Clinic Desk",
     "brand": { "tagline": "Clinic operations, kept simple and local." },
     "navigation": {
