@@ -1,3 +1,5 @@
+mod database;
+mod data;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -39,11 +41,9 @@ fn normalize_username(value: &str) -> String { value.trim().to_lowercase() }
 fn valid_username(value: &str) -> bool { let n = value.len(); n >= 3 && n <= 50 && value.bytes().all(|c| c.is_ascii_alphanumeric() || matches!(c, b'.' | b'_' | b'-')) }
 fn valid_password(value: &str) -> bool { (10..=200).contains(&value.chars().count()) }
 fn open_db(app: &AppHandle) -> Result<Connection, String> {
-  let dir = app.path().app_data_dir().map_err(|_| "AUTH_UNAVAILABLE")?;
-  std::fs::create_dir_all(&dir).map_err(|_| "AUTH_UNAVAILABLE")?;
-  let db = Connection::open(dir.join("clinic-desk.db")).map_err(|_| "AUTH_UNAVAILABLE".to_owned())?;
-  db.busy_timeout(std::time::Duration::from_secs(5)).map_err(|_| "AUTH_UNAVAILABLE")?;
-  Ok(db)
+  app.state::<database::Startup>().0.clone()?;
+  if !*app.state::<database::Ready>().0.lock().map_err(|_| "DATABASE_UNAVAILABLE")? { return Err("DATABASE_NOT_INITIALIZED".into()); }
+  database::open_existing(&local_db_path(app)?)
 }
 fn local_db_path(app: &AppHandle) -> Result<PathBuf, String> {
   let dir = app.path().app_data_dir().map_err(|_| "DATABASE_RECOVERY_UNAVAILABLE")?;
@@ -73,8 +73,7 @@ fn saved_session(db: &Connection) -> Result<Option<SafeUser>, String> {
 // only a cache. Every resolution re-reads the persisted session, so a cached user is accepted only
 // while its saved session is still present and unexpired, and the cache is cleared whenever that
 // session is missing, expired, revoked, or belongs to a now-inactive/uncredentialed staff record.
-// This governs the native command surface only: the webview's unrestricted SQL bridge
-// (`sql:allow-execute`) is a separate path and is deliberately not secured by this check.
+// All clinic data access uses this native boundary. Direct disk access remains outside it.
 fn resolve_session_user(db: &Connection, cache: &Mutex<Option<SafeUser>>) -> Result<Option<SafeUser>, String> {
   let user = saved_session(db)?;
   *cache.lock().map_err(|_| "AUTH_UNAVAILABLE")? = user.clone();
@@ -225,104 +224,7 @@ fn change_password(app: AppHandle, state: State<AuthState>, current_password: St
   let salt = SaltString::generate(&mut OsRng); let next_hash = Argon2::default().hash_password(new_password.as_bytes(), &salt).map_err(|_| "AUTH_UNAVAILABLE")?.to_string();
   db.execute("UPDATE staff_users SET password_hash=?1, password_updated_at=?2, updated_at=?2 WHERE id=?3", params![next_hash, now(), current.id]).map_err(|_| "AUTH_UNAVAILABLE")?; audit(&db, Some(&current.id), "auth.change_password", &current.id)?; Ok(())
 }
-#[tauri::command]
-fn admin_create_staff_credentials(app: AppHandle, state: State<AuthState>, staff_user_id: String, password: String) -> Result<(), String> {
-  if !valid_password(&password) { return Err("STAFF_PASSWORD_WEAK".into()); }
-  let (mut db, actor) = require_admin_conn(&app, &state)?;
-  if !staff_is_active(&db, &staff_user_id)? { return Err("STAFF_NOT_FOUND".into()); }
-  if staff_has_credentials(&db, &staff_user_id)? { return Err("STAFF_CREDENTIALS_ALREADY_SET".into()); }
-  let hash = hash_password(&password)?;
-  let tx = db.transaction().map_err(|_| "STAFF_UNAVAILABLE")?;
-  tx.execute("UPDATE staff_users SET password_hash=?1, password_updated_at=?2, failed_login_count=0, locked_until=NULL, updated_at=?2 WHERE id=?3 AND is_active=1", params![hash, now(), staff_user_id]).map_err(|_| "STAFF_UNAVAILABLE")?;
-  if active_credentialed_admin_count(&tx)? == 0 { return Err("STAFF_LAST_ADMIN_REQUIRED".into()); }
-  audit_event(&tx, Some(&actor.id), "staff.credentials_create", "staff_user", &staff_user_id, None)?;
-  tx.commit().map_err(|_| "STAFF_UNAVAILABLE")?;
-  Ok(())
-}
-#[tauri::command]
-fn admin_reset_staff_password(app: AppHandle, state: State<AuthState>, staff_user_id: String, password: String) -> Result<(), String> {
-  if !valid_password(&password) { return Err("STAFF_PASSWORD_WEAK".into()); }
-  let (mut db, actor) = require_admin_conn(&app, &state)?;
-  if !staff_is_active(&db, &staff_user_id)? { return Err("STAFF_NOT_FOUND".into()); }
-  if !staff_has_credentials(&db, &staff_user_id)? { return Err("STAFF_CREDENTIALS_MISSING".into()); }
-  let hash = hash_password(&password)?;
-  let tx = db.transaction().map_err(|_| "STAFF_UNAVAILABLE")?;
-  tx.execute("UPDATE staff_users SET password_hash=?1, password_updated_at=?2, failed_login_count=0, locked_until=NULL, updated_at=?2 WHERE id=?3 AND is_active=1", params![hash, now(), staff_user_id]).map_err(|_| "STAFF_UNAVAILABLE")?;
-  if active_credentialed_admin_count(&tx)? == 0 { return Err("STAFF_LAST_ADMIN_REQUIRED".into()); }
-  invalidate_staff_sessions(&tx, &staff_user_id)?;
-  audit_event(&tx, Some(&actor.id), "staff.password_reset", "staff_user", &staff_user_id, None)?;
-  tx.commit().map_err(|_| "STAFF_UNAVAILABLE")?;
-  if staff_user_id == actor.id { *state.0.lock().map_err(|_| "STAFF_UNAVAILABLE")? = None; }
-  Ok(())
-}
-#[tauri::command]
-fn admin_set_staff_access(app: AppHandle, state: State<AuthState>, staff_user_id: String, role: String, is_active: bool) -> Result<(), String> {
-  if !matches!(role.as_str(), "admin" | "doctor" | "receptionist") { return Err("STAFF_ROLE_INVALID".into()); }
-  let (mut db, actor) = require_admin_conn(&app, &state)?;
-  let current: Option<(String, i64)> = db.query_row("SELECT role, is_active FROM staff_users WHERE id=?1", [&staff_user_id], |r| Ok((r.get(0)?, r.get(1)?))).optional().map_err(|_| "STAFF_UNAVAILABLE")?;
-  let Some((current_role, current_active)) = current else { return Err("STAFF_NOT_FOUND".into()); };
-  let removes_credentialed_admin = current_role == "admin" && current_active == 1 && staff_has_credentials(&db, &staff_user_id)? && !(role == "admin" && is_active);
-  let tx = db.transaction().map_err(|_| "STAFF_UNAVAILABLE")?;
-  if removes_credentialed_admin && remaining_credentialed_admins(&tx, &staff_user_id)? == 0 { return Err("STAFF_LAST_ADMIN_REQUIRED".into()); }
-  tx.execute("UPDATE staff_users SET role=?1, is_active=?2, updated_at=?3 WHERE id=?4", params![role, if is_active { 1 } else { 0 }, now(), staff_user_id]).map_err(|_| "STAFF_UNAVAILABLE")?;
-  if !is_active { invalidate_staff_sessions(&tx, &staff_user_id)?; }
-  let details = serde_json::json!({ "role": role, "isActive": is_active }).to_string();
-  audit_event(&tx, Some(&actor.id), "staff.access_update", "staff_user", &staff_user_id, Some(&details))?;
-  tx.commit().map_err(|_| "STAFF_UNAVAILABLE")?;
-  if staff_user_id == actor.id && !is_active { *state.0.lock().map_err(|_| "STAFF_UNAVAILABLE")? = None; }
-  Ok(())
-}
-#[tauri::command]
-fn admin_create_staff(app: AppHandle, state: State<AuthState>, display_name: String, username: String, role: String, is_active: bool, password: Option<String>) -> Result<SafeStaff, String> {
-  let name = display_name.trim().to_owned();
-  if name.is_empty() { return Err("STAFF_NAME_REQUIRED".into()); }
-  let username = normalize_username(&username);
-  if !valid_username(&username) { return Err("STAFF_USERNAME_INVALID".into()); }
-  let role = normalize_staff_role(&role).ok_or("STAFF_ROLE_INVALID")?;
-  if password.as_ref().is_some_and(|value| !valid_password(value)) { return Err("STAFF_PASSWORD_WEAK".into()); }
-  let (mut db, actor) = require_admin_conn(&app, &state)?;
-  if staff_username_taken(&db, &username, None)? { return Err("STAFF_USERNAME_TAKEN".into()); }
-  let id = format!("staff-{}", timestamp_millis());
-  let stamp = now();
-  let (password_hash, password_updated_at) = match password { Some(value) => (hash_password(&value)?, Some(stamp.clone())), None => (String::new(), None) };
-  let has_credentials = !password_hash.is_empty();
-  let tx = db.transaction().map_err(|_| "STAFF_UNAVAILABLE")?;
-  tx.execute(
-    "INSERT INTO staff_users (id, username, password_hash, display_name, role, is_active, created_at, updated_at, password_updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7, ?8)",
-    params![id, username, password_hash, name, role, if is_active { 1 } else { 0 }, stamp, password_updated_at],
-  ).map_err(|_| "STAFF_USERNAME_TAKEN")?;
-  if active_credentialed_admin_count(&tx)? == 0 { return Err("STAFF_LAST_ADMIN_REQUIRED".into()); }
-  let details = serde_json::json!({ "role": role, "isActive": is_active, "hasCredentials": has_credentials }).to_string();
-  audit_event(&tx, Some(&actor.id), "staff.create", "staff_user", &id, Some(&details))?;
-  let created = lookup_staff(&tx, &id)?.ok_or("STAFF_UNAVAILABLE")?;
-  tx.commit().map_err(|_| "STAFF_UNAVAILABLE")?;
-  Ok(created)
-}
-#[tauri::command]
-fn admin_update_staff(app: AppHandle, state: State<AuthState>, staff_user_id: String, display_name: String, username: String, role: String, is_active: bool) -> Result<SafeStaff, String> {
-  let name = display_name.trim().to_owned();
-  if name.is_empty() { return Err("STAFF_NAME_REQUIRED".into()); }
-  let username = normalize_username(&username);
-  if !valid_username(&username) { return Err("STAFF_USERNAME_INVALID".into()); }
-  let role = normalize_staff_role(&role).ok_or("STAFF_ROLE_INVALID")?;
-  let (mut db, actor) = require_admin_conn(&app, &state)?;
-  if !staff_exists(&db, &staff_user_id)? { return Err("STAFF_NOT_FOUND".into()); }
-  if staff_username_taken(&db, &username, Some(&staff_user_id))? { return Err("STAFF_USERNAME_TAKEN".into()); }
-  let tx = db.transaction().map_err(|_| "STAFF_UNAVAILABLE")?;
-  assert_credentialed_admin_retained(&tx, &staff_user_id, &role, is_active)?;
-  tx.execute(
-    "UPDATE staff_users SET username=?1, display_name=?2, role=?3, is_active=?4, updated_at=?5 WHERE id=?6",
-    params![username, name, role, if is_active { 1 } else { 0 }, now(), staff_user_id],
-  ).map_err(|_| "STAFF_USERNAME_TAKEN")?;
-  if !is_active { invalidate_staff_sessions(&tx, &staff_user_id)?; }
-  if active_credentialed_admin_count(&tx)? == 0 { return Err("STAFF_LAST_ADMIN_REQUIRED".into()); }
-  let details = serde_json::json!({ "role": role, "isActive": is_active }).to_string();
-  audit_event(&tx, Some(&actor.id), "staff.update", "staff_user", &staff_user_id, Some(&details))?;
-  let updated = lookup_staff(&tx, &staff_user_id)?.ok_or("STAFF_UNAVAILABLE")?;
-  tx.commit().map_err(|_| "STAFF_UNAVAILABLE")?;
-  if staff_user_id == actor.id && !is_active { *state.0.lock().map_err(|_| "STAFF_UNAVAILABLE")? = None; }
-  Ok(updated)
-}
+
 fn recovery_marker_path(app: &AppHandle) -> Result<PathBuf, String> {
   Ok(local_db_path(app)?.parent().ok_or("DATABASE_RECOVERY_UNAVAILABLE")?.join(RECOVERY_MARKER))
 }
@@ -345,16 +247,19 @@ fn guarded_stage_database_recovery(database_path: &Path, directory: &Path, backu
   result
 }
 #[tauri::command]
-fn reset_local_database(app: AppHandle) -> Result<String, String> {
+fn reset_local_database(app: AppHandle, state: State<AuthState>) -> Result<String, String> {
+  let ready = app.state::<database::Ready>();
+  let mut initialized = ready.0.lock().map_err(|_| "DATABASE_RECOVERY_UNAVAILABLE")?;
   let database_path = local_db_path(&app)?;
   let marker = recovery_marker_path(&app)?;
   if marker.exists() { return Err("DATABASE_RECOVERY_ROLLBACK_INCOMPLETE".into()); }
+  database::authorize_reset(&database_path, &state.0)?;
   if !database_path.exists() { return Ok(String::new()); }
   let backup_dir = database_path.parent().ok_or("DATABASE_RECOVERY_UNAVAILABLE")?.join("backups");
   std::fs::create_dir_all(&backup_dir).map_err(|_| "DATABASE_RECOVERY_UNAVAILABLE")?;
   let backup_name = unique_backup_name(&backup_dir);
   match guarded_stage_database_recovery(&database_path, &backup_dir, &backup_name, &marker) {
-    Ok(()) => Ok(backup_name),
+    Ok(()) => { *initialized = false; *state.0.lock().map_err(|_| "AUTH_UNAVAILABLE")? = None; Ok(backup_name) },
     Err(code) => Err(recovery_error(code)),
   }
 }
@@ -437,6 +342,7 @@ fn snapshot_sqlite_database(source: &Path, destination: &Path) -> Result<(), Str
   if !source.is_file() { return Err("RESTORE_INVALID_BACKUP".into()); }
   if destination.exists() { std::fs::remove_file(destination).map_err(|_| "RESTORE_UNAVAILABLE".to_string())?; }
   let db = Connection::open_with_flags(source, OpenFlags::SQLITE_OPEN_READ_ONLY).map_err(|_| "RESTORE_INVALID_BACKUP".to_string())?;
+  database::configure(&db)?;
   let target = destination.to_string_lossy().to_string();
   db.execute("VACUUM INTO ?1", [target]).map_err(|_| {
     let _ = std::fs::remove_file(destination);
@@ -499,12 +405,14 @@ fn migration_checksums(rows: &MigrationRows) -> BTreeMap<i64, Vec<u8>> {
 fn migration_reference_from_path(path: &Path) -> Option<BTreeMap<i64, Vec<u8>>> {
   if !path.is_file() { return None; }
   let db = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY).ok()?;
+  database::configure(&db).ok()?;
   let rows = read_migration_rows(&db).ok()?;
   Some(migration_checksums(&rows))
 }
 fn validate_restore_candidate(path: &Path, reference: Option<&BTreeMap<i64, Vec<u8>>>) -> Result<(), String> {
   if !path.is_file() { return Err("RESTORE_INVALID_BACKUP".into()); }
   let db = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY).map_err(|_| "RESTORE_INVALID_BACKUP")?;
+  database::configure(&db)?;
   let integrity: String = db.query_row("PRAGMA integrity_check", [], |r| r.get(0)).map_err(|_| "RESTORE_INVALID_BACKUP")?;
   if integrity != "ok" { return Err("RESTORE_INTEGRITY_FAILED".into()); }
   let foreign_key_violations: i64 = db.query_row("SELECT count(*) FROM pragma_foreign_key_check", [], |r| r.get(0)).map_err(|_| "RESTORE_INVALID_BACKUP")?;
@@ -837,13 +745,63 @@ async fn import_local_backup(app: AppHandle) -> Result<Option<BackupInfo>, Strin
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-  let migrations = vec![
-    tauri_plugin_sql::Migration { version: 1, description: "create_clinic_core_schema", sql: include_str!("../migrations/0001_clinic_core_schema.sql"), kind: tauri_plugin_sql::MigrationKind::Up },
-    tauri_plugin_sql::Migration { version: 2, description: "add_auth_security_fields", sql: include_str!("../migrations/0002_auth_security.sql"), kind: tauri_plugin_sql::MigrationKind::Up },
-    tauri_plugin_sql::Migration { version: 3, description: "add_staff_profile_fields", sql: include_str!("../migrations/0003_staff_profile.sql"), kind: tauri_plugin_sql::MigrationKind::Up },
-    tauri_plugin_sql::Migration { version: 4, description: "add_local_sessions", sql: include_str!("../migrations/0004_sessions_and_settings.sql"), kind: tauri_plugin_sql::MigrationKind::Up },
-  ];
-  tauri::Builder::default().manage(AuthState(Mutex::new(None))).invoke_handler(tauri::generate_handler![auth_status, bootstrap_first_admin, sign_in, sign_out, current_user, update_profile, change_password, admin_create_staff, admin_update_staff, admin_create_staff_credentials, admin_reset_staff_password, admin_set_staff_access, reset_local_database, list_local_backups, create_local_backup, schedule_local_restore, danger_zone_action, delete_local_backup, export_clinic_data, export_local_backup, import_local_backup]).plugin(tauri_plugin_sql::Builder::default().add_migrations("sqlite:clinic-desk.db", migrations).build()).plugin(tauri_plugin_dialog::init()).plugin(tauri_plugin_updater::Builder::new().build()).setup(|app| { apply_pending_restore(app.handle()).map_err(std::io::Error::other)?; if cfg!(debug_assertions) { app.handle().plugin(tauri_plugin_log::Builder::default().level(log::LevelFilter::Info).build())?; } Ok(()) }).run(tauri::generate_context!()).expect("error while building tauri application");
+  tauri::Builder::default()
+    .manage(AuthState(Mutex::new(None)))
+    .manage(database::Ready(Mutex::new(false)))
+    .invoke_handler(tauri::generate_handler![
+      data::patients::patients_find,
+      data::patients::patients_search,
+      data::patients::patients_duplicates,
+      data::patients::patients_recent,
+      data::patients::patients_save,
+      data::patients::patients_archive,
+      data::appointments::appointments_list,
+      data::appointments::appointments_search,
+      data::appointments::appointments_by_patient,
+      data::appointments::appointments_save,
+      data::practitioners::practitioners_list,
+      data::practitioners::practitioners_find,
+      data::practitioners::practitioners_save,
+      data::settings::settings_get,
+      data::settings::settings_save,
+      data::staff::staff_list,
+      data::staff::staff_find,
+      database::initialize_database,
+      auth_status,
+      bootstrap_first_admin,
+      sign_in,
+      sign_out,
+      current_user,
+      update_profile,
+      change_password,
+      data::staff::admin_create_staff,
+      data::staff::admin_update_staff,
+      data::staff::admin_create_staff_credentials,
+      data::staff::admin_reset_staff_password,
+      data::staff::admin_set_staff_access,
+      reset_local_database,
+      list_local_backups,
+      create_local_backup,
+      schedule_local_restore,
+      danger_zone_action,
+      delete_local_backup,
+      export_clinic_data,
+      export_local_backup,
+      import_local_backup,
+    ])
+    .plugin(tauri_plugin_dialog::init())
+    .plugin(tauri_plugin_updater::Builder::new().build())
+    .setup(|app| {
+      // Restore precedes native initialization; failures reach DatabaseRecoveryGate.
+      let startup = apply_pending_restore(app.handle());
+      app.manage(database::Startup(startup));
+      if cfg!(debug_assertions) {
+        app.handle().plugin(tauri_plugin_log::Builder::default().level(log::LevelFilter::Info).build())?;
+      }
+      Ok(())
+    })
+    .run(tauri::generate_context!())
+    .expect("error while building tauri application");
 }
 
 #[cfg(test)]

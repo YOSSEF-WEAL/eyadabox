@@ -1,0 +1,192 @@
+use super::*;
+use rusqlite::{OptionalExtension, TransactionBehavior, params};
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Appointment {
+    id: String,
+    patient_id: String,
+    practitioner_id: String,
+    starts_at: String,
+    ends_at: String,
+    status: String,
+    reason: Option<String>,
+    notes: Option<String>,
+    created_at: String,
+    updated_at: String,
+}
+#[derive(Clone, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct AppointmentInput {
+    pub patient_id: String,
+    pub practitioner_id: String,
+    pub starts_at: String,
+    pub ends_at: String,
+    pub status: String,
+    pub reason: Option<String>,
+    pub notes: Option<String>,
+}
+fn map(r: &Row<'_>) -> rusqlite::Result<Appointment> {
+    Ok(Appointment {
+        id: r.get(0)?,
+        patient_id: r.get(1)?,
+        practitioner_id: r.get(2)?,
+        starts_at: r.get(3)?,
+        ends_at: r.get(4)?,
+        status: r.get(5)?,
+        reason: r.get(6)?,
+        notes: r.get(7)?,
+        created_at: r.get(8)?,
+        updated_at: r.get(9)?,
+    })
+}
+const COLUMNS: &str = "a.id, a.patient_id, a.practitioner_id, a.starts_at, a.ends_at, a.status, a.reason, a.notes, a.created_at, a.updated_at";
+pub fn list(db: &Connection, cache: &Cache) -> Result<Vec<Appointment>> {
+    signed_in(db, cache)?;
+    collect(
+        db,
+        &format!("SELECT {COLUMNS} FROM appointments a ORDER BY a.starts_at ASC"),
+        [],
+        map,
+    )
+}
+pub fn search(db: &Connection, cache: &Cache, query: String) -> Result<Vec<Appointment>> {
+    signed_in(db, cache)?;
+    collect(
+        db,
+        &format!(
+            "SELECT {COLUMNS} FROM appointments a LEFT JOIN patients p ON p.id=a.patient_id WHERE a.reason LIKE ?1 COLLATE NOCASE OR p.full_name LIKE ?1 COLLATE NOCASE OR p.phone LIKE ?1 COLLATE NOCASE ORDER BY a.starts_at DESC LIMIT 20"
+        ),
+        [format!("%{}%", text(&query, 500, false)?)],
+        map,
+    )
+}
+pub fn by_patient(db: &Connection, cache: &Cache, patient_id: String) -> Result<Vec<Appointment>> {
+    signed_in(db, cache)?;
+    collect(
+        db,
+        &format!(
+            "SELECT {COLUMNS} FROM appointments a WHERE a.patient_id=?1 ORDER BY a.starts_at DESC"
+        ),
+        [patient_id],
+        map,
+    )
+}
+pub fn save(
+    db: &mut Connection,
+    cache: &Cache,
+    appointment_id: Option<String>,
+    mut input: AppointmentInput,
+) -> Result<Appointment> {
+    let tx = db
+        .transaction_with_behavior(TransactionBehavior::Immediate)
+        .map_err(unavailable)?;
+    signed_in(&tx, cache)?;
+    text(&input.patient_id, 200, true)?;
+    text(&input.practitioner_id, 200, true)?;
+    if !valid_instant(&input.starts_at)
+        || !valid_instant(&input.ends_at)
+        || input.ends_at <= input.starts_at
+        || !matches!(
+            input.status.as_str(),
+            "scheduled" | "confirmed" | "arrived" | "completed" | "no_show" | "cancelled"
+        )
+    {
+        return Err("DATA_INVALID".into());
+    }
+    input.reason = optional(input.reason.as_deref(), 1000)?;
+    input.notes = optional(input.notes.as_deref(), 10000)?;
+    let patient: Option<Option<String>> = tx
+        .query_row(
+            "SELECT archived_at FROM patients WHERE id=?1",
+            [&input.patient_id],
+            |r| r.get(0),
+        )
+        .optional()
+        .map_err(unavailable)?;
+    // Existing archived-patient histories remain editable, as in the current service.
+    if patient.is_none() || (appointment_id.is_none() && patient.flatten().is_some()) {
+        return Err("PATIENT_ARCHIVED".into());
+    }
+    let practitioner: bool = tx
+        .query_row(
+            "SELECT EXISTS(SELECT 1 FROM practitioners WHERE id=?1 AND is_active=1)",
+            [&input.practitioner_id],
+            |r| r.get(0),
+        )
+        .map_err(unavailable)?;
+    if !practitioner {
+        return Err("DATA_NOT_FOUND".into());
+    }
+    if input.status != "cancelled" {
+        let overlap: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM appointments WHERE practitioner_id=?1 AND status<>'cancelled' AND starts_at<?2 AND ?3<ends_at AND (?4 IS NULL OR id<>?4))", params![input.practitioner_id,input.ends_at,input.starts_at,appointment_id], |r| r.get(0)).map_err(unavailable)?;
+        if overlap {
+            return Err("APPOINTMENT_CONFLICT".into());
+        }
+    }
+    let stamp = stamp(&tx)?;
+    let appointment_id = match appointment_id {
+        Some(id) => {
+            let count = tx.execute("UPDATE appointments SET patient_id=?1, practitioner_id=?2, starts_at=?3, ends_at=?4, status=?5, reason=?6, notes=?7, updated_at=?8 WHERE id=?9", params![input.patient_id,input.practitioner_id,input.starts_at,input.ends_at,input.status,input.reason,input.notes,stamp,id]).map_err(unavailable)?;
+            if count != 1 {
+                return Err("DATA_NOT_FOUND".into());
+            }
+            id
+        }
+        None => {
+            let id = id(&tx)?;
+            tx.execute("INSERT INTO appointments (id, patient_id, practitioner_id, starts_at, ends_at, status, reason, notes, created_at, updated_at) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?9)", params![id,input.patient_id,input.practitioner_id,input.starts_at,input.ends_at,input.status,input.reason,input.notes,stamp]).map_err(unavailable)?;
+            id
+        }
+    };
+    let result = tx
+        .query_row(
+            &format!("SELECT {COLUMNS} FROM appointments a WHERE a.id=?1"),
+            [appointment_id],
+            map,
+        )
+        .map_err(unavailable)?;
+    tx.commit().map_err(unavailable)?;
+    Ok(result)
+}
+
+#[tauri::command]
+pub fn appointments_list(
+    app: tauri::AppHandle,
+    state: tauri::State<crate::AuthState>,
+) -> Result<Vec<Appointment>> {
+    let db = crate::open_db(&app)?;
+    list(&db, &state.0)
+}
+
+#[tauri::command]
+pub fn appointments_search(
+    app: tauri::AppHandle,
+    state: tauri::State<crate::AuthState>,
+    query: String,
+) -> Result<Vec<Appointment>> {
+    let db = crate::open_db(&app)?;
+    search(&db, &state.0, query)
+}
+
+#[tauri::command]
+pub fn appointments_by_patient(
+    app: tauri::AppHandle,
+    state: tauri::State<crate::AuthState>,
+    patient_id: String,
+) -> Result<Vec<Appointment>> {
+    let db = crate::open_db(&app)?;
+    by_patient(&db, &state.0, patient_id)
+}
+
+#[tauri::command]
+pub fn appointments_save(
+    app: tauri::AppHandle,
+    state: tauri::State<crate::AuthState>,
+    appointment_id: Option<String>,
+    input: AppointmentInput,
+) -> Result<Appointment> {
+    let mut db = crate::open_db(&app)?;
+    save(&mut db, &state.0, appointment_id, input)
+}
