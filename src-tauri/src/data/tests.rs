@@ -479,6 +479,21 @@ fn patient_search_phone_duplicates_archive_limits_and_timestamps() {
 }
 
 #[test]
+fn blank_optional_patient_fields_are_stored_as_null() {
+    let (_workspace, db, cache) = setup();
+    // The patient form submits empty strings for optional fields left blank.
+    let input: patients::PatientInput = serde_json::from_value(serde_json::json!({
+        "fullName": "No Details", "phone": "", "dateOfBirth": "", "address": "", "notes": ""
+    }))
+    .unwrap();
+    let saved = patients::save(&db, &cache, None, input).unwrap();
+    let value = serde_json::to_value(saved).unwrap();
+    for field in ["phone", "dateOfBirth", "sex", "address", "notes"] {
+        assert!(value[field].is_null(), "{field}");
+    }
+}
+
+#[test]
 fn native_input_validation_and_foreign_keys() {
     let (workspace, mut db, cache) = setup();
     for value in ["bad", "2025-02-29", "9999-01-01"] {

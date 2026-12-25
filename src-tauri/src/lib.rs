@@ -432,7 +432,7 @@ fn validate_restore_candidate(path: &Path, reference: Option<&BTreeMap<i64, Vec<
     let candidate = migration_checksums(&rows);
     for (version, expected) in reference {
       if let Some(actual) = candidate.get(version) {
-        if actual != expected { return Err("RESTORE_CHECKSUM_MISMATCH".into()); }
+        if !database::same_migration(*version, actual, expected) { return Err("RESTORE_CHECKSUM_MISMATCH".into()); }
       }
     }
   }

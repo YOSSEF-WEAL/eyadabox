@@ -17,6 +17,7 @@ export function validatePatientInput(
     ...input,
     fullName,
     phone: phone.value ?? undefined,
+    dateOfBirth: input.dateOfBirth || undefined,
     address: input.address?.trim() || undefined,
     notes: input.notes?.trim() || undefined,
   };

@@ -8,6 +8,10 @@ test("accepts a patient without a phone", () => {
   assert.equal(result.phone, undefined);
 });
 
+test("treats a blank date of birth as not provided", () => {
+  assert.equal(validatePatientInput({ fullName: "Sara", dateOfBirth: "" }).dateOfBirth, undefined);
+});
+
 test("stores the normalized phone and trims optional text", () => {
   const result = validatePatientInput({ fullName: "Sara", phone: "01001234567", address: " Cairo ", notes: " hi " });
   assert.equal(result.phone, "+201001234567");

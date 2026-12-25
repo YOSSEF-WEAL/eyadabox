@@ -34,6 +34,33 @@ pub const HISTORY: &str = "CREATE TABLE IF NOT EXISTS _sqlx_migrations (
     execution_time BIGINT NOT NULL
 );";
 
+/// SHA-384 of a migration as checked out with LF and with CRLF line endings, LF first.
+/// Git on Windows may convert line endings, so CI installers and local builds can record
+/// different checksums for the same migration. Only these two exact forms are equivalent.
+fn migration_checksums(migration: &str) -> [Vec<u8>; 2] {
+    let lf = migration.replace("\r\n", "\n");
+    let crlf = lf.replace('\n', "\r\n");
+    [
+        Sha384::digest(lf.as_bytes()).to_vec(),
+        Sha384::digest(crlf.as_bytes()).to_vec(),
+    ]
+}
+
+/// True when two recorded checksums identify the same migration content.
+pub fn same_migration(version: i64, first: &[u8], second: &[u8]) -> bool {
+    if first == second {
+        return true;
+    }
+    let Some((_, migration)) = usize::try_from(version - 1)
+        .ok()
+        .and_then(|index| MIGRATIONS.get(index))
+    else {
+        return false;
+    };
+    let known = migration_checksums(migration);
+    known.iter().any(|c| c == first) && known.iter().any(|c| c == second)
+}
+
 pub fn configure(db: &Connection) -> Result<(), String> {
     db.busy_timeout(std::time::Duration::from_secs(5))
         .map_err(|_| "DATABASE_UNAVAILABLE")?;
@@ -80,7 +107,7 @@ pub fn check_history(db: &Connection) -> Result<usize, String> {
         }
         let checksum: Vec<u8> = row.get(3).map_err(|_| "DATABASE_CHECKSUM_MISMATCH")?;
         let (expected_description, migration) = MIGRATIONS[count];
-        if checksum != Sha384::digest(migration.as_bytes()).to_vec()
+        if !migration_checksums(migration).contains(&checksum)
             || description != expected_description
         {
             return Err("DATABASE_CHECKSUM_MISMATCH".into());
@@ -129,7 +156,7 @@ pub fn initialize(db: &mut Connection) -> Result<(), String> {
         let started = std::time::Instant::now();
         tx.execute_batch(migration)
             .map_err(|_| "DATABASE_MIGRATION_FAILED")?;
-        tx.execute("INSERT INTO _sqlx_migrations (version, description, success, checksum, execution_time) VALUES (?1, ?2, 1, ?3, ?4)", params![index as i64 + 1, description, Sha384::digest(migration.as_bytes()).to_vec(), started.elapsed().as_nanos().min(i64::MAX as u128) as i64]).map_err(|_| "DATABASE_MIGRATION_FAILED")?;
+        tx.execute("INSERT INTO _sqlx_migrations (version, description, success, checksum, execution_time) VALUES (?1, ?2, 1, ?3, ?4)", params![index as i64 + 1, description, migration_checksums(migration)[0], started.elapsed().as_nanos().min(i64::MAX as u128) as i64]).map_err(|_| "DATABASE_MIGRATION_FAILED")?;
         tx.commit().map_err(|_| "DATABASE_MIGRATION_FAILED")?;
     }
     db.execute("INSERT OR IGNORE INTO clinic_settings (id, clinic_name, default_locale, default_appointment_minutes, created_at, updated_at) VALUES ('default', '', 'en', 30, strftime('%Y-%m-%dT%H:%M:%fZ','now'), strftime('%Y-%m-%dT%H:%M:%fZ','now'))", []).map_err(|_| "DATABASE_UNAVAILABLE")?;
@@ -352,6 +379,39 @@ mod tests {
         db.execute("VACUUM INTO ?1", [backup.to_string_lossy().as_ref()])
             .unwrap();
         assert!(crate::validate_restore_candidate(&backup, Some(&reference)).is_ok());
+    }
+
+    #[test]
+    fn line_ending_variants_of_a_migration_are_the_same_history() {
+        for (recorded, other) in [(0, 1), (1, 0)] {
+            let workspace = Workspace::new();
+            let mut db = initialize_path(&workspace.path()).unwrap();
+            let mut reference = std::collections::BTreeMap::new();
+            for (index, (_, migration)) in MIGRATIONS.iter().enumerate() {
+                let known = migration_checksums(migration);
+                assert_ne!(known[0], known[1]);
+                db.execute(
+                    "UPDATE _sqlx_migrations SET checksum=?1 WHERE version=?2",
+                    params![known[recorded], index as i64 + 1],
+                )
+                .unwrap();
+                reference.insert(index as i64 + 1, known[other].clone());
+            }
+            initialize(&mut db).unwrap();
+            assert_eq!(check_history(&db).unwrap(), 4);
+            // A healthy database with either form must not fall into unauthenticated recovery.
+            assert_eq!(
+                authorize_reset(&workspace.path(), &Mutex::new(None)).unwrap_err(),
+                "DANGER_ZONE_FORBIDDEN"
+            );
+            drop(db);
+            crate::validate_restore_candidate(&workspace.path(), Some(&reference)).unwrap();
+            reference.insert(2, vec![0; 48]);
+            assert_eq!(
+                crate::validate_restore_candidate(&workspace.path(), Some(&reference)).unwrap_err(),
+                "RESTORE_CHECKSUM_MISMATCH"
+            );
+        }
     }
 
     #[test]

@@ -104,6 +104,7 @@ fn validate(db: &Connection, mut input: PatientInput) -> Result<PatientInput> {
     input.phone = optional(input.phone.as_deref(), 100)?
         .map(|v| normalize_phone(&v).ok_or("PATIENT_PHONE_INVALID".to_string()))
         .transpose()?;
+    input.date_of_birth = optional(input.date_of_birth.as_deref(), 10)?;
     input.address = optional(input.address.as_deref(), 1000)?;
     input.notes = optional(input.notes.as_deref(), 10000)?;
     if input

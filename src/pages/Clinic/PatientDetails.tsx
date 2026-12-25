@@ -118,9 +118,11 @@ export default function PatientDetails() {
       setError(
         message === "PATIENT_ARCHIVED"
           ? t("clinic.appointments.archivedPatientError")
-          : message === OUTSIDE_WORKING_HOURS_CODE
-            ? t("clinic.appointments.outsideHoursError")
-            : message || t("clinic.appointments.saveError"),
+          : message === "APPOINTMENT_CONFLICT"
+            ? t("clinic.appointments.conflictError")
+            : message === OUTSIDE_WORKING_HOURS_CODE
+              ? t("clinic.appointments.outsideHoursError")
+              : message || t("clinic.appointments.saveError"),
       );
     } finally {
       setIsSavingAppointment(false);

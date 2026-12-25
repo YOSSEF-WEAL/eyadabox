@@ -59,10 +59,10 @@ All checks below were actually run against the final code; no build or applicati
 
 | Check | Actual result |
 | --- | --- |
-| `cargo test --manifest-path src-tauri/Cargo.toml` | Passed: 68 tests, 0 failures; existing 51 tests retained, 17 added. Main/doc-test harnesses contained 0 tests and passed. |
+| `cargo test --manifest-path src-tauri/Cargo.toml` | Passed: 70 tests, 0 failures; existing 51 tests retained, 19 added (2 in the follow-up review). Main/doc-test harnesses contained 0 tests and passed. |
 | `npx tsc --noEmit -p tsconfig.app.json` | Passed, exit 0. |
 | `npm run lint` | Passed, exit 0: 0 errors and the same 5 existing Fast Refresh warnings in LanguageContext (2), SidebarContext, ThemeContext and AuthProvider. |
-| `npm test` | Passed: all 48 remaining frontend tests, 0 failures. The four obsolete query-seeding tests were replaced by native coverage; the frontend development-opt-in test remains. |
+| `npm test` | Passed: all 49 frontend tests, 0 failures (1 added in the follow-up review). The four obsolete query-seeding tests were replaced by native coverage; the frontend development-opt-in test remains. |
 | `git diff --check` and staged/complete-change whitespace checks | Passed. |
 | Bridge/permission search below | No matches. |
 | Frontend query-statement search below | No matches. |
@@ -78,6 +78,12 @@ rg -n '\b(SELECT|INSERT INTO|UPDATE .+ SET|DELETE FROM|PRAGMA|BEGIN|COMMIT|ROLLB
 ```
 
 Rust coverage includes fresh and v0.1.5-style databases, partial upgrades, unchanged migration rows/data and accepted backups; checksum/description mismatch, failed/gapped/newer history, atomic migration rollback, marker refusal and no fresh file creation; every new/moved clinic command with absent, expired, deactivated and uncredentialed sessions; doctor/receptionist administrative refusals and allowed clinic actions; overlap, touching/cancelled/self-update and simultaneous writers; practitioner rollback after an injected mid-write failure; per-connection foreign keys/timeouts; patient search modes, sorting/limits, archive, native normalization/duplicate lookup, date/enum/length/settings validation; safe staff results, credential errors and last-admin guards; default settings and demo seed gating/idempotence/rollback; healthy reset authorization and operational-failure refusal.
+
+## Follow-up review fixes
+
+- **Migration line endings:** Git for Windows can check migrations out with CRLF, so a CI installer and a local build may record different SHA-384 values for the same migration. Initialization and restore validation now accept exactly the LF and CRLF forms of each known migration; any other checksum still fails closed. New history rows record the LF form. The published v0.1.5 installer itself was not inspected.
+- **Blank optional patient fields:** the form sends an empty date of birth when the field is left blank. It is now treated as not provided in both the frontend and Rust instead of being refused as an invalid date.
+- **Conflict message:** booking from the patient details page now shows the localized appointment-conflict message instead of the raw code.
 
 ## Known limitations and incomplete work
 
