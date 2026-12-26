@@ -13,7 +13,7 @@ use tauri_plugin_dialog::DialogExt;
 
 const MAX_LOGIN_FAILURES: i64 = 5;
 const LOCK_SECONDS: u64 = 15 * 60;
-const CURRENT_SCHEMA_VERSION: i64 = 9;
+const CURRENT_SCHEMA_VERSION: i64 = 10;
 // Oldest schema whose backups can be restored; initialization then applies the later migrations.
 const MIN_RESTORABLE_SCHEMA_VERSION: i64 = 4;
 const PRIVATE_NOTES_TABLES: [&str; 4] = ["private_notes_keyring", "private_notes_recovery", "private_notes_grants", "patient_private_notes"];
@@ -444,6 +444,7 @@ fn validate_restore_candidate(path: &Path, reference: Option<&BTreeMap<i64, Vec<
   if newest >= 7 && !sqlite_table_exists(&db, "appointment_queue")? { return Err("RESTORE_INCOMPATIBLE_SCHEMA".into()); }
   if newest >= 8 {for table in ["patient_medical_profiles","patient_measurements"] {if !sqlite_table_exists(&db,table)?{return Err("RESTORE_INCOMPATIBLE_SCHEMA".into());}}}
   if newest >= 9 && (!sqlite_table_exists(&db,"appointment_series")? || !sqlite_column_exists(&db,"appointments","series_id")?) { return Err("RESTORE_INCOMPATIBLE_SCHEMA".into()); }
+  if newest >= 10 {for table in ["patient_attachments","patient_attachment_bytes"] {if !sqlite_table_exists(&db,table)?{return Err("RESTORE_INCOMPATIBLE_SCHEMA".into());}}}
   for version in 1..=newest {
     match rows.get(&version) {
       Some((true, _)) => {}
@@ -523,18 +524,24 @@ fn list_local_backups(app: AppHandle, state: State<AuthState>) -> Result<Vec<Bac
   Ok(backups)
 }
 #[tauri::command]
-fn create_local_backup(app: AppHandle, state: State<AuthState>) -> Result<BackupInfo, String> {
+async fn create_local_backup(app: AppHandle) -> Result<BackupInfo, String> {
+  tauri::async_runtime::spawn_blocking(move || create_local_backup_worker(app.clone(), app.state::<AuthState>())).await.map_err(|_| "BACKUP_UNAVAILABLE".to_string())?
+}
+fn create_local_backup_worker(app: AppHandle, state: State<AuthState>) -> Result<BackupInfo, String> {
   let user = require_admin(&app, &state)?;
   let directory = backup_directory(&app)?;
   let name = format!("clinic-desk-backup-{}.db", timestamp_millis());
   let destination = directory.join(&name);
   let db = open_db(&app).map_err(|_| "BACKUP_UNAVAILABLE")?;
   db.execute("VACUUM INTO ?1", [destination.to_string_lossy().to_string()]).map_err(|_| "BACKUP_UNAVAILABLE")?;
-  audit_event(&db, Some(&user.id), "backup.create", "local_backup", &name, None)?;
+  audit_event(&db, Some(&user.id), "backup.create", "local_backup", "local_database", Some("{\"backupCount\":1}"))?;
   Ok(BackupInfo { name })
 }
 #[tauri::command]
-fn schedule_local_restore(app: AppHandle, state: State<AuthState>, backup_name: String, confirmation: String) -> Result<(), String> {
+async fn schedule_local_restore(app: AppHandle, backup_name: String, confirmation: String) -> Result<(), String> {
+  tauri::async_runtime::spawn_blocking(move || schedule_local_restore_worker(app.clone(), app.state::<AuthState>(), backup_name, confirmation)).await.map_err(|_| "BACKUP_UNAVAILABLE".to_string())?
+}
+fn schedule_local_restore_worker(app: AppHandle, state: State<AuthState>, backup_name: String, confirmation: String) -> Result<(), String> {
   if confirmation != RESTORE_CONFIRMATION { return Err("DANGER_ZONE_CONFIRMATION_REQUIRED".into()); }
   let (db, user) = require_admin_conn(&app, &state)?;
   if !is_backup_name(&backup_name) { return Err("RESTORE_INVALID_BACKUP".into()); }
@@ -550,7 +557,8 @@ fn schedule_local_restore(app: AppHandle, state: State<AuthState>, backup_name: 
     let _ = std::fs::remove_file(&pending);
     return Err(error);
   }
-  if let Err(error) = audit_event(&db, Some(&user.id), "backup.restore", "local_backup", &backup_name, None) { let _ = std::fs::remove_file(&pending); return Err(error); }
+  if let Err(error) = reassert_admin_after_dialog(&app, &state, &user.id) { let _ = std::fs::remove_file(&pending); return Err(error); }
+  if let Err(error) = audit_event(&db, Some(&user.id), "backup.restore", "local_backup", "local_database", Some("{\"backupCount\":1}")) { let _ = std::fs::remove_file(&pending); return Err(error); }
   std::fs::write(&marker, &backup_name).map_err(|_| { let _ = std::fs::remove_file(&pending); "RESTORE_UNAVAILABLE".to_string() })?;
   drop(db);
   app.restart()
@@ -564,10 +572,14 @@ fn create_safety_backup(app: &AppHandle) -> Result<String, String> {
   db.execute("VACUUM INTO ?1", [destination.to_string_lossy().to_string()]).map_err(|_| "DANGER_ZONE_UNAVAILABLE")?; Ok(name)
 }
 #[tauri::command]
-fn danger_zone_action(app: AppHandle, state: State<AuthState>, action: String, confirmation: String) -> Result<String, String> {
+async fn danger_zone_action(app: AppHandle, action: String, confirmation: String) -> Result<String, String> {
+  tauri::async_runtime::spawn_blocking(move || danger_zone_action_worker(app.clone(), app.state::<AuthState>(), action, confirmation)).await.map_err(|_| "BACKUP_UNAVAILABLE".to_string())?
+}
+fn danger_zone_action_worker(app: AppHandle, state: State<AuthState>, action: String, confirmation: String) -> Result<String, String> {
   if confirmation != "DELETE" { return Err("DANGER_ZONE_CONFIRMATION_REQUIRED".into()); }
   if !matches!(action.as_str(), "appointments" | "patients" | "practitioners" | "operational" | "factory_reset") { return Err("DANGER_ZONE_INVALID_ACTION".into()); }
   let user = require_admin(&app, &state)?; let backup = create_safety_backup(&app)?;
+  let _verified = reassert_admin_after_dialog(&app, &state, &user.id)?;
   let details = serde_json::json!({ "safetyBackupCount": 1 }).to_string();
   if action == "factory_reset" { let db=open_db(&app).map_err(|_| "DANGER_ZONE_UNAVAILABLE")?; audit_event(&db,Some(&user.id),"danger.factory_reset","local_database","local_database",Some(&details))?; let dir=local_db_path(&app).map_err(|_| "DANGER_ZONE_UNAVAILABLE")?.parent().ok_or("DANGER_ZONE_UNAVAILABLE")?.to_path_buf(); std::fs::write(dir.join("factory-reset.flag"),"1").map_err(|_| "DANGER_ZONE_UNAVAILABLE")?; app.restart() }
   let mut db = open_db(&app).map_err(|_| "DANGER_ZONE_UNAVAILABLE")?;
@@ -589,10 +601,13 @@ fn delete_clinic_data_core(db: &mut Connection, cache: &Mutex<Option<SafeUser>>,
   tx.commit().map_err(|_| "DANGER_ZONE_UNAVAILABLE".into())
 }
 #[tauri::command]
-fn delete_local_backup(app: AppHandle, state: State<AuthState>, backup_name: String, confirmation: String) -> Result<(), String> {
+async fn delete_local_backup(app: AppHandle, backup_name: String, confirmation: String) -> Result<(), String> {
+  tauri::async_runtime::spawn_blocking(move || delete_local_backup_worker(app.clone(), app.state::<AuthState>(), backup_name, confirmation)).await.map_err(|_| "BACKUP_UNAVAILABLE".to_string())?
+}
+fn delete_local_backup_worker(app: AppHandle, state: State<AuthState>, backup_name: String, confirmation: String) -> Result<(), String> {
   if confirmation != "DELETE" { return Err("DANGER_ZONE_CONFIRMATION_REQUIRED".into()); } let user = require_admin(&app,&state)?; if !is_backup_name(&backup_name) { return Err("RESTORE_INVALID_BACKUP".into()); }
   let path=backup_directory(&app)?.join(&backup_name); if !path.is_file() { return Err("RESTORE_INVALID_BACKUP".into()); }
-  let db=open_db(&app).map_err(|_| "DANGER_ZONE_UNAVAILABLE")?; audit_event(&db,Some(&user.id),"backup.delete","local_backup",&backup_name,None)?;
+  let db=open_db(&app).map_err(|_| "DANGER_ZONE_UNAVAILABLE")?; audit_event(&db,Some(&user.id),"backup.delete","local_backup","local_database",Some("{\"backupCount\":1}"))?;
   std::fs::remove_file(&path).map_err(|_| "DANGER_ZONE_UNAVAILABLE".to_owned())?; Ok(())
 }
 #[tauri::command]
@@ -721,9 +736,9 @@ fn publish_imported_backup(source: &Path, directory: &Path, reference: Option<&B
 // into a reported failure. Tradeoff: if the insert fails we keep the success result and log the miss,
 // accepting an unrecorded (but performed) backup action instead of inviting a retry that could
 // duplicate it.
-fn record_audit_lossy(db: &Connection, actor: &str, action: &str, entity_id: &str) {
-  if let Err(code) = audit_event(db, Some(actor), action, "local_backup", entity_id, None) {
-    log::warn!("audit write failed for {action} ({entity_id}): {code}");
+fn record_audit_lossy(db: &Connection, actor: &str, action: &str) {
+  if let Err(code) = audit_event(db, Some(actor), action, "local_backup", "local_database", Some("{\"backupCount\":1}")) {
+    log::warn!("audit write failed for {action}: {code}");
   }
 }
 // The native dialog blocks for an unbounded time. Before any filesystem side effect, re-assert on a
@@ -743,6 +758,9 @@ fn reassert_admin_after_dialog(app: &AppHandle, state: &State<AuthState>, expect
 // chosen location. Returns the chosen file name for feedback, or `None` when the user cancels.
 #[tauri::command]
 async fn export_local_backup(app: AppHandle, backup_name: String) -> Result<Option<String>, String> {
+  tauri::async_runtime::spawn_blocking(move || export_local_backup_worker(app.clone(), backup_name)).await.map_err(|_| "BACKUP_UNAVAILABLE".to_string())?
+}
+fn export_local_backup_worker(app: AppHandle, backup_name: String) -> Result<Option<String>, String> {
   let state = app.state::<AuthState>();
   let user = { let (_db, user) = require_admin_conn(&app, &state)?; user };
   if !is_backup_name(&backup_name) { return Err("RESTORE_INVALID_BACKUP".into()); }
@@ -761,7 +779,7 @@ async fn export_local_backup(app: AppHandle, backup_name: String) -> Result<Opti
     return Err("BACKUP_DESTINATION_PROTECTED".into());
   }
   write_backup_snapshot(&source, &destination)?;
-  record_audit_lossy(&db, &user.id, "backup.export", &backup_name);
+  record_audit_lossy(&db, &user.id, "backup.export");
   Ok(destination.file_name().and_then(|value| value.to_str()).map(str::to_owned))
 }
 // Admin-only. Opens a native open dialog, validates the chosen file as a restore candidate
@@ -770,6 +788,9 @@ async fn export_local_backup(app: AppHandle, backup_name: String) -> Result<Opti
 // restore flow. Returns the new backup, or `None` when the user cancels.
 #[tauri::command]
 async fn import_local_backup(app: AppHandle) -> Result<Option<BackupInfo>, String> {
+  tauri::async_runtime::spawn_blocking(move || import_local_backup_worker(app.clone())).await.map_err(|_| "BACKUP_UNAVAILABLE".to_string())?
+}
+fn import_local_backup_worker(app: AppHandle) -> Result<Option<BackupInfo>, String> {
   let state = app.state::<AuthState>();
   let user = { let (_db, user) = require_admin_conn(&app, &state)?; user };
   let selected = app.dialog().file().add_filter("Clinic backup", &["db"]).blocking_pick_file();
@@ -781,7 +802,7 @@ async fn import_local_backup(app: AppHandle) -> Result<Option<BackupInfo>, Strin
   let directory = backup_directory(&app)?;
   let reference = migration_reference_from_path(&local_db_path(&app)?);
   let name = publish_imported_backup(&source, &directory, reference.as_ref())?;
-  record_audit_lossy(&db, &user.id, "backup.import", &name);
+  record_audit_lossy(&db, &user.id, "backup.import");
   Ok(Some(BackupInfo { name }))
 }
 
@@ -813,6 +834,12 @@ pub fn run() {
       data::time_off::time_off_check_appointment,
       data::queue::queue_load,
       data::queue::queue_act,
+      data::attachments::attachments_list,
+      data::attachments::attachments_total,
+      data::attachments::attachments_image,
+      data::attachments::attachments_upload,
+      data::attachments::attachments_save_copy,
+      data::attachments::attachments_delete,
       data::series::series_preview,
       data::series::series_save,
       data::series::series_cancel,

@@ -644,6 +644,14 @@ fn current_backup_requires_time_off_table_and_factory_move_preserves_then_resets
     db.execute("INSERT INTO appointment_series(id,patient_id,practitioner_id,created_by,created_at) VALUES ('factory-series','patient','p','admin','original')",[]).unwrap();
     db.execute("UPDATE appointments SET series_id='factory-series'", [])
         .unwrap();
+    db.execute("INSERT INTO patient_attachments(id,patient_id,appointment_id,category,title,file_date,mime_type,size_bytes,created_at) SELECT 'factory-attachment','patient',id,'photo','Preserved title','2026-07-09','image/png',4,'original' FROM appointments LIMIT 1",[]).unwrap();
+    db.execute(
+        "INSERT INTO patient_attachment_bytes VALUES ('factory-attachment',x'01020304')",
+        [],
+    )
+    .unwrap();
+    let expected_attachments = rows(&db, "patient_attachments");
+    let expected_bytes = rows(&db, "patient_attachment_bytes");
     let expected_series = rows(&db, "appointment_series");
     let expected = rows(&db, "practitioner_time_off");
     let expected_queue = rows(&db, "appointment_queue");
@@ -662,6 +670,8 @@ fn current_backup_requires_time_off_table_and_factory_move_preserves_then_resets
     assert_eq!(rows(&db, "patient_medical_profiles"), expected_medical);
     assert_eq!(rows(&db, "patient_measurements"), expected_measurements);
     assert_eq!(rows(&db, "appointment_series"), expected_series);
+    assert_eq!(rows(&db, "patient_attachments"), expected_attachments);
+    assert_eq!(rows(&db, "patient_attachment_bytes"), expected_bytes);
     drop(db);
     crate::stage_database_recovery(&live, &w.0, "factory-safety.db").unwrap();
     let db = crate::database::initialize_path(&live).unwrap();
@@ -670,6 +680,8 @@ fn current_backup_requires_time_off_table_and_factory_move_preserves_then_resets
     assert!(rows(&db, "patient_medical_profiles").is_empty());
     assert!(rows(&db, "patient_measurements").is_empty());
     assert!(rows(&db, "appointment_series").is_empty());
+    assert!(rows(&db, "patient_attachments").is_empty());
+    assert!(rows(&db, "patient_attachment_bytes").is_empty());
     drop(db);
     let safety = Connection::open(w.0.join("factory-safety.db")).unwrap();
     assert_eq!(rows(&safety, "practitioner_time_off"), expected);
@@ -677,6 +689,8 @@ fn current_backup_requires_time_off_table_and_factory_move_preserves_then_resets
     assert_eq!(rows(&safety, "patient_medical_profiles"), expected_medical);
     assert_eq!(rows(&safety, "patient_measurements"), expected_measurements);
     assert_eq!(rows(&safety, "appointment_series"), expected_series);
+    assert_eq!(rows(&safety, "patient_attachments"), expected_attachments);
+    assert_eq!(rows(&safety, "patient_attachment_bytes"), expected_bytes);
     drop(safety);
     Connection::open(&backup)
         .unwrap()

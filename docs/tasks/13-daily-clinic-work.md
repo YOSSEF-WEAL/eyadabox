@@ -94,14 +94,6 @@ Phase-3 checks passed: `cargo test --manifest-path src-tauri/Cargo.toml --lib -j
 - [ ] Correct values without altering the timestamp, including a DST repeated hour. Race two edits and verify stale protection and IDs/counts-only audit entries.
 - [ ] Print/export/search and open notifications as a receptionist with distinctive medical text populated; verify none is exposed. Check restore and each destructive action with all new tables populated on disposable data.
 
-## Remaining phases
-
-4. Repeated appointments — implemented below.
-5. Attachments — not started; intended file bytes are unencrypted. The separate 500 MB synthetic backup/list measurement belongs to this phase and has not been run.
-
-No builds, packaging, app launch, real-data access, dependency installation, push, merge, tag or version change is authorized/performed by this task.
-
-
 ## Phase 4 — Repeated appointments (schema 9)
 
 Migration `0009_appointment_series.sql` adds `appointment_series` and a nullable indexed `appointments.series_id` foreign key. Current schema is **9**; minimum restorable schema remains **4**. Version-specific backup validation checks both the new table and link column. Prior migration bytes and the version-independent required-table list remain unchanged. Old appointment columns and values are preserved, with NULL links for existing rows.
@@ -123,3 +115,64 @@ Phase-4 checks passed: `cargo test --manifest-path src-tauri/Cargo.toml --lib -j
 - [ ] Create conflicts/time off after preview and confirm save refuses the affected dates with no partial group. Check separate hours/time-off confirmations and their invalidation.
 - [ ] Edit one visit, cancel this/later, include protected statuses and race two windows. Verify badges, errors, RTL, Arabic dates and light/dark layouts.
 - [ ] Use disposable backup/import/restore, Danger Zone actions and factory-reset restart with linked visits. Runtime/dialog/visual checks remain unexecuted.
+
+
+## Phase 5 — Patient attachments (schema 10)
+
+Migration `0010_patient_attachments.sql` adds `patient_attachments` for indexed metadata and `patient_attachment_bytes` for one BLOB per attachment, with a cascading metadata foreign key. Metadata belongs to a patient (cascade) and optionally an appointment (SET NULL); native validation requires that appointment to belong to the same patient. Current schema is **10**. `MIN_RESTORABLE_SCHEMA_VERSION` stays **4**; both tables are required only for backups claiming schema 10 or later, while `REQUIRED_TABLES` and migrations 0001–0009 remain unchanged. There are no external file references: backup, restore and reset retain a single SQLite database file and preserve identical bytes.
+
+| Command | Allowed roles | Result |
+| --- | --- | --- |
+| `attachments_list` | All three roles | Metadata only, sorted by file date/creation/ID. Reception receives title, category, date, IDs/link/revision; MIME/size are NULL. Never reads or joins the BLOB table. |
+| `attachments_upload` | All three roles | Native picker after metadata validation, then bounded content detection and atomic metadata/BLOB/audit insertion. No frontend path or bytes argument. |
+| `attachments_image` | Doctor/admin | Raster image data URL only; a PDF is refused before loading its bytes. |
+| `attachments_save_copy` | Doctor/admin | Native save dialog, staged/synced external copy, no opening/launching and no destination path returned to the webview. |
+| `attachments_delete` | Doctor/admin | Explicit DELETE confirmation plus loaded revision, with BLOB cascade and audit in one transaction. |
+| `attachments_total` | Admin | Sum of metadata byte sizes, no BLOB reads, used by backup settings. |
+
+Every core resolves the saved session and fresh role. Dialogs capture the actor plus saved session creation/expiry values, then recheck them on a fresh connection after the dialog closes (also on cancellation). Upload checks again in its IMMEDIATE write transaction after file IO; save-copy checks again immediately before publishing its staged file. Changed identity/session or revoked access produces a refusal with no upload/external publish. As with the existing auth schema, a same-user re-login with identical second-level creation and expiry fields cannot be distinguished without a separate session-instance identifier. No new global auth mechanism is introduced.
+
+File limits are **10 MB = 10,000,000 bytes per file**, inclusive. Empty/non-regular/oversized inputs fail from native file metadata before a file-sized allocation. Type and extension are checked using at most 64 header bytes and 1,024 tail bytes before the full read: JPEG marker/footer, PNG signature/IHDR/IEND, WebP RIFF/WEBP/chunk/declared size, and PDF version header/EOF. Extensions must match (jpg/jpeg, png, webp, pdf), case-insensitively. SVG, HTML and executables are refused. The full read is bounded to the limit plus one byte, then size, modification time and type are checked again. These are structural type checks, not a full decoder or malware scanner. Invalid image decoding is reported in the preview. There is no new package/crate.
+
+Categories are lab, imaging, photo and other. Title is optional, trimmed, at most 200 Unicode characters with no NUL; date is a required real local calendar date. Original filenames and selected paths are not stored or returned, and audit entries contain only IDs/counts. Upload/delete plus their audits roll back together, including failures after the BLOB operation. Saving a copy uses a uniquely reserved staging directory and rename; an existing destination is left untouched on failure. Destinations within the app-data tree, including canonical/symlink aliases, are refused using the existing backup guard. A completed external copy has a best-effort IDs/counts audit; audit unavailability does not falsely report that the already-published copy failed, matching the backup export/import convention. Backup creation/deletion, import/export and restore auditing now record a generic database ID/count instead of filenames; historical audit rows are retained.
+
+All six attachment commands dispatch native work through `tauri::async_runtime::spawn_blocking`. Large backup creation/deletion, import, export, restore staging and Danger Zone safety/deletion work also run in blocking workers behind async commands, preserving their IPC names and saved-session checks. Restore/factory actions recheck the initiating admin after the potentially large safety/copy work. No dialog/filesystem/path capability is added to the webview. The existing CSP is unchanged: only raster `data:` images are returned for preview. PDF has Save a copy only, with no embedded viewer or automatic opening. The native-only feature has no localStorage file fallback. Patient panels remount on patient/user/role changes and ignore stale list/image callbacks; closing a preview clears its data URL.
+
+Backup settings show the current total in decimal MB, refresh on mount/focus, and explain that new backups include all current attachments while old backups retain their own files. The sum is not an estimate of the full database, WAL or existing backup sizes. **Attachment metadata and file bytes are not encrypted**, including their backups; confidential notes retain their separate existing encryption. Deletion removes active rows, not historical backups, and makes no forensic-erasure guarantee for SQLite/WAL/free pages. Patients/operational cleanup removes both tables' owned rows; appointment/practitioner cleanup retains patient files and clears appointment links. All actions and whole-database factory safety/fresh initialization are tested with every new table populated.
+
+Files and metadata stay out of CSV, printing, global search and notifications. Print tests inject extra attachment fields into both patient and appointment objects and prove the explicit projection omits them; a guard prevents print components from importing attachment models. Native CSV/search tests use actual production projections. Metadata-list tests drop the BLOB table and still load/sum successfully, demonstrating that lists do not fetch bytes.
+
+Phase-5 automated results: `cargo test --manifest-path src-tauri/Cargo.toml --lib -j 1` passed **146 Rust tests**, 0 failures, with the separate 500 MB test ignored in the ordinary run (135 + 11 new ordinary tests). The full run also passed after the final asynchronous backup-deletion/audit adjustment. Frontend tests pass **101**, including four new metadata-validation, preview-type, explicit-action and bilingual-error tests. Final TypeScript no-emit and lint checks also passed (0 lint errors, 5 known warnings). Native tests cover content/extension/size boundaries, all roles, session changes and refreshed roles after dialogs, input/appointment ownership, BLOB/audit rollback, stale/confirmed deletion, byte-identical backup/restore, version-specific restore checks, interrupted migration/retry, every cleanup action/rollback and factory safety/fresh rows. An initial test-fixture column typo was corrected before the final run. Native dialogs and full desktop rendering remain unexecuted.
+
+### Separate 500 MB measurement
+
+The ignored test `data::attachments::tests::measure_500_mb_attachment_backup_and_metadata_list` inserts 500 synthetic PDF-like BLOBs of exactly 1,000,000 bytes each into a uniquely named temporary database. It measures the actual standalone SQLite snapshot helper and ten native session-checked metadata list calls for all 500 rows; no BLOB content is included in the serialized list. It is outside the normal test run and deletes its temporary database, sidecars and snapshot through a verified temporary-directory guard, including on assertion failure.
+
+Run explicitly with `cargo test --manifest-path src-tauri/Cargo.toml --lib -j 1 measure_500_mb_attachment_backup_and_metadata_list -- --ignored --nocapture`. Results from the explicit run: **1 passed**, 0 failed/ignored, 146 ordinary tests filtered out. Payload **500,000,000 bytes**; standalone snapshot **501,067,776 bytes**. Snapshot time **12,569.055 ms (12.569 seconds)**. Ten list timings in milliseconds: **5.7090, 3.3376, 3.2751, 19.4286, 3.4068, 3.3972, 3.5817, 8.9337, 3.4395, 3.4654**. Median **3.45245 ms**, minimum **3.2751 ms**, maximum **19.4286 ms**; first call **5.709 ms**. All 500 metadata rows serialized to **91,891 bytes**, with no attachment contents. The entire test (including synthetic insertion, snapshot, reads and verified cleanup) finished in **42.39 seconds**; its temporary directory and files were deleted successfully before the passing result. This Windows local debug-test measurement is one snapshot and ten sequential reads with OS caches in normal use; it does not include native dialog time or production UI decoding and is not a production/runtime latency guarantee.
+
+- [ ] In a separately authorized disposable runtime, upload genuine JPEG/PNG/WebP/PDF files as all roles; check wrong extensions, empty files, 10 MB boundary and oversize inputs in native dialogs.
+- [ ] As reception, verify metadata-only display and direct-invoke refusal for images/copy/delete; change identity/role, expire or revoke the session while each dialog is open and verify refusal.
+- [ ] Preview each image type, close/reopen quickly, switch patients/users while a response is pending, and check load/decode errors. PDFs must offer copy only and never open automatically.
+- [ ] Save copies outside/inside managed directories, cancel dialogs, overwrite an external disposable file and compare bytes. Confirm delete and stale/deleted-row handling.
+- [ ] Check optional appointment ownership/link display, archived patients, dates in ar-EG, RTL, dark/light and long titles. Verify metadata/files never appear in printed pages, exports, search or notifications.
+- [ ] With large disposable attachments, check window responsiveness during upload, preview, deletion, local/external backup, import, restore staging and safety backup. Automated worker/core checks do not replace this desktop check.
+- [ ] Run actual backup/import/restore, all Danger Zone actions and factory-reset restart with populated attachments and confirm active bytes and safety backups. Confirm deleted files remain in older backups as explained.
+
+
+## Delivery report
+
+All five phases are implemented; no feature phase remains unimplemented. Runtime/manual acceptance items above remain unchecked because this task forbids launching the application. The local commit sequence is:
+
+| Phase | Local commit | Schema | Rust passed after phase | Frontend passed after phase |
+| --- | --- | --- | --- | --- |
+| Time off | `d2d8c11` | 6 | 107 | 85 |
+| Waiting queue | `01caed2` | 7 | 117 | 88 |
+| Medical profile | `40d4920` | 8 | 126 | 92 |
+| Repeated appointments | `e1852a1` | 9 | 135 | 97 |
+| Attachments | This phase's commit, `feat: add patient attachments with native file access and safe backups` | 10 | 146 | 101 |
+
+Changed areas: additive migrations 0006–0010; native registry/restore/cleanup/backup workers in `src-tauri/src/database.rs` and `src-tauri/src/lib.rs`; native modules and tests under `src-tauri/src/data/{time_off,queue,medical,series,attachments}` plus the appointment write/read core and explicit demo INSERT columns; typed APIs under `src/features/{timeOff,queue,medical,series,attachments}`; appointment/time-off/queue/medical/series/attachment components; the three feature hooks; patient/practitioner/appointment/Waiting pages and sidebar/routing; English/Arabic dictionaries; CSV/print/session/migration regression tests; and this report, architecture, README and Unreleased changelog. No new dependency, context provider, filesystem/dialog webview grant or CSP relaxation was added.
+
+Final common checks: `npx tsc --noEmit -p tsconfig.app.json` passed; `npm test` passed **101 tests**, none skipped/failed; `npm run lint` passed with **0 errors and the same 5 pre-existing warnings** in the language/sidebar/theme/auth context exports. The final ordinary Rust run passed **146 tests**, 0 failed and **1 deliberately ignored benchmark**; that benchmark ran separately and passed **1 test**. Its measured snapshot/list results and cleanup are recorded above. Protected migrations/dependencies/CSP/capability comparisons and `git diff --check` pass. All verification used temporary or in-memory data; `.mece/` and real `com.eyadabox.clinicdesk` data are untouched. No build, packaging, app launch, dependency installation, push, merge, tag or release/version change was performed.
+
+Not verified: actual native picker/save dialogs, desktop responsiveness/rendering, visual RTL/dark layouts, print preview, app restart after restore/factory reset, real-world clinic data and production performance. These require the disposable-runtime manual checklist, not a release build. No product decision is currently blocking the implementation; timezone/DST behavior, decimal byte limits, plaintext storage, historical-backup retention and best-effort external-copy auditing are documented above.

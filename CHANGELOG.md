@@ -4,6 +4,8 @@
 
 ### Added
 
+- Patient attachments stored in SQLite, with native type/size checks, clinician-only image preview/copy/delete, and metadata access for reception. Files are not encrypted.
+- Backup settings show current attachment size; large file and backup operations run in background workers.
 - Repeated appointments with editable previews, atomic group saving, series badges and protected this/later cancellation.
 - Doctor/admin medical profiles with distinct allergy states, medications/conditions and authored measurement history. This data is not encrypted and is excluded from printing and CSV.
 - Waiting page with arrival, call-in, return, completion, no-show and manual ordering, including legacy arrivals with unknown arrival times.
@@ -12,6 +14,7 @@
 
 ### Changed
 
+- Schema 10 separates attachment metadata from file BLOBs; supported schema-4 and later backups still restore and upgrade.
 - Schema 9 adds appointment series links; schema-4 and later supported backups still restore and upgrade.
 - Schema 6 adds practitioner time off. Schema-4 and schema-5 backups can still restore and upgrade.
 - Schema 7 adds a separate waiting queue without changing appointment statuses; older supported backups still restore and upgrade.

@@ -18,6 +18,7 @@ function fixture(count = 1) {
     chronicConditions: "MEDICAL_SECRET",
     currentMedications: "MEDICAL_SECRET",
     measurements: [{ weightKg: 72, medicalValue: "MEDICAL_SECRET" }],
+    attachments: [{ title: "ATTACHMENT_SECRET", bytes: "ATTACHMENT_SECRET" }],
   };
   const appointments = Array.from({ length: count }, (_, n) => ({
     id: `a${n}`,
@@ -34,6 +35,7 @@ function fixture(count = 1) {
     practitionerName: "Historical Doctor",
     practitionerIsActive: false,
     privateNotes: "CONFIDENTIAL_SECRET",
+    attachments: [{ title: "ATTACHMENT_SECRET", bytes: "ATTACHMENT_SECRET" }],
   }));
   const lookups = [];
   const sources = {
@@ -132,7 +134,7 @@ test("print components accept only dedicated print types and never import patien
     const source = readFileSync(new URL(file, directory), "utf8");
     assert.doesNotMatch(
       source,
-      /private[-_]?notes|\.notes\b|features\/(patients|appointments|medical)/i,
+      /private[-_]?notes|\.notes\b|features\/(patients|appointments|medical|attachments)/i,
       file,
     );
   }

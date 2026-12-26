@@ -4,6 +4,7 @@ import PageBreadCrumb from "@/components/common/PageBreadCrumb";
 import PageMeta from "@/components/common/PageMeta";
 import PatientFormModal from "@/components/patients/PatientFormModal";
 import PrivateNotesPanel from "@/components/private-notes/PrivateNotesPanel";
+import PatientAttachmentsPanel from "@/components/attachments/PatientAttachmentsPanel";
 import AllergyBanner from "@/components/medical/AllergyBanner";
 import MedicalProfilePanel from "@/components/medical/MedicalProfilePanel";
 import { useMedicalRecord } from "@/hooks/useMedicalRecord";
@@ -331,6 +332,11 @@ export default function PatientDetails() {
                   reload={medical.reload}
                 />
               )}
+
+              <PatientAttachmentsPanel
+                patientId={patient.id}
+                appointments={appointments}
+              />
 
               <div className="mt-8">
                 <div className="flex items-center gap-2">
