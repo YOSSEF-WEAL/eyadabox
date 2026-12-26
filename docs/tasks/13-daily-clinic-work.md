@@ -61,9 +61,41 @@ Phase-2 checks passed: `cargo test --manifest-path src-tauri/Cargo.toml --lib -j
 - [ ] Switch filters rapidly, leave/return to the page, hide/show the window and wait through a local midnight; verify current data and 15-second refresh only while visible.
 - [ ] Check waiting-duration display and all actions in English/Arabic, RTL, light/dark; verify backup/import/restore and factory-reset restart with queue entries on disposable data.
 
+## Phase 3 — Medical profile (schema 8)
+
+Migration `0008_medical_profile.sql` adds `patient_medical_profiles` and `patient_measurements`, both cascading from patients. Current schema is **8**, and schema-4/5 backups remain restorable and upgrade through the registered additive migrations. The new tables are required only when a backup claims version 8 or later; the version-independent required-table list remains unchanged. Existing general/confidential notes are neither interpreted nor copied into the structured profile. Every existing patient starts with **not recorded**, not “none known”.
+
+`medical_load`, `medical_save_profile`, `medical_save_measurement` and `medical_delete_measurement` all resolve the saved session and require **doctor or administrator** in Rust before querying medical data. Receptionists receive a refusal, including when a patient has no profile. All-role patient, appointment, queue and search DTOs are unchanged. The medical feature uses native persistence only, with no browser/localStorage fallback. The patient page does not request or render it for a receptionist; previously authorized responses are keyed to the current user/role/patient and stale callbacks are ignored.
+
+Allergies have exactly three states: `not_recorded`, `none_known`, and `recorded` with at least one item. The first two require an empty item list. Recorded allergies appear prominently above the patient header; loading/failure is never presented as “no known allergies”. Chronic conditions and current medications are independent text fields. There are up to 100 allergy items of 1,000 characters each and 20,000 characters per conditions/medications field; input is trimmed and NUL characters refused. Profile edits use an optimistic revision.
+
+Measurements are timestamped in canonical UTC, displayed in the computer's local time (`ar-EG` in Arabic), attributed to the saved-session author, and sorted by measurement time newest first. All values are optional but at least one is required, and pressure requires both values. The following deliberately broad **input sanity bounds are not clinical reference ranges**; values receive no normal/abnormal classification or clinical recommendation:
+
+| Field | Unit | Accepted numeric input |
+| --- | --- | --- |
+| Systolic/diastolic pressure | mmHg | 0–1,000; systolic must be at least diastolic |
+| Weight | kg | Greater than 0, up to 2,000 |
+| Height | cm | Greater than 0, up to 400 |
+| Temperature | °C | 0–60 |
+| Pulse | beats/min | 0–1,000 |
+| Blood glucose | mg/dL | 0–10,000 |
+
+NaN/infinity, invalid timestamps, missing pressure pairs and empty entries are refused. Zero pulse/glucose are accepted as recorded values rather than interpreted. BMI is calculated only from positive weight and height **in the same entry**, never stored, and never classified. Corrections preserve the original measurement timestamp unless it is changed, including milliseconds and the repeated hour at a DST transition. Only the original author or an administrator can correct/delete a measurement; administrators preserve its original author when correcting. Version checks refuse stale changes.
+
+Profile writes, measurement writes/deletes and their audit entries are atomic. Audit records contain actor/entity IDs and counts, never allergies, diagnoses, medications or measurements. Both tables are **unencrypted**, including in SQLite backups, unlike the separate encrypted confidential-notes feature. Archiving a patient retains this history; clinicians can append/correct it. Patient/operational deletion cascades it, whereas appointment/practitioner-only cleanup retains it. The factory safety-copy/fresh-initialization test includes populated rows in every new table.
+
+No medical fields are added to print DTOs, CSV, notifications or global search. The CSV formatter was extracted into a session-checked core without changing its allowed columns, so tests exercise the actual production projection. Print tests inject extra medical fields and confirm the explicit safe projection drops them, and guard against medical model imports in print components.
+
+Phase-3 checks passed: `cargo test --manifest-path src-tauri/Cargo.toml --lib -j 1` ran **126 tests**, 0 failures/ignored (117 + 9 new). `npm test` ran **92 tests**, 0 failures (88 + 4 new). TypeScript no-emit passed, and lint passed with **0 errors and 5 existing warnings**. Whitespace and protected migration/dependency checks passed. Tests cover role/session checks, three allergy states, validation, authorship/stale corrections, audit rollback, newest-first history, receptionist/CSV isolation, cleanup/rollback, migration-8 interruption/retry and backup restore. Existing schema-4/5 and factory tests run against the current registry. Node tests cover the three states, measurement validation, same-entry BMI, safe payload projection and timestamp preservation across a DST fold.
+
+- [ ] In an authorized disposable runtime, compare no profile, explicitly no-known-allergy and recorded allergy states; check the prominent top banner, loading and error wording.
+- [ ] As each role, verify medical read/write refusals in direct invokes as well as the page; test author versus another doctor versus admin correction/deletion.
+- [ ] Enter each measurement alone, paired pressure, zero pulse/glucose, empty/invalid entries, history dates and same-entry BMI. Confirm neutral values without normal/abnormal flags.
+- [ ] Correct values without altering the timestamp, including a DST repeated hour. Race two edits and verify stale protection and IDs/counts-only audit entries.
+- [ ] Print/export/search and open notifications as a receptionist with distinctive medical text populated; verify none is exposed. Check restore and each destructive action with all new tables populated on disposable data.
+
 ## Remaining phases
 
-3. Medical profile — not started; intended medical data is unencrypted, unlike confidential notes.
 4. Repeated appointments — not started.
 5. Attachments — not started; intended file bytes are unencrypted. The separate 500 MB synthetic backup/list measurement belongs to this phase and has not been run.
 

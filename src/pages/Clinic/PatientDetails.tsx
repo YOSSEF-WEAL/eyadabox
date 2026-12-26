@@ -4,10 +4,14 @@ import PageBreadCrumb from "@/components/common/PageBreadCrumb";
 import PageMeta from "@/components/common/PageMeta";
 import PatientFormModal from "@/components/patients/PatientFormModal";
 import PrivateNotesPanel from "@/components/private-notes/PrivateNotesPanel";
+import AllergyBanner from "@/components/medical/AllergyBanner";
+import MedicalProfilePanel from "@/components/medical/MedicalProfilePanel";
+import { useMedicalRecord } from "@/hooks/useMedicalRecord";
 import { Modal } from "@/components/ui/modal";
 import {
   appointmentService,
   OUTSIDE_WORKING_HOURS_CODE,
+  TIME_OFF_CODE,
   type Appointment,
   type AppointmentSaveOptions,
   type SaveAppointmentInput,
@@ -44,6 +48,9 @@ export default function PatientDetails() {
   const [isArchiving, setIsArchiving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [referenceTime, setReferenceTime] = useState(0);
+  const medical = useMedicalRecord(
+    patient && patient.id === patientId ? patient.id : undefined,
+  );
 
   const practitionerNames = useMemo(
     () =>
@@ -124,7 +131,9 @@ export default function PatientDetails() {
             ? t("clinic.appointments.conflictError")
             : message === OUTSIDE_WORKING_HOURS_CODE
               ? t("clinic.appointments.outsideHoursError")
-              : message || t("clinic.appointments.saveError"),
+              : message === TIME_OFF_CODE
+                ? t("clinic.timeOff.bookingError")
+                : message || t("clinic.appointments.saveError"),
       );
     } finally {
       setIsSavingAppointment(false);
@@ -210,6 +219,13 @@ export default function PatientDetails() {
           </div>
         ) : (
           <>
+            {medical.allowed && (
+              <AllergyBanner
+                profile={medical.data?.profile}
+                loading={medical.loading}
+                failed={medical.failed}
+              />
+            )}
             <div className="flex flex-col gap-4 border-b border-gray-100 p-5 sm:flex-row sm:items-center sm:justify-between dark:border-gray-800">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -305,6 +321,16 @@ export default function PatientDetails() {
                 patientId={patient.id}
                 isArchived={patient.archivedAt !== null}
               />
+              {medical.allowed && (
+                <MedicalProfilePanel
+                  key={patient.id}
+                  patientId={patient.id}
+                  data={medical.data}
+                  loading={medical.loading}
+                  failed={medical.failed}
+                  reload={medical.reload}
+                />
+              )}
 
               <div className="mt-8">
                 <div className="flex items-center gap-2">

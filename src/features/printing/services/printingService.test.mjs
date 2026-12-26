@@ -14,6 +14,10 @@ function fixture(count = 1) {
     archivedAt: "2026-01-01",
     notes: "GENERAL_PATIENT_SECRET",
     privateNotes: "CONFIDENTIAL_SECRET",
+    allergies: ["MEDICAL_SECRET"],
+    chronicConditions: "MEDICAL_SECRET",
+    currentMedications: "MEDICAL_SECRET",
+    measurements: [{ weightKg: 72, medicalValue: "MEDICAL_SECRET" }],
   };
   const appointments = Array.from({ length: count }, (_, n) => ({
     id: `a${n}`,
@@ -128,7 +132,7 @@ test("print components accept only dedicated print types and never import patien
     const source = readFileSync(new URL(file, directory), "utf8");
     assert.doesNotMatch(
       source,
-      /private[-_]?notes|\.notes\b|features\/(patients|appointments)/i,
+      /private[-_]?notes|\.notes\b|features\/(patients|appointments|medical)/i,
       file,
     );
   }

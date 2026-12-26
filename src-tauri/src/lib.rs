@@ -13,7 +13,7 @@ use tauri_plugin_dialog::DialogExt;
 
 const MAX_LOGIN_FAILURES: i64 = 5;
 const LOCK_SECONDS: u64 = 15 * 60;
-const CURRENT_SCHEMA_VERSION: i64 = 7;
+const CURRENT_SCHEMA_VERSION: i64 = 8;
 // Oldest schema whose backups can be restored; initialization then applies the later migrations.
 const MIN_RESTORABLE_SCHEMA_VERSION: i64 = 4;
 const PRIVATE_NOTES_TABLES: [&str; 4] = ["private_notes_keyring", "private_notes_recovery", "private_notes_grants", "patient_private_notes"];
@@ -442,6 +442,7 @@ fn validate_restore_candidate(path: &Path, reference: Option<&BTreeMap<i64, Vec<
   if newest >= 5 { for table in PRIVATE_NOTES_TABLES { if !sqlite_table_exists(&db, table)? { return Err("RESTORE_INCOMPATIBLE_SCHEMA".into()); } } }
   if newest >= 6 && !sqlite_table_exists(&db, "practitioner_time_off")? { return Err("RESTORE_INCOMPATIBLE_SCHEMA".into()); }
   if newest >= 7 && !sqlite_table_exists(&db, "appointment_queue")? { return Err("RESTORE_INCOMPATIBLE_SCHEMA".into()); }
+  if newest >= 8 {for table in ["patient_medical_profiles","patient_measurements"] {if !sqlite_table_exists(&db,table)?{return Err("RESTORE_INCOMPATIBLE_SCHEMA".into());}}}
   for version in 1..=newest {
     match rows.get(&version) {
       Some((true, _)) => {}
@@ -595,8 +596,21 @@ fn delete_local_backup(app: AppHandle, state: State<AuthState>, backup_name: Str
 #[tauri::command]
 fn export_clinic_data(app: AppHandle, state: State<AuthState>, kind: String) -> Result<String, String> {
   let user=require_admin(&app,&state)?; let dir=local_db_path(&app).map_err(|_| "DANGER_ZONE_UNAVAILABLE")?.parent().ok_or("DANGER_ZONE_UNAVAILABLE")?.join("exports"); std::fs::create_dir_all(&dir).map_err(|_| "DANGER_ZONE_UNAVAILABLE")?; let db=open_db(&app).map_err(|_| "DANGER_ZONE_UNAVAILABLE")?;
-  let (file, sql, header)=match kind.as_str() { "patients"=>(format!("clinic-desk-patients-{}.csv",timestamp_millis()),"SELECT id, full_name, COALESCE(phone,''), COALESCE(date_of_birth,'') FROM patients ORDER BY full_name","id,full_name,phone,date_of_birth\n"), "appointments"=>(format!("clinic-desk-appointments-{}.csv",timestamp_millis()),"SELECT id, patient_id, practitioner_id, starts_at, ends_at, status, COALESCE(reason,'') FROM appointments ORDER BY starts_at DESC","id,patient_id,practitioner_id,starts_at,ends_at,status,reason\n"), _=>return Err("DANGER_ZONE_INVALID_ACTION".into()) };
-  let mut csv=header.to_owned(); let mut statement=db.prepare(sql).map_err(|_| "DANGER_ZONE_UNAVAILABLE")?; let count=if kind=="patients" {4} else {7}; let rows=statement.query_map([],move |row| { let mut values=Vec::new(); for index in 0..count { values.push(row.get::<_,String>(index)?); } Ok(values) }).map_err(|_| "DANGER_ZONE_UNAVAILABLE")?; for row in rows { let values=row.map_err(|_| "DANGER_ZONE_UNAVAILABLE")?; csv.push_str(&values.into_iter().map(|value| format!("\"{}\"",value.replace('"',"\"\""))).collect::<Vec<_>>().join(",")); csv.push('\n'); } std::fs::write(dir.join(&file),csv).map_err(|_| "DANGER_ZONE_UNAVAILABLE")?; audit_event(&db,Some(&user.id),"data.export","clinic_data",&kind,None)?; Ok(file)
+  let file=format!("clinic-desk-{}-{}.csv",kind,timestamp_millis());
+  let csv=clinic_csv(&db,&state.0,&kind)?;
+  std::fs::write(dir.join(&file),csv).map_err(|_| "DANGER_ZONE_UNAVAILABLE")?;
+  audit_event(&db,Some(&user.id),"data.export","clinic_data",&kind,None)?;Ok(file)
+}
+fn clinic_csv(db:&Connection,cache:&Mutex<Option<SafeUser>>,kind:&str)->Result<String,String> {
+  require_admin_session(db,cache)?;
+  let (sql,header,count)=match kind {
+    "patients"=>("SELECT id, full_name, COALESCE(phone,''), COALESCE(date_of_birth,'') FROM patients ORDER BY full_name","id,full_name,phone,date_of_birth\n",4),
+    "appointments"=>("SELECT id, patient_id, practitioner_id, starts_at, ends_at, status, COALESCE(reason,'') FROM appointments ORDER BY starts_at DESC","id,patient_id,practitioner_id,starts_at,ends_at,status,reason\n",7),
+    _=>return Err("DANGER_ZONE_INVALID_ACTION".into())
+  };
+  let mut csv=header.to_owned();let mut statement=db.prepare(sql).map_err(|_| "DANGER_ZONE_UNAVAILABLE")?;
+  let rows=statement.query_map([],move |row|{let mut values=Vec::new();for index in 0..count {values.push(row.get::<_,String>(index)?);}Ok(values)}).map_err(|_| "DANGER_ZONE_UNAVAILABLE")?;
+  for row in rows {let values=row.map_err(|_| "DANGER_ZONE_UNAVAILABLE")?;csv.push_str(&values.into_iter().map(|value|format!("\"{}\"",value.replace('"',"\"\""))).collect::<Vec<_>>().join(","));csv.push('\n');}Ok(csv)
 }
 
 // --- External backup export / import (native dialogs) ----------------------------------------------
@@ -797,6 +811,10 @@ pub fn run() {
       data::time_off::time_off_check_appointment,
       data::queue::queue_load,
       data::queue::queue_act,
+      data::medical::medical_load,
+      data::medical::medical_save_profile,
+      data::medical::medical_save_measurement,
+      data::medical::medical_delete_measurement,
       data::practitioners::practitioners_list,
       data::practitioners::practitioners_find,
       data::practitioners::practitioners_save,

@@ -590,8 +590,41 @@ fn current_backup_requires_time_off_table_and_factory_move_preserves_then_resets
     let mut arrived = booking(&db, "2026-07-09 10:00:00", "2026-07-09 10:30:00");
     arrived.status = "arrived".into();
     super::super::appointments::save(&mut db, &Mutex::new(None), None, arrived).unwrap();
+    super::super::medical::save_profile(
+        &mut db,
+        &Mutex::new(None),
+        "patient".into(),
+        0,
+        super::super::medical::ProfileInput {
+            allergy_state: "recorded".into(),
+            allergies: vec!["Preserved allergy".into()],
+            chronic_conditions: "Preserved condition".into(),
+            current_medications: "Preserved medication".into(),
+        },
+    )
+    .unwrap();
+    super::super::medical::save_measurement(
+        &mut db,
+        &Mutex::new(None),
+        "patient".into(),
+        None,
+        None,
+        super::super::medical::MeasurementInput {
+            measured_at: "2026-07-09T10:00:00.000Z".into(),
+            systolic: None,
+            diastolic: None,
+            weight_kg: Some(70.0),
+            height_cm: Some(170.0),
+            temperature_c: None,
+            pulse: None,
+            glucose_mg_dl: None,
+        },
+    )
+    .unwrap();
     let expected = rows(&db, "practitioner_time_off");
     let expected_queue = rows(&db, "appointment_queue");
+    let expected_medical = rows(&db, "patient_medical_profiles");
+    let expected_measurements = rows(&db, "patient_measurements");
     let backup = w.0.join("backup.db");
     db.execute("VACUUM INTO ?1", [backup.to_string_lossy().as_ref()])
         .unwrap();
@@ -602,15 +635,21 @@ fn current_backup_requires_time_off_table_and_factory_move_preserves_then_resets
     let db = crate::database::initialize_path(&restored).unwrap();
     assert_eq!(rows(&db, "practitioner_time_off"), expected);
     assert_eq!(rows(&db, "appointment_queue"), expected_queue);
+    assert_eq!(rows(&db, "patient_medical_profiles"), expected_medical);
+    assert_eq!(rows(&db, "patient_measurements"), expected_measurements);
     drop(db);
     crate::stage_database_recovery(&live, &w.0, "factory-safety.db").unwrap();
     let db = crate::database::initialize_path(&live).unwrap();
     assert!(rows(&db, "practitioner_time_off").is_empty());
     assert!(rows(&db, "appointment_queue").is_empty());
+    assert!(rows(&db, "patient_medical_profiles").is_empty());
+    assert!(rows(&db, "patient_measurements").is_empty());
     drop(db);
     let safety = Connection::open(w.0.join("factory-safety.db")).unwrap();
     assert_eq!(rows(&safety, "practitioner_time_off"), expected);
     assert_eq!(rows(&safety, "appointment_queue"), expected_queue);
+    assert_eq!(rows(&safety, "patient_medical_profiles"), expected_medical);
+    assert_eq!(rows(&safety, "patient_measurements"), expected_measurements);
     drop(safety);
     Connection::open(&backup)
         .unwrap()

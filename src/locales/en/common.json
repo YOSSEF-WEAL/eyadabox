@@ -10,6 +10,46 @@
     "seeAll": "See all"
   },
   "clinic": {
+    "medical": {
+      "title": "Medical profile",
+      "allergies": "Allergies",
+      "allergyStates": {
+        "not_recorded": "Allergies not recorded",
+        "none_known": "No known allergies",
+        "recorded": "Recorded allergies"
+      },
+      "allergyItems": "Allergies (one item per line)",
+      "allergyPlaceholder": "Enter each allergy on a separate line",
+      "chronicConditions": "Chronic conditions",
+      "currentMedications": "Current medications",
+      "notRecorded": "Not recorded",
+      "editProfile": "Edit medical profile",
+      "addMeasurement": "Add measurements",
+      "correctMeasurement": "Correct measurements",
+      "deleteMeasurement": "Delete measurements",
+      "deleteConfirmation": "Delete this measurement entry?",
+      "measuredAt": "Measurement time",
+      "measurementHint": "Enter at least one value. Blood pressure requires both values.",
+      "fields": {
+        "systolic": "Systolic pressure (mmHg)",
+        "diastolic": "Diastolic pressure (mmHg)",
+        "weightKg": "Weight (kg)",
+        "heightCm": "Height (cm)",
+        "temperatureC": "Temperature (°C)",
+        "pulse": "Pulse (beats/min)",
+        "glucoseMgDl": "Blood glucose (mg/dL)"
+      },
+      "history": "Measurement history",
+      "bmi": "BMI (same-entry weight and height)",
+      "author": "Recorded by: {name}",
+      "formerStaff": "Former staff member",
+      "emptyMeasurements": "No measurements recorded.",
+      "refresh": "Refresh",
+      "loadError": "The medical profile could not be loaded. Try again.",
+      "saveError": "The medical profile could not be saved. Check the fields and try again.",
+      "measurementError": "Check the measurement time and values. Enter at least one value and both blood-pressure values.",
+      "stale": "This record changed. Refresh and review it before saving again."
+    },
     "queue": {
       "title": "Waiting",
       "description": "Today’s appointments and all unresolved arrivals, including earlier days. Refreshes while this page is visible.",
