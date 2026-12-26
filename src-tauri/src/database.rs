@@ -1,5 +1,5 @@
 //! Native initialization, compatible with the migration history shipped in v0.1.5.
-use rusqlite::{Connection, OpenFlags, params};
+use rusqlite::{params, Connection, OpenFlags};
 use sha2::{Digest, Sha384};
 use std::{path::Path, sync::Mutex};
 use tauri::{AppHandle, Manager};
@@ -7,7 +7,7 @@ use tauri::{AppHandle, Manager};
 pub struct Startup(pub Result<(), String>);
 pub struct Ready(pub Mutex<bool>);
 
-pub const MIGRATIONS: [(&str, &str); 8] = [
+pub const MIGRATIONS: [(&str, &str); 9] = [
     (
         "create_clinic_core_schema",
         include_str!("../migrations/0001_clinic_core_schema.sql"),
@@ -32,8 +32,18 @@ pub const MIGRATIONS: [(&str, &str); 8] = [
         "add_practitioner_time_off",
         include_str!("../migrations/0006_practitioner_time_off.sql"),
     ),
-    ("add_waiting_queue",include_str!("../migrations/0007_waiting_queue.sql")),
-    ("add_medical_profile",include_str!("../migrations/0008_medical_profile.sql")),
+    (
+        "add_waiting_queue",
+        include_str!("../migrations/0007_waiting_queue.sql"),
+    ),
+    (
+        "add_medical_profile",
+        include_str!("../migrations/0008_medical_profile.sql"),
+    ),
+    (
+        "add_appointment_series",
+        include_str!("../migrations/0009_appointment_series.sql"),
+    ),
 ];
 pub const HISTORY: &str = "CREATE TABLE IF NOT EXISTS _sqlx_migrations (
     version BIGINT PRIMARY KEY,
@@ -458,10 +468,7 @@ mod tests {
                 "UPDATE _sqlx_migrations SET success=0 WHERE version=2",
                 "DATABASE_MIGRATION_FAILED",
             ),
-            (
-                future.as_str(),
-                "DATABASE_SCHEMA_TOO_NEW",
-            ),
+            (future.as_str(), "DATABASE_SCHEMA_TOO_NEW"),
             (
                 "DELETE FROM _sqlx_migrations WHERE version=2",
                 "DATABASE_MIGRATION_INVALID",

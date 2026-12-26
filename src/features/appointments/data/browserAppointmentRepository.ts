@@ -14,6 +14,7 @@ const STORAGE_KEY = "clinic-desk.demo-appointments";
 const demoAppointments: Appointment[] = [
   {
     id: "AP-1001",
+    seriesId: null,
     patientId: "PT-1001",
     practitionerId: "DR-1001",
     startsAt: "2026-10-14T09:00:00.000Z",
@@ -26,6 +27,7 @@ const demoAppointments: Appointment[] = [
   },
   {
     id: "AP-1002",
+    seriesId: null,
     patientId: "PT-1002",
     practitionerId: "DR-1002",
     startsAt: "2026-10-14T10:00:00.000Z",
@@ -44,7 +46,10 @@ function readAppointments(): Appointment[] {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(demoAppointments));
     return [...demoAppointments];
   }
-  return JSON.parse(saved) as Appointment[];
+  return (JSON.parse(saved) as Appointment[]).map((a) => ({
+    ...a,
+    seriesId: a.seriesId ?? null,
+  }));
 }
 
 function writeAppointments(appointments: Appointment[]) {
@@ -90,6 +95,7 @@ export class BrowserAppointmentRepository implements AppointmentRepository {
             reason: a.reason,
             createdAt: a.createdAt,
             updatedAt: a.updatedAt,
+            seriesId: a.seriesId ?? null,
             patientName: p.fullName,
             patientPhone: p.phone,
             patientArchivedAt: p.archivedAt,
@@ -181,9 +187,10 @@ export class BrowserAppointmentRepository implements AppointmentRepository {
       notes: input.notes ?? null,
       createdAt: now,
       updatedAt: now,
+      seriesId: null,
     };
     writeAppointments([...appointments, appointment]);
-    syncBrowserQueue(appointment.id,appointment.status);
+    syncBrowserQueue(appointment.id, appointment.status);
     return appointment;
   }
 
@@ -206,7 +213,7 @@ export class BrowserAppointmentRepository implements AppointmentRepository {
     };
     appointments[index] = updated;
     writeAppointments(appointments);
-    syncBrowserQueue(updated.id,updated.status);
+    syncBrowserQueue(updated.id, updated.status);
     return updated;
   }
 }

@@ -13,7 +13,7 @@ use tauri_plugin_dialog::DialogExt;
 
 const MAX_LOGIN_FAILURES: i64 = 5;
 const LOCK_SECONDS: u64 = 15 * 60;
-const CURRENT_SCHEMA_VERSION: i64 = 8;
+const CURRENT_SCHEMA_VERSION: i64 = 9;
 // Oldest schema whose backups can be restored; initialization then applies the later migrations.
 const MIN_RESTORABLE_SCHEMA_VERSION: i64 = 4;
 const PRIVATE_NOTES_TABLES: [&str; 4] = ["private_notes_keyring", "private_notes_recovery", "private_notes_grants", "patient_private_notes"];
@@ -443,6 +443,7 @@ fn validate_restore_candidate(path: &Path, reference: Option<&BTreeMap<i64, Vec<
   if newest >= 6 && !sqlite_table_exists(&db, "practitioner_time_off")? { return Err("RESTORE_INCOMPATIBLE_SCHEMA".into()); }
   if newest >= 7 && !sqlite_table_exists(&db, "appointment_queue")? { return Err("RESTORE_INCOMPATIBLE_SCHEMA".into()); }
   if newest >= 8 {for table in ["patient_medical_profiles","patient_measurements"] {if !sqlite_table_exists(&db,table)?{return Err("RESTORE_INCOMPATIBLE_SCHEMA".into());}}}
+  if newest >= 9 && (!sqlite_table_exists(&db,"appointment_series")? || !sqlite_column_exists(&db,"appointments","series_id")?) { return Err("RESTORE_INCOMPATIBLE_SCHEMA".into()); }
   for version in 1..=newest {
     match rows.get(&version) {
       Some((true, _)) => {}
@@ -584,6 +585,7 @@ fn delete_clinic_data_core(db: &mut Connection, cache: &Mutex<Option<SafeUser>>,
     "operational" => { tx.execute("DELETE FROM appointments", []).map_err(|_| "DANGER_ZONE_UNAVAILABLE")?; tx.execute("DELETE FROM patients", []).map_err(|_| "DANGER_ZONE_UNAVAILABLE")?; tx.execute("DELETE FROM working_hours", []).map_err(|_| "DANGER_ZONE_UNAVAILABLE")?; tx.execute("DELETE FROM practitioners", []).map_err(|_| "DANGER_ZONE_UNAVAILABLE")?; }
     _ => return Err("DANGER_ZONE_INVALID_ACTION".into()),
   }
+  tx.execute("DELETE FROM appointment_series WHERE NOT EXISTS(SELECT 1 FROM appointments WHERE series_id=appointment_series.id)",[]).map_err(|_|"DANGER_ZONE_UNAVAILABLE")?;
   tx.commit().map_err(|_| "DANGER_ZONE_UNAVAILABLE".into())
 }
 #[tauri::command]
@@ -811,6 +813,9 @@ pub fn run() {
       data::time_off::time_off_check_appointment,
       data::queue::queue_load,
       data::queue::queue_act,
+      data::series::series_preview,
+      data::series::series_save,
+      data::series::series_cancel,
       data::medical::medical_load,
       data::medical::medical_save_profile,
       data::medical::medical_save_measurement,

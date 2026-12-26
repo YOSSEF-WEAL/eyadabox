@@ -437,6 +437,10 @@ export default function PatientDetails() {
             isSaving={isSavingAppointment}
             onClose={appointmentModal.closeModal}
             onSave={saveAppointment}
+            onSeriesSaved={() => {
+              appointmentModal.closeModal();
+              void load();
+            }}
           />
           <Modal
             isOpen={archiveModal.isOpen}

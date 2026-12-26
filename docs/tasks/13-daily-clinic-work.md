@@ -96,7 +96,30 @@ Phase-3 checks passed: `cargo test --manifest-path src-tauri/Cargo.toml --lib -j
 
 ## Remaining phases
 
-4. Repeated appointments — not started.
+4. Repeated appointments — implemented below.
 5. Attachments — not started; intended file bytes are unencrypted. The separate 500 MB synthetic backup/list measurement belongs to this phase and has not been run.
 
 No builds, packaging, app launch, real-data access, dependency installation, push, merge, tag or version change is authorized/performed by this task.
+
+
+## Phase 4 — Repeated appointments (schema 9)
+
+Migration `0009_appointment_series.sql` adds `appointment_series` and a nullable indexed `appointments.series_id` foreign key. Current schema is **9**; minimum restorable schema remains **4**. Version-specific backup validation checks both the new table and link column. Prior migration bytes and the version-independent required-table list remain unchanged. Old appointment columns and values are preserved, with NULL links for existing rows.
+
+`series_preview`, `series_save` and `series_cancel` allow administrator, doctor and receptionist through saved-session checks. The native preview returns indexed dates, conflicts, time off, working-hours/clock-change flags and stable errors, without writing. Save rechecks every date under an IMMEDIATE transaction, inserts the parent and all visits using the ordinary appointment/queue write core, and audits IDs/counts together. A failed date returns its index and stable code with no saved visit IDs; a midway or final audit failure rolls everything back. Transport errors ask staff to refresh and confirm the result rather than falsely asserting that nothing was saved.
+
+The form supports every positive integer N days/weeks or monthly, with 2–52 included visits. Calendar generation uses the original local date/time; month ends clamp independently to the target month's last day (Jan 31 to Feb 28/29 to Mar 31). UTC calendar arithmetic avoids DST-induced date drift. Each visit keeps the original elapsed duration and local start clock, with milliseconds preserved. Nonexistent local times, including a skipped civil date, remain visible and must be edited or skipped. An unchanged first visit preserves its precise instant during a repeated DST hour; newly entered ambiguous times use the platform's earlier occurrence and the preview displays the resolved instant and offset. A visit crossing an offset change requires explicit working-hours/clock-change acknowledgement. No additional dependency or timezone setting is needed.
+
+Generating dates saves nothing. Staff can edit/skip each date and must request the native preview before explicit group save. Any date/base/rule change invalidates the preview and acknowledgements. Existing and within-batch overlaps block saving; working-hours and time-off confirmations are independent. Time-off receipts bind each visit and current period revisions. Cancelled bookings are exempt like ordinary appointments. Native input validates count, canonical UTC dates, equal duration, patient/practitioner eligibility, fields and conflicts regardless of UI state.
+
+All visits share a series ID and are marked in the main calendar/list. Ordinary editing updates only the selected visit and preserves its link. Cancellation offers this visit or this and all chronologically later visits (inclusive of equal start times), checks the selected loaded state, and changes only scheduled/confirmed visits under one transaction. Completed, arrived and no-show visits stay unchanged; direct ordinary cancellation of these protected series visits is also refused. The cancellation pane states that unsaved edit fields are not applied. There is no whole-series editing or background recurrence job.
+
+Queue synchronization and cancellation audit happen in the same transaction. Patient/practitioner cleanup cascades parents/visits as appropriate; appointment-only cleanup removes empty group parents. All Danger Zone actions and factory safety/restore tests include populated new tables. No new clinical fields enter printing, search or notifications; read DTOs add only the group ID for screen badges.
+
+Phase-4 checks passed: `cargo test --manifest-path src-tauri/Cargo.toml --lib -j 1` ran **135 Rust tests**, 0 failures/ignored (126 + 9 new). The first run caught the demo seed using a positional appointment INSERT; it now explicitly names the original columns and the full rerun passed. Whitespace and protected migration/dependency checks passed. `npm test` passed **97 frontend tests**, 0 failures (92 + 5 new). TypeScript no-emit passed; lint passed with **0 errors and the same 5 known warnings**. Tests cover both DST changes, nonexistent/fold times, skipped civil dates, monthly clamping and preview/save separation. Native coverage adds roles/revoked sessions, input limits, stale time-off receipts, conflict recheck, halfway/audit rollback, one-visit edits, protected statuses, stale cancellation, migration-9 interruption/retry, cleanup rollback and backup link validation. Existing schema-4/5 and factory tests use the current migration registry.
+
+- [ ] In an authorized disposable runtime, preview day/week/month rules, 2 and 52 visits, skip/change dates, and verify no rows exist before confirmation.
+- [ ] Exercise DST gaps, repeated hours, offset-crossing visits, month ends and year boundaries; verify displayed timezone and fixed elapsed duration.
+- [ ] Create conflicts/time off after preview and confirm save refuses the affected dates with no partial group. Check separate hours/time-off confirmations and their invalidation.
+- [ ] Edit one visit, cancel this/later, include protected statuses and race two windows. Verify badges, errors, RTL, Arabic dates and light/dark layouts.
+- [ ] Use disposable backup/import/restore, Danger Zone actions and factory-reset restart with linked visits. Runtime/dialog/visual checks remain unexecuted.

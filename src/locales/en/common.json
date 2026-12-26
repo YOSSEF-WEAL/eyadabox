@@ -10,6 +10,57 @@
     "seeAll": "See all"
   },
   "clinic": {
+    "series": {
+      "title": "Repeated appointments",
+      "enable": "Create a series of visits",
+      "frequency": "Repeat",
+      "units": {
+        "days": "Every N days",
+        "weeks": "Every N weeks",
+        "months": "Monthly"
+      },
+      "every": "Interval (N)",
+      "count": "Visits (2–52)",
+      "generate": "Generate dates",
+      "previewHint": "Generate and review every visit. You can change individual start times or skip visits. Duration stays the same. Nothing is saved until confirmation.",
+      "includeVisit": "Include visit {number}",
+      "outside": "Outside working hours",
+      "clockChange": "This visit crosses a clock change; review its actual start and end.",
+      "timeOff": "Overlaps practitioner time off",
+      "reviewed": "Checked in this preview",
+      "selectedCount": "Selected visits: {count} (at least 2 required)",
+      "review": "Review selected dates",
+      "confirmSave": "Confirm and save {count} visits",
+      "nothingSaved": "No visits were saved. Review the failed dates and check the preview again.",
+      "saveResultError": "The result could not be confirmed. Refresh the calendar before trying again.",
+      "ackHours": "I reviewed visits outside working hours or across a clock change and confirm them.",
+      "ackTimeOff": "I reviewed the visits on time off and explicitly confirm those bookings.",
+      "fillBase": "Choose a patient, practitioner and valid local start/end times first.",
+      "badge": "Series",
+      "event": "{name} · Series",
+      "cancelTitle": "Cancel series visits",
+      "cancelHint": "Only scheduled and confirmed visits are cancelled. Completed, arrived and no-show visits stay unchanged. This action does not save other edits in the form.",
+      "cancelScopes": {
+        "this": "This visit only",
+        "later": "This visit and all later visits"
+      },
+      "backToEdit": "Back to editing",
+      "confirmCancel": "Confirm cancellation",
+      "cancelledCount": "Cancelled planned visits: {count}. Protected visits were kept.",
+      "errors": {
+        "conflict": "Conflicts with another appointment or a selected visit.",
+        "timeOff": "Time off changed or needs fresh confirmation.",
+        "outside": "Working hours or a clock change need confirmation.",
+        "duration": "Every visit must keep the original duration.",
+        "invalid": "Check the date, time and appointment fields.",
+        "unavailable": "The patient is archived or the practitioner is unavailable.",
+        "clock": "This local time does not exist or is invalid. Change it or skip the visit.",
+        "rule": "Use a positive whole interval and 2–52 visits within supported calendar dates.",
+        "stale": "This appointment changed. Reload it and review the cancellation.",
+        "protected": "Completed, arrived and no-show series visits cannot be cancelled.",
+        "failed": "The series could not be checked or saved. Try again."
+      }
+    },
     "medical": {
       "title": "Medical profile",
       "allergies": "Allergies",

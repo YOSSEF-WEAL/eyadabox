@@ -20,8 +20,9 @@ pub struct AppointmentRow {
     patient_archived_at: Option<String>,
     practitioner_name: String,
     practitioner_is_active: bool,
+    series_id: Option<String>,
 }
-const JOINED: &str = "SELECT a.id,a.patient_id,a.practitioner_id,a.starts_at,a.ends_at,a.status,a.reason,a.created_at,a.updated_at,p.full_name,p.phone,p.archived_at,r.display_name,r.is_active FROM appointments a JOIN patients p ON p.id=a.patient_id JOIN practitioners r ON r.id=a.practitioner_id";
+const JOINED: &str = "SELECT a.id,a.patient_id,a.practitioner_id,a.starts_at,a.ends_at,a.status,a.reason,a.created_at,a.updated_at,p.full_name,p.phone,p.archived_at,r.display_name,r.is_active,a.series_id FROM appointments a JOIN patients p ON p.id=a.patient_id JOIN practitioners r ON r.id=a.practitioner_id";
 fn map(r: &Row<'_>) -> rusqlite::Result<AppointmentRow> {
     Ok(AppointmentRow {
         id: r.get(0)?,
@@ -38,6 +39,7 @@ fn map(r: &Row<'_>) -> rusqlite::Result<AppointmentRow> {
         patient_archived_at: r.get(11)?,
         practitioner_name: r.get(12)?,
         practitioner_is_active: r.get(13)?,
+        series_id: r.get(14)?,
     })
 }
 // Leap year + up to twelve padding days + allowance for UTC offset changes.

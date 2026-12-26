@@ -77,7 +77,9 @@ export default function ClinicAppointmentsCalendar({
     () => [
       ...appointments.map((appointment) => ({
         id: appointment.id,
-        title: appointment.patientName,
+        title: appointment.seriesId
+          ? t("clinic.series.event", { name: appointment.patientName })
+          : appointment.patientName,
         start: appointment.startsAt,
         end: appointment.endsAt,
         extendedProps: { calendar: eventLevels[appointment.status] },
@@ -90,7 +92,7 @@ export default function ClinicAppointmentsCalendar({
         start: period.firstDate,
         end: exclusiveDate(period.lastDate),
         allDay: true,
-        extendedProps: {calendar: "Warning",timeOff:true},
+        extendedProps: { calendar: "Warning", timeOff: true },
       })),
     ],
     [appointments, timeOff, t],

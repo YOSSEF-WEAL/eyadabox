@@ -1,11 +1,11 @@
 use super::*;
-use rusqlite::{OptionalExtension, TransactionBehavior, params};
+use rusqlite::{params, OptionalExtension, TransactionBehavior};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Appointment {
-    id: String,
+    pub(super) id: String,
     patient_id: String,
     practitioner_id: String,
     starts_at: String,
@@ -15,6 +15,7 @@ pub struct Appointment {
     notes: Option<String>,
     created_at: String,
     updated_at: String,
+    series_id: Option<String>,
 }
 #[derive(Clone, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -41,9 +42,10 @@ fn map(r: &Row<'_>) -> rusqlite::Result<Appointment> {
         notes: r.get(7)?,
         created_at: r.get(8)?,
         updated_at: r.get(9)?,
+        series_id: r.get(10)?,
     })
 }
-const COLUMNS: &str = "a.id, a.patient_id, a.practitioner_id, a.starts_at, a.ends_at, a.status, a.reason, a.notes, a.created_at, a.updated_at";
+const COLUMNS: &str = "a.id, a.patient_id, a.practitioner_id, a.starts_at, a.ends_at, a.status, a.reason, a.notes, a.created_at, a.updated_at,a.series_id";
 pub fn find(db: &Connection, cache: &Cache, id: String) -> Result<Option<Appointment>> {
     signed_in(db, cache)?;
     text(&id, 200, true)?;
@@ -81,11 +83,22 @@ pub fn save(
     db: &mut Connection,
     cache: &Cache,
     appointment_id: Option<String>,
-    mut input: AppointmentInput,
+    input: AppointmentInput,
 ) -> Result<Appointment> {
     let tx = db
         .transaction_with_behavior(TransactionBehavior::Immediate)
         .map_err(unavailable)?;
+    let result = save_in_transaction(&tx, cache, appointment_id, input, None)?;
+    tx.commit().map_err(unavailable)?;
+    Ok(result)
+}
+pub(super) fn save_in_transaction(
+    tx: &Connection,
+    cache: &Cache,
+    appointment_id: Option<String>,
+    mut input: AppointmentInput,
+    series_id: Option<&str>,
+) -> Result<Appointment> {
     let actor = signed_in(&tx, cache)?;
     text(&input.patient_id, 200, true)?;
     text(&input.practitioner_id, 200, true)?;
@@ -123,6 +136,7 @@ pub fn save(
     if !practitioner {
         return Err("DATA_NOT_FOUND".into());
     }
+    if input.status=="cancelled"&&appointment_id.is_some()&&tx.query_row("SELECT EXISTS(SELECT 1 FROM appointments WHERE id=?1 AND series_id IS NOT NULL AND status IN ('completed','arrived','no_show'))",[&appointment_id],|r|r.get::<_,bool>(0)).map_err(unavailable)? {return Err("SERIES_PROTECTED_VISIT".into());}
     if input.status != "cancelled" {
         let needs_confirmation = if let Some(id) = &appointment_id {
             let old: Option<(String, String, String, String)> = tx
@@ -166,7 +180,7 @@ pub fn save(
         }
         None => {
             let id = id(&tx)?;
-            tx.execute("INSERT INTO appointments (id, patient_id, practitioner_id, starts_at, ends_at, status, reason, notes, created_at, updated_at) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?9)", params![id,input.patient_id,input.practitioner_id,input.starts_at,input.ends_at,input.status,input.reason,input.notes,stamp]).map_err(unavailable)?;
+            tx.execute("INSERT INTO appointments (id, patient_id, practitioner_id, starts_at, ends_at, status, reason, notes, created_at, updated_at,series_id) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?9,?10)", params![id,input.patient_id,input.practitioner_id,input.starts_at,input.ends_at,input.status,input.reason,input.notes,stamp,series_id]).map_err(unavailable)?;
             id
         }
     };
@@ -187,7 +201,6 @@ pub fn save(
             map,
         )
         .map_err(unavailable)?;
-    tx.commit().map_err(unavailable)?;
     Ok(result)
 }
 

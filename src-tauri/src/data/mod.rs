@@ -5,6 +5,7 @@ pub mod patients;
 pub mod practitioners;
 pub mod private_notes;
 pub mod reports;
+pub mod series;
 pub mod settings;
 pub mod staff;
 pub mod time_off;

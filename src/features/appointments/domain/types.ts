@@ -12,6 +12,7 @@ export interface Appointment {
   notes: string | null;
   createdAt: string;
   updatedAt: string;
+  seriesId: string | null;
 }
 
 /** Joined screen projection. Notes are fetched only when opening the edit form. */

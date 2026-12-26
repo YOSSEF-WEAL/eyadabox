@@ -23,6 +23,8 @@ import { clinicSettingsService } from "@/features/settings";
 import { LatestRequest } from "@/features/appointments/domain/latestRequest";
 import { timeOffService, type TimeOff } from "@/features/timeOff";
 import { localDate } from "@/features/reports/domain/dateRange";
+import { seriesService } from "@/features/series";
+import { seriesErrorKey } from "@/features/series/domain/errors";
 import { useModal } from "@/hooks/useModal";
 import { PencilIcon, PlusIcon } from "@/icons";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -77,6 +79,7 @@ export default function Appointments() {
   const [defaultAppointmentMinutes, setDefaultAppointmentMinutes] =
     useState(30);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -217,7 +220,9 @@ export default function Appointments() {
               ? t("clinic.appointments.outsideHoursError")
               : message === TIME_OFF_CODE
                 ? t("clinic.timeOff.bookingError")
-                : message || t("clinic.appointments.saveError"),
+                : message.startsWith("SERIES_")
+                  ? t(seriesErrorKey(message))
+                  : message || t("clinic.appointments.saveError"),
       );
     } finally {
       setIsSaving(false);
@@ -228,6 +233,37 @@ export default function Appointments() {
     i18n.language === "ar" ? "ar-EG" : "en-GB",
     { dateStyle: "medium", timeStyle: "short" },
   );
+  const seriesSaved = () => {
+    requests.current.cancel();
+    setIsLoading(true);
+    setRevision((v) => v + 1);
+    closeModal();
+  };
+  const cancelSeries = async (scope: "this" | "later") => {
+    if (!selected) return;
+    setIsSaving(true);
+    setError(null);
+    try {
+      const count = await seriesService.cancel(
+        selected.id,
+        selected.updatedAt,
+        selected.status,
+        scope,
+      );
+      setNotice(t("clinic.series.cancelledCount", { count }));
+      seriesSaved();
+    } catch (error) {
+      setError(
+        t(
+          seriesErrorKey(
+            error instanceof Error ? error.message : "SERIES_STALE",
+          ),
+        ),
+      );
+    } finally {
+      setIsSaving(false);
+    }
+  };
   const periodFormatter = new Intl.DateTimeFormat(
     i18n.language === "ar" ? "ar-EG" : "en-GB",
     { dateStyle: "medium" },
@@ -261,6 +297,14 @@ export default function Appointments() {
       </div>
 
       <PrintScheduleControls />
+      {notice && (
+        <p
+          role="status"
+          className="mb-4 text-theme-sm text-success-700 dark:text-success-400"
+        >
+          {notice}
+        </p>
+      )}
 
       {error && !isOpen && (
         <p
@@ -379,6 +423,11 @@ export default function Appointments() {
                   <tr key={appointment.id}>
                     <td className="px-5 py-4 text-theme-sm font-medium text-gray-800 dark:text-white/90">
                       {appointment.patientName}
+                      {appointment.seriesId && (
+                        <span className="ms-2 rounded-full bg-brand-50 px-2 py-1 text-theme-xs text-brand-600 dark:bg-brand-500/15 dark:text-brand-400">
+                          {t("clinic.series.badge")}
+                        </span>
+                      )}
                     </td>
                     <td className="px-5 py-4 text-theme-sm text-gray-600 dark:text-gray-300">
                       {appointment.practitionerName}
@@ -433,6 +482,8 @@ export default function Appointments() {
         isSaving={isSaving}
         onClose={closeModal}
         onSave={save}
+        onSeriesSaved={seriesSaved}
+        onCancelSeries={selected?.seriesId ? cancelSeries : undefined}
       />
     </>
   );

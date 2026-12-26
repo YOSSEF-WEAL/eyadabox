@@ -4,6 +4,7 @@
 
 ### Added
 
+- Repeated appointments with editable previews, atomic group saving, series badges and protected this/later cancellation.
 - Doctor/admin medical profiles with distinct allergy states, medications/conditions and authored measurement history. This data is not encrypted and is excluded from printing and CSV.
 - Waiting page with arrival, call-in, return, completion, no-show and manual ordering, including legacy arrivals with unknown arrival times.
 - Practitioner time off: administrators can manage whole-day periods after reviewing affected appointments; all staff can see them in practitioner profiles and the calendar.
@@ -11,6 +12,7 @@
 
 ### Changed
 
+- Schema 9 adds appointment series links; schema-4 and later supported backups still restore and upgrade.
 - Schema 6 adds practitioner time off. Schema-4 and schema-5 backups can still restore and upgrade.
 - Schema 7 adds a separate waiting queue without changing appointment statuses; older supported backups still restore and upgrade.
 - Schema 8 adds medical profiles and measurements while preserving restore support from schema 4 onward.

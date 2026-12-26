@@ -415,17 +415,15 @@ fn audit_failure_rolls_back_create_update_and_delete_and_audit_has_only_ids_and_
     let mut new = input();
     new.practitioner_id = "other".into();
     assert!(save(&mut db, &cache, None, None, new, vec![]).is_err());
-    assert!(
-        save(
-            &mut db,
-            &cache,
-            Some(record.id.clone()),
-            Some(1),
-            input(),
-            vec![]
-        )
-        .is_err()
-    );
+    assert!(save(
+        &mut db,
+        &cache,
+        Some(record.id.clone()),
+        Some(1),
+        input(),
+        vec![]
+    )
+    .is_err());
     assert!(delete(&mut db, &cache, record.id, 1).is_err());
     assert_eq!(rows(&db, "practitioner_time_off"), before);
 }
@@ -488,13 +486,12 @@ impl Workspace {
 impl Drop for Workspace {
     fn drop(&mut self) {
         assert_eq!(self.0.parent(), Some(std::env::temp_dir().as_path()));
-        assert!(
-            self.0
-                .file_name()
-                .unwrap()
-                .to_string_lossy()
-                .starts_with("clinic-time-off-")
-        );
+        assert!(self
+            .0
+            .file_name()
+            .unwrap()
+            .to_string_lossy()
+            .starts_with("clinic-time-off-"));
         let _ = std::fs::remove_dir_all(&self.0);
     }
 }
@@ -532,15 +529,36 @@ fn schemas_four_and_five_restore_then_upgrade_preserving_every_row() {
         let tables:Vec<String>=db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").unwrap().query_map([],|r|r.get(0)).unwrap().collect::<rusqlite::Result<_>>().unwrap();
         let before: Vec<_> = tables
             .iter()
-            .map(|table| (table.clone(), rows(&db, table)))
+            .map(|table| {
+                let columns: Vec<String> = db
+                    .prepare("SELECT name FROM pragma_table_info(?1) ORDER BY cid")
+                    .unwrap()
+                    .query_map([table], |r| r.get(0))
+                    .unwrap()
+                    .collect::<rusqlite::Result<_>>()
+                    .unwrap();
+                (table.clone(), columns, rows(&db, table))
+            })
             .collect();
         drop(db);
         crate::validate_restore_candidate(&path, None).unwrap();
         let restored = w.0.join("restored.db");
         crate::snapshot_sqlite_database(&path, &restored).unwrap();
         let db = crate::database::initialize_path(&restored).unwrap();
-        for (table, expected) in before {
-            let actual = rows(&db, &table);
+        for (table, columns, expected) in before {
+            let select = columns
+                .iter()
+                .map(|c| format!("\"{}\"", c.replace('"', "\"\"")))
+                .collect::<Vec<_>>()
+                .join(",");
+            let mut statement = db
+                .prepare(&format!("SELECT {select} FROM {table} ORDER BY rowid"))
+                .unwrap();
+            let actual: Vec<Vec<rusqlite::types::Value>> = statement
+                .query_map([], |r| (0..columns.len()).map(|i| r.get(i)).collect())
+                .unwrap()
+                .collect::<rusqlite::Result<_>>()
+                .unwrap();
             if table == "_sqlx_migrations" {
                 assert_eq!(actual[..version], expected);
             } else {
@@ -621,6 +639,12 @@ fn current_backup_requires_time_off_table_and_factory_move_preserves_then_resets
         },
     )
     .unwrap();
+    let extra = booking(&db, "2026-07-09 11:00:00", "2026-07-09 11:30:00");
+    super::super::appointments::save(&mut db, &Mutex::new(None), None, extra).unwrap();
+    db.execute("INSERT INTO appointment_series(id,patient_id,practitioner_id,created_by,created_at) VALUES ('factory-series','patient','p','admin','original')",[]).unwrap();
+    db.execute("UPDATE appointments SET series_id='factory-series'", [])
+        .unwrap();
+    let expected_series = rows(&db, "appointment_series");
     let expected = rows(&db, "practitioner_time_off");
     let expected_queue = rows(&db, "appointment_queue");
     let expected_medical = rows(&db, "patient_medical_profiles");
@@ -637,6 +661,7 @@ fn current_backup_requires_time_off_table_and_factory_move_preserves_then_resets
     assert_eq!(rows(&db, "appointment_queue"), expected_queue);
     assert_eq!(rows(&db, "patient_medical_profiles"), expected_medical);
     assert_eq!(rows(&db, "patient_measurements"), expected_measurements);
+    assert_eq!(rows(&db, "appointment_series"), expected_series);
     drop(db);
     crate::stage_database_recovery(&live, &w.0, "factory-safety.db").unwrap();
     let db = crate::database::initialize_path(&live).unwrap();
@@ -644,12 +669,14 @@ fn current_backup_requires_time_off_table_and_factory_move_preserves_then_resets
     assert!(rows(&db, "appointment_queue").is_empty());
     assert!(rows(&db, "patient_medical_profiles").is_empty());
     assert!(rows(&db, "patient_measurements").is_empty());
+    assert!(rows(&db, "appointment_series").is_empty());
     drop(db);
     let safety = Connection::open(w.0.join("factory-safety.db")).unwrap();
     assert_eq!(rows(&safety, "practitioner_time_off"), expected);
     assert_eq!(rows(&safety, "appointment_queue"), expected_queue);
     assert_eq!(rows(&safety, "patient_medical_profiles"), expected_medical);
     assert_eq!(rows(&safety, "patient_measurements"), expected_measurements);
+    assert_eq!(rows(&safety, "appointment_series"), expected_series);
     drop(safety);
     Connection::open(&backup)
         .unwrap()
