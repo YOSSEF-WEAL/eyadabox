@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Practitioner time off: administrators can manage whole-day periods after reviewing affected appointments; all staff can see them in practitioner profiles and the calendar.
+- A separate confirmation is required to book or move an appointment onto time off. Existing appointments are kept unchanged.
+
+### Changed
+
+- Schema 6 adds practitioner time off. Schema-4 and schema-5 backups can still restore and upgrade.
+
 ## 0.2.0
 
 **Before updating:** create a backup from Settings. This version upgrades the local database, and v0.1.5 cannot open it afterwards. Existing records are kept, and backups made by v0.1.5 can still be restored.

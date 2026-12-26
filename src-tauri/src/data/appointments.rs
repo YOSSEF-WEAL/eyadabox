@@ -26,6 +26,8 @@ pub struct AppointmentInput {
     pub status: String,
     pub reason: Option<String>,
     pub notes: Option<String>,
+    #[serde(default)]
+    pub time_off_acknowledgement: Option<super::time_off::BookingAcknowledgement>,
 }
 fn map(r: &Row<'_>) -> rusqlite::Result<Appointment> {
     Ok(Appointment {
@@ -122,6 +124,32 @@ pub fn save(
         return Err("DATA_NOT_FOUND".into());
     }
     if input.status != "cancelled" {
+        let needs_confirmation = if let Some(id) = &appointment_id {
+            let old: Option<(String, String, String, String)> = tx
+                .query_row(
+                    "SELECT practitioner_id,starts_at,ends_at,status FROM appointments WHERE id=?1",
+                    [id],
+                    |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+                )
+                .optional()
+                .map_err(unavailable)?;
+            let old = old.ok_or("DATA_NOT_FOUND")?;
+            old.0 != input.practitioner_id
+                || old.1 != input.starts_at
+                || old.2 != input.ends_at
+                || old.3 == "cancelled"
+        } else {
+            true
+        };
+        if needs_confirmation {
+            super::time_off::require_booking_acknowledgement(
+                &tx,
+                &input.practitioner_id,
+                &input.starts_at,
+                &input.ends_at,
+                input.time_off_acknowledgement.as_ref(),
+            )?;
+        }
         let overlap: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM appointments WHERE practitioner_id=?1 AND status<>'cancelled' AND starts_at<?2 AND ?3<ends_at AND (?4 IS NULL OR id<>?4))", params![input.practitioner_id,input.ends_at,input.starts_at,appointment_id], |r| r.get(0)).map_err(unavailable)?;
         if overlap {
             return Err("APPOINTMENT_CONFLICT".into());

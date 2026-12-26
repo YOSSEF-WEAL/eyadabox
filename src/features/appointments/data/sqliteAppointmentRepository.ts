@@ -7,6 +7,7 @@ import type {
   SaveAppointmentInput,
 } from "../domain/types";
 import type { AppointmentRepository } from "./appointmentRepository";
+import type { BookingAcknowledgement } from "../../timeOff/domain/types";
 
 export class SqliteAppointmentRepository implements AppointmentRepository {
   range(range: AppointmentRange): Promise<AppointmentRow[]> {
@@ -30,10 +31,29 @@ export class SqliteAppointmentRepository implements AppointmentRepository {
   listByPatient(patientId: string): Promise<Appointment[]> {
     return invokeData("appointments_by_patient", { patientId });
   }
-  create(input: SaveAppointmentInput): Promise<Appointment> {
-    return invokeData("appointments_save", { appointmentId: null, input });
+  create(
+    input: SaveAppointmentInput,
+    timeOffAcknowledgement?: BookingAcknowledgement,
+  ): Promise<Appointment> {
+    return invokeData("appointments_save", {
+      appointmentId: null,
+      input: {
+        ...input,
+        timeOffAcknowledgement: timeOffAcknowledgement ?? null,
+      },
+    });
   }
-  update(id: string, input: SaveAppointmentInput): Promise<Appointment> {
-    return invokeData("appointments_save", { appointmentId: id, input });
+  update(
+    id: string,
+    input: SaveAppointmentInput,
+    timeOffAcknowledgement?: BookingAcknowledgement,
+  ): Promise<Appointment> {
+    return invokeData("appointments_save", {
+      appointmentId: id,
+      input: {
+        ...input,
+        timeOffAcknowledgement: timeOffAcknowledgement ?? null,
+      },
+    });
   }
 }

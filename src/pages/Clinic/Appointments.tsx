@@ -6,6 +6,7 @@ import PageMeta from "@/components/common/PageMeta";
 import {
   appointmentService,
   OUTSIDE_WORKING_HOURS_CODE,
+  TIME_OFF_CODE,
   type Appointment,
   type AppointmentRow,
   type AppointmentRange,
@@ -20,6 +21,8 @@ import {
 } from "@/features/practitioners";
 import { clinicSettingsService } from "@/features/settings";
 import { LatestRequest } from "@/features/appointments/domain/latestRequest";
+import { timeOffService, type TimeOff } from "@/features/timeOff";
+import { localDate } from "@/features/reports/domain/dateRange";
 import { useModal } from "@/hooks/useModal";
 import { PencilIcon, PlusIcon } from "@/icons";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -59,6 +62,7 @@ export default function Appointments() {
   const focusDate = searchParams.get("date");
   const { isOpen, openModal, closeModal } = useModal();
   const [appointments, setAppointments] = useState<AppointmentRow[]>([]);
+  const [timeOff, setTimeOff] = useState<TimeOff[]>([]);
   const [range, setRange] = useState<AppointmentRange | null>(null);
   const [loadedRange, setLoadedRange] = useState<AppointmentRange | null>(null);
   const [revision, setRevision] = useState(0);
@@ -96,10 +100,15 @@ export default function Appointments() {
           appointmentService.range(range),
           practitionerService.listIncludingInactive(),
           clinicSettingsService.get(),
+          timeOffService.list({
+            from: localDate(new Date(range.from)),
+            through: localDate(new Date(Date.parse(range.to) - 1)),
+          }),
         ]),
-      ([appointmentData, practitionerData, settings]) => {
+      ([appointmentData, practitionerData, settings, timeOff]) => {
         setError(null);
         setAppointments(appointmentData);
+        setTimeOff(timeOff);
         setLoadedRange(range);
         setPractitioners(practitionerData);
         setDefaultAppointmentMinutes(settings.defaultAppointmentMinutes);
@@ -206,7 +215,9 @@ export default function Appointments() {
             ? t("clinic.appointments.conflictError")
             : message === OUTSIDE_WORKING_HOURS_CODE
               ? t("clinic.appointments.outsideHoursError")
-              : message || t("clinic.appointments.saveError"),
+              : message === TIME_OFF_CODE
+                ? t("clinic.timeOff.bookingError")
+                : message || t("clinic.appointments.saveError"),
       );
     } finally {
       setIsSaving(false);
@@ -317,6 +328,11 @@ export default function Appointments() {
 
         <ClinicAppointmentsCalendar
           appointments={filteredAppointments}
+          timeOff={timeOff.filter(
+            (p) =>
+              practitionerFilter === "all" ||
+              p.practitionerId === practitionerFilter,
+          )}
           focusDate={focusDate}
           focusKey={locationKey}
           onRangeChange={changeRange}

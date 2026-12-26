@@ -11,6 +11,7 @@ import {
 } from "@/features/appointments";
 import type { Patient } from "@/features/patients";
 import type { Practitioner } from "@/features/practitioners";
+import { useTimeOffBooking } from "@/hooks/useTimeOffBooking";
 import { useMemo, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -59,7 +60,7 @@ function Form({
   onClose,
   onSave,
 }: Omit<Props, "isOpen">) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [form, setForm] = useState<SaveAppointmentInput>({
     patientId: appointment?.patientId ?? initialPatientId ?? "",
     practitionerId: appointment?.practitionerId ?? "",
@@ -78,6 +79,25 @@ function Form({
   );
   const [acknowledgedOutsideHours, setAcknowledgedOutsideHours] =
     useState(false);
+  const canonicalInput = useMemo(() => {
+    const start = new Date(form.startsAt),
+      end = new Date(form.endsAt);
+    if (
+      !form.practitionerId ||
+      !form.startsAt ||
+      !form.endsAt ||
+      !Number.isFinite(start.getTime()) ||
+      !Number.isFinite(end.getTime()) ||
+      start >= end
+    )
+      return null;
+    return {
+      ...form,
+      startsAt: start.toISOString(),
+      endsAt: end.toISOString(),
+    };
+  }, [form]);
+  const timeOff = useTimeOffBooking(canonicalInput, appointment, error);
 
   const practitioner = practitioners.find(
     (item) => item.id === form.practitionerId,
@@ -111,6 +131,8 @@ function Form({
   ) => {
     if (key === "practitionerId" || key === "startsAt" || key === "endsAt")
       setAcknowledgedOutsideHours(false);
+    if (["practitionerId", "startsAt", "endsAt", "status"].includes(key))
+      timeOff.clear();
     setForm((current) => ({ ...current, [key]: value }));
   };
   const save = async (event: FormEvent<HTMLFormElement>) => {
@@ -121,9 +143,11 @@ function Form({
         startsAt: new Date(form.startsAt).toISOString(),
         endsAt: new Date(form.endsAt).toISOString(),
       },
-      outsideWorkingHours
-        ? { acknowledgeOutsideWorkingHours: acknowledgedOutsideHours }
-        : undefined,
+      {
+        acknowledgeOutsideWorkingHours:
+          outsideWorkingHours && acknowledgedOutsideHours,
+        timeOffAcknowledgement: timeOff.acknowledgement,
+      },
     );
   };
 
@@ -251,6 +275,54 @@ function Form({
           </label>
         </div>
       )}
+      {(timeOff.loading || timeOff.failed || timeOff.periods.length > 0) && (
+        <div className="mt-5 rounded-xl border border-warning-200 bg-warning-50 p-4 text-theme-sm text-gray-700 dark:border-warning-500/30 dark:bg-warning-500/10 dark:text-gray-200">
+          {timeOff.loading ? (
+            <p role="status">{t("clinic.timeOff.checking")}</p>
+          ) : timeOff.failed ? (
+            <>
+              <p role="alert">{t("clinic.timeOff.errors.unavailable")}</p>
+              <button
+                type="button"
+                onClick={timeOff.retry}
+                className="mt-2 text-brand-600 dark:text-brand-400"
+              >
+                {t("clinic.timeOff.reviewAgain")}
+              </button>
+            </>
+          ) : (
+            <>
+              <p className="font-semibold">
+                {t("clinic.timeOff.bookingWarning")}
+              </p>
+              <ul className="my-2 space-y-1">
+                {timeOff.periods.map((period) => (
+                  <li key={period.id}>
+                    {new Intl.DateTimeFormat(
+                      i18n.language === "ar" ? "ar-EG" : "en-GB",
+                      { dateStyle: "medium" },
+                    ).format(new Date(`${period.firstDate}T12:00:00`))}{" "}
+                    —{" "}
+                    {new Intl.DateTimeFormat(
+                      i18n.language === "ar" ? "ar-EG" : "en-GB",
+                      { dateStyle: "medium" },
+                    ).format(new Date(`${period.lastDate}T12:00:00`))}
+                  </li>
+                ))}
+              </ul>
+              <label className="flex items-start gap-3">
+                <input
+                  type="checkbox"
+                  checked={timeOff.checked}
+                  onChange={(event) => timeOff.setChecked(event.target.checked)}
+                  className="mt-1 size-4 rounded border-warning-300 text-warning-500 dark:border-warning-500/50"
+                />
+                {t("clinic.timeOff.acknowledgeBooking")}
+              </label>
+            </>
+          )}
+        </div>
+      )}
       <div className="mt-7 flex justify-end gap-3">
         <button
           type="button"
@@ -262,7 +334,9 @@ function Form({
         <button
           type="submit"
           disabled={
-            isSaving || (outsideWorkingHours && !acknowledgedOutsideHours)
+            isSaving ||
+            timeOff.blocked ||
+            (outsideWorkingHours && !acknowledgedOutsideHours)
           }
           className="rounded-lg bg-brand-500 px-4 py-3 text-theme-sm font-medium text-white hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50"
         >

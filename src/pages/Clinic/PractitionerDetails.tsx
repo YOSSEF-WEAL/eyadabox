@@ -1,5 +1,6 @@
 import PageBreadCrumb from "@/components/common/PageBreadCrumb";
 import PageMeta from "@/components/common/PageMeta";
+import PractitionerTimeOff from "@/components/timeOff/PractitionerTimeOff";
 import { practitionerService, type Practitioner } from "@/features/practitioners";
 import { PencilIcon } from "@/icons";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -33,5 +34,6 @@ export default function PractitionerDetails() {
         <div className="p-5 sm:p-6"><dl className="grid gap-5 sm:grid-cols-2"><div><dt className="text-theme-xs font-medium text-gray-500 dark:text-gray-400">{t("clinic.practitioners.fields.phone")}</dt><dd className="mt-1 text-theme-sm font-medium text-gray-800 dark:text-white/90">{practitioner.phone ?? "—"}</dd></div><div><dt className="text-theme-xs font-medium text-gray-500 dark:text-gray-400">{t("clinic.practitioners.workingHours.title")}</dt><dd className="mt-1 text-theme-sm font-medium text-gray-800 dark:text-white/90">{t("clinic.practitioners.workingHours.daysCount", { count: practitioner.workingHours.filter((day) => day.isWorking).length })}</dd></div></dl><div className="mt-8"><h2 className="text-theme-sm font-semibold text-gray-800 dark:text-white/90">{t("clinic.practitioners.workingHours.title")}</h2><div className="mt-4 divide-y divide-gray-100 overflow-hidden rounded-xl border border-gray-200 dark:divide-gray-800 dark:border-gray-800">{practitioner.workingHours.map((day) => <div key={day.day} className="flex items-center justify-between gap-4 p-4"><span className="text-theme-sm font-medium text-gray-700 dark:text-gray-300">{t(`clinic.practitioners.days.${day.day}`)}</span><span className="text-theme-sm text-gray-600 dark:text-gray-300">{day.isWorking ? `${day.startsAt} – ${day.endsAt}` : t("clinic.practitioners.workingHours.unavailable")}</span></div>)}</div></div></div>
       </>}
     </section>
+    {practitioner&&<PractitionerTimeOff key={practitioner.id} practitionerId={practitioner.id}/>}
   </>;
 }

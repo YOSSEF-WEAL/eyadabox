@@ -10,6 +10,35 @@
     "seeAll": "See all"
   },
   "clinic": {
+    "timeOff": {
+      "title": "Time off",
+      "add": "Add time off",
+      "edit": "Edit time off",
+      "delete": "Delete time off",
+      "firstDate": "First day",
+      "lastDate": "Last day",
+      "reason": "Reason (optional)",
+      "inclusiveHint": "Whole local calendar days. Both the first and last day are included.",
+      "preview": "Review affected appointments",
+      "affectedCount": "Active appointments in this period: {count}",
+      "noAutomaticChanges": "Appointments will not be cancelled or moved automatically.",
+      "confirmSave": "Save reviewed time off",
+      "empty": "No time off recorded.",
+      "deleteConfirmation": "Delete this time-off period?",
+      "calendarLabel": "{name} — Time off",
+      "checking": "Checking time off…",
+      "reviewAgain": "Check again",
+      "bookingWarning": "This appointment overlaps the practitioner’s time off.",
+      "acknowledgeBooking": "I have reviewed the time off and confirm this booking.",
+      "bookingError": "This booking needs a fresh time-off confirmation. Review the dates and confirm again.",
+      "errors": {
+        "overlap": "This practitioner already has time off on one or more of these days.",
+        "stale": "This period changed or was deleted. Refresh and try again.",
+        "previewStale": "Affected appointments changed. Review them again before saving.",
+        "invalid": "Check the practitioner, dates and reason (up to 1,000 characters).",
+        "unavailable": "Time off could not be loaded or saved. Try again."
+      }
+    },
     "reports": {
       "title": "Clinic reports",
       "description": "Appointment activity and patient registrations for a local date range.",

@@ -7,7 +7,7 @@ use tauri::{AppHandle, Manager};
 pub struct Startup(pub Result<(), String>);
 pub struct Ready(pub Mutex<bool>);
 
-pub const MIGRATIONS: [(&str, &str); 5] = [
+pub const MIGRATIONS: [(&str, &str); 6] = [
     (
         "create_clinic_core_schema",
         include_str!("../migrations/0001_clinic_core_schema.sql"),
@@ -27,6 +27,10 @@ pub const MIGRATIONS: [(&str, &str); 5] = [
     (
         "add_private_notes",
         include_str!("../migrations/0005_private_notes.sql"),
+    ),
+    (
+        "add_practitioner_time_off",
+        include_str!("../migrations/0006_practitioner_time_off.sql"),
     ),
 ];
 pub const HISTORY: &str = "CREATE TABLE IF NOT EXISTS _sqlx_migrations (
@@ -452,7 +456,7 @@ mod tests {
                 "DATABASE_MIGRATION_FAILED",
             ),
             (
-                "INSERT INTO _sqlx_migrations (version,description,success,checksum,execution_time) VALUES (6,'future',1,x'00',0)",
+                "INSERT INTO _sqlx_migrations (version,description,success,checksum,execution_time) VALUES (7,'future',1,x'00',0)",
                 "DATABASE_SCHEMA_TOO_NEW",
             ),
             (

@@ -8,6 +8,14 @@ import type {
 } from "../domain/types";
 import { validateAppointmentInput } from "../domain/validation.ts";
 import {
+  matchesAcknowledgement,
+  needsTimeOffConfirmation,
+} from "../../timeOff/domain/dates.ts";
+import type {
+  BookingAcknowledgement,
+  TimeOff,
+} from "../../timeOff/domain/types";
+import {
   evaluateAppointmentWorkingHours,
   type WorkingInterval,
 } from "../domain/workingHours.ts";
@@ -21,6 +29,7 @@ export interface PractitionerAppointmentSchedule {
 }
 
 export const OUTSIDE_WORKING_HOURS_CODE = "APPOINTMENT_OUTSIDE_WORKING_HOURS";
+export const TIME_OFF_CODE = "APPOINTMENT_TIME_OFF";
 
 export interface AppointmentSaveOptions {
   /**
@@ -29,21 +38,31 @@ export interface AppointmentSaveOptions {
    * change; cancelled appointments are exempt because they do not occupy time.
    */
   acknowledgeOutsideWorkingHours?: boolean;
+  timeOffAcknowledgement?: BookingAcknowledgement;
 }
 
 export class AppointmentService {
   private readonly repository: AppointmentRepository;
   private readonly patientLookup: PatientAppointmentEligibility;
   private readonly practitionerLookup: PractitionerAppointmentSchedule;
+  private readonly timeOffLookup: {
+    checkAppointment(
+      practitionerId: string,
+      startsAt: string,
+      endsAt: string,
+    ): Promise<TimeOff[]>;
+  };
 
   constructor(
     repository: AppointmentRepository,
     patientLookup: PatientAppointmentEligibility,
     practitionerLookup: PractitionerAppointmentSchedule,
+    timeOffLookup: AppointmentService["timeOffLookup"],
   ) {
     this.repository = repository;
     this.patientLookup = patientLookup;
     this.practitionerLookup = practitionerLookup;
+    this.timeOffLookup = timeOffLookup;
   }
   range(range: AppointmentRange): Promise<AppointmentRow[]> {
     return this.repository.range(range);
@@ -72,7 +91,8 @@ export class AppointmentService {
     const patient = await this.patientLookup.findById(validInput.patientId);
     if (!patient || patient.archivedAt) throw new Error("PATIENT_ARCHIVED");
     await this.assertWithinWorkingHours(validInput, options);
-    return this.repository.create(validInput);
+    await this.assertTimeOff(validInput, options);
+    return this.repository.create(validInput, options.timeOffAcknowledgement);
   }
 
   async update(
@@ -82,7 +102,31 @@ export class AppointmentService {
   ): Promise<Appointment> {
     const validInput = validateAppointmentInput(input);
     await this.assertWithinWorkingHours(validInput, options);
-    return this.repository.update(id, validInput);
+    await this.assertTimeOff(
+      validInput,
+      options,
+      await this.repository.findById(id),
+    );
+    return this.repository.update(
+      id,
+      validInput,
+      options.timeOffAcknowledgement,
+    );
+  }
+
+  private async assertTimeOff(
+    input: SaveAppointmentInput,
+    options: AppointmentSaveOptions,
+    existing?: Appointment | null,
+  ) {
+    if (!needsTimeOffConfirmation(input, existing)) return;
+    const periods = await this.timeOffLookup.checkAppointment(
+      input.practitionerId,
+      input.startsAt,
+      input.endsAt,
+    );
+    if (!matchesAcknowledgement(input, periods, options.timeOffAcknowledgement))
+      throw new Error(TIME_OFF_CODE);
   }
 
   /** True when the supplied times fall outside the practitioner's configured hours. */

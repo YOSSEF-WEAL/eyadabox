@@ -72,6 +72,7 @@ fn appointment_input(start: &str, end: &str, status: &str) -> appointments::Appo
         status: status.into(),
         reason: Some("Review".into()),
         notes: None,
+        time_off_acknowledgement: None,
     }
 }
 fn settings_input() -> settings::Settings {

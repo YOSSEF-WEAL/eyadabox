@@ -13,7 +13,7 @@ use tauri_plugin_dialog::DialogExt;
 
 const MAX_LOGIN_FAILURES: i64 = 5;
 const LOCK_SECONDS: u64 = 15 * 60;
-const CURRENT_SCHEMA_VERSION: i64 = 5;
+const CURRENT_SCHEMA_VERSION: i64 = 6;
 // Oldest schema whose backups can be restored; initialization then applies the later migrations.
 const MIN_RESTORABLE_SCHEMA_VERSION: i64 = 4;
 const PRIVATE_NOTES_TABLES: [&str; 4] = ["private_notes_keyring", "private_notes_recovery", "private_notes_grants", "patient_private_notes"];
@@ -347,11 +347,7 @@ fn rollback_moved_files(pairs: &[(PathBuf, PathBuf)], moved: &[usize]) -> String
 fn move_current_database_to_backup(app: &AppHandle, name: &str) -> Result<(), String> {
   let database_path = local_db_path(app).map_err(|_| "RESTORE_UNAVAILABLE")?;
   let directory = backup_directory(app).map_err(|_| "RESTORE_UNAVAILABLE")?;
-  let pairs = DATABASE_FILE_SUFFIXES.iter()
-    .map(|suffix| (PathBuf::from(format!("{}{suffix}", database_path.display())), directory.join(format!("{name}{suffix}"))))
-    .filter(|(source, _)| source.exists())
-    .collect::<Vec<_>>();
-  move_files_with_rollback(&pairs)
+  stage_database_recovery(&database_path, &directory, name)
 }
 // Produces a consistent, standalone SQLite snapshot of `source` at `destination` using
 // VACUUM INTO. The source is opened read-only, so it is never mutated (and never
@@ -444,6 +440,7 @@ fn validate_restore_candidate(path: &Path, reference: Option<&BTreeMap<i64, Vec<
   if rows.keys().any(|version| *version > CURRENT_SCHEMA_VERSION) { return Err("RESTORE_SCHEMA_TOO_NEW".into()); }
   let newest = rows.keys().max().copied().unwrap_or(0).max(MIN_RESTORABLE_SCHEMA_VERSION);
   if newest >= 5 { for table in PRIVATE_NOTES_TABLES { if !sqlite_table_exists(&db, table)? { return Err("RESTORE_INCOMPATIBLE_SCHEMA".into()); } } }
+  if newest >= 6 && !sqlite_table_exists(&db, "practitioner_time_off")? { return Err("RESTORE_INCOMPATIBLE_SCHEMA".into()); }
   for version in 1..=newest {
     match rows.get(&version) {
       Some((true, _)) => {}
@@ -568,18 +565,24 @@ fn danger_zone_action(app: AppHandle, state: State<AuthState>, action: String, c
   if confirmation != "DELETE" { return Err("DANGER_ZONE_CONFIRMATION_REQUIRED".into()); }
   if !matches!(action.as_str(), "appointments" | "patients" | "practitioners" | "operational" | "factory_reset") { return Err("DANGER_ZONE_INVALID_ACTION".into()); }
   let user = require_admin(&app, &state)?; let backup = create_safety_backup(&app)?;
-  let details = serde_json::json!({ "backup": backup }).to_string();
+  let details = serde_json::json!({ "safetyBackupCount": 1 }).to_string();
   if action == "factory_reset" { let db=open_db(&app).map_err(|_| "DANGER_ZONE_UNAVAILABLE")?; audit_event(&db,Some(&user.id),"danger.factory_reset","local_database","local_database",Some(&details))?; let dir=local_db_path(&app).map_err(|_| "DANGER_ZONE_UNAVAILABLE")?.parent().ok_or("DANGER_ZONE_UNAVAILABLE")?.to_path_buf(); std::fs::write(dir.join("factory-reset.flag"),"1").map_err(|_| "DANGER_ZONE_UNAVAILABLE")?; app.restart() }
-  let mut db = open_db(&app).map_err(|_| "DANGER_ZONE_UNAVAILABLE")?; let tx=db.transaction().map_err(|_| "DANGER_ZONE_UNAVAILABLE")?;
-  audit_event(&tx,Some(&user.id),&format!("danger.{action}"),"clinic_data","clinic_data",Some(&details))?;
-  match action.as_str() {
+  let mut db = open_db(&app).map_err(|_| "DANGER_ZONE_UNAVAILABLE")?;
+  delete_clinic_data_core(&mut db, &state.0, &action)?;
+  Ok(backup)
+}
+fn delete_clinic_data_core(db: &mut Connection, cache: &Mutex<Option<SafeUser>>, action: &str) -> Result<(), String> {
+  let tx=db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate).map_err(|_| "DANGER_ZONE_UNAVAILABLE")?;
+  let user=require_admin_session(&tx,cache)?;
+  audit_event(&tx,Some(&user.id),&format!("danger.{action}"),"clinic_data","clinic_data",Some("{\"safetyBackupCount\":1}"))?;
+  match action {
     "appointments" => { tx.execute("DELETE FROM appointments", []).map_err(|_| "DANGER_ZONE_UNAVAILABLE")?; }
     "patients" => { tx.execute("DELETE FROM appointments", []).map_err(|_| "DANGER_ZONE_UNAVAILABLE")?; tx.execute("DELETE FROM patients", []).map_err(|_| "DANGER_ZONE_UNAVAILABLE")?; }
     "practitioners" => { tx.execute("DELETE FROM appointments", []).map_err(|_| "DANGER_ZONE_UNAVAILABLE")?; tx.execute("DELETE FROM working_hours", []).map_err(|_| "DANGER_ZONE_UNAVAILABLE")?; tx.execute("DELETE FROM practitioners", []).map_err(|_| "DANGER_ZONE_UNAVAILABLE")?; }
     "operational" => { tx.execute("DELETE FROM appointments", []).map_err(|_| "DANGER_ZONE_UNAVAILABLE")?; tx.execute("DELETE FROM patients", []).map_err(|_| "DANGER_ZONE_UNAVAILABLE")?; tx.execute("DELETE FROM working_hours", []).map_err(|_| "DANGER_ZONE_UNAVAILABLE")?; tx.execute("DELETE FROM practitioners", []).map_err(|_| "DANGER_ZONE_UNAVAILABLE")?; }
     _ => return Err("DANGER_ZONE_INVALID_ACTION".into()),
   }
-  tx.commit().map_err(|_| "DANGER_ZONE_UNAVAILABLE")?; Ok(backup)
+  tx.commit().map_err(|_| "DANGER_ZONE_UNAVAILABLE".into())
 }
 #[tauri::command]
 fn delete_local_backup(app: AppHandle, state: State<AuthState>, backup_name: String, confirmation: String) -> Result<(), String> {
@@ -786,6 +789,11 @@ pub fn run() {
       data::appointments::appointments_search,
       data::appointments::appointments_by_patient,
       data::appointments::appointments_save,
+      data::time_off::time_off_list,
+      data::time_off::time_off_preview,
+      data::time_off::time_off_save,
+      data::time_off::time_off_delete,
+      data::time_off::time_off_check_appointment,
       data::practitioners::practitioners_list,
       data::practitioners::practitioners_find,
       data::practitioners::practitioners_save,
@@ -1069,6 +1077,7 @@ mod tests {
     db.execute_batch(include_str!("../migrations/0003_staff_profile.sql")).unwrap();
     db.execute_batch(include_str!("../migrations/0004_sessions_and_settings.sql")).unwrap();
     db.execute_batch(include_str!("../migrations/0005_private_notes.sql")).unwrap();
+    db.execute_batch(include_str!("../migrations/0006_practitioner_time_off.sql")).unwrap();
   }
 
   fn default_checksums() -> BTreeMap<i64, Vec<u8>> {
@@ -1295,6 +1304,7 @@ mod tests {
     db.execute_batch(include_str!("../migrations/0003_staff_profile.sql")).unwrap();
     db.execute_batch(include_str!("../migrations/0004_sessions_and_settings.sql")).unwrap();
     db.execute_batch(include_str!("../migrations/0005_private_notes.sql")).unwrap();
+    db.execute_batch(include_str!("../migrations/0006_practitioner_time_off.sql")).unwrap();
     add_migration_rows(path, &default_checksums(), &valid_rows());
     let mode: String = db.query_row("PRAGMA journal_mode=WAL", [], |row| row.get(0)).unwrap();
     assert_eq!(mode, "wal");

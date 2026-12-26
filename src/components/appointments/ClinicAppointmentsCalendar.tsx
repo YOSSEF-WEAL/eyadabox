@@ -6,6 +6,8 @@ import { useTheme } from "@/context/ThemeContext";
 import type { AppointmentRow, AppointmentRange } from "@/features/appointments";
 import { visibleRange } from "@/features/appointments/domain/periods";
 import { isLocalDate, WEEK_START } from "@/features/reports/domain/dateRange";
+import { exclusiveDate } from "@/features/timeOff/domain/dates";
+import type { TimeOff } from "@/features/timeOff";
 import type {
   CalendarRef,
   DateSelectInfo,
@@ -30,6 +32,7 @@ import { useTranslation } from "react-i18next";
 
 type Props = {
   appointments: AppointmentRow[];
+  timeOff: TimeOff[];
   /** Local calendar day to open, when the page was reached from a link. */
   focusDate: string | null;
   focusKey: string;
@@ -54,6 +57,7 @@ const eventLevels: Record<AppointmentRow["status"], string> = {
 
 export default function ClinicAppointmentsCalendar({
   appointments,
+  timeOff,
   focusDate,
   focusKey,
   onRangeChange,
@@ -70,15 +74,26 @@ export default function ClinicAppointmentsCalendar({
   const [portalNode, setPortalNode] = useState<Element | null>(null);
 
   const events = useMemo<EventInput[]>(
-    () =>
-      appointments.map((appointment) => ({
+    () => [
+      ...appointments.map((appointment) => ({
         id: appointment.id,
         title: appointment.patientName,
         start: appointment.startsAt,
         end: appointment.endsAt,
         extendedProps: { calendar: eventLevels[appointment.status] },
       })),
-    [appointments],
+      ...timeOff.map((period) => ({
+        id: `time-off:${period.id}`,
+        title: t("clinic.timeOff.calendarLabel", {
+          name: period.practitionerName,
+        }),
+        start: period.firstDate,
+        end: exclusiveDate(period.lastDate),
+        allDay: true,
+        extendedProps: {calendar: "Warning",timeOff:true},
+      })),
+    ],
+    [appointments, timeOff, t],
   );
 
   useEffect(() => {
@@ -194,12 +209,12 @@ export default function ClinicAppointmentsCalendar({
             timeGridWeek: {
               slotDuration: "00:30:00",
               slotMinHeight: 48,
-              allDaySlot: false,
+              allDaySlot: true,
             },
             timeGridDay: {
               slotDuration: "00:30:00",
               slotMinHeight: 48,
-              allDaySlot: false,
+              allDaySlot: true,
             },
             multiMonthYear: {
               multiMonthMaxColumns: 3,

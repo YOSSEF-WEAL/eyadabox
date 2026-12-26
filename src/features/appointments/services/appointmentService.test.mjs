@@ -16,6 +16,7 @@ const outsideInput = { patientId: "PT-1", practitionerId: "DR-1", startsAt: at(7
 function makeService({ archived = false, conflict = false, practitioner = true } = {}) {
   const calls = { create: [], update: [] };
   const repository = {
+    async findById() { return null; },
     async search() { return []; },
     async listByPatient() { return []; },
     async create(input) { if (conflict) throw new Error("This practitioner already has an appointment in that time slot."); calls.create.push(input); return { id: "AP-1", ...input }; },
@@ -23,7 +24,7 @@ function makeService({ archived = false, conflict = false, practitioner = true }
   };
   const patientLookup = { async findById() { return { archivedAt: archived ? "2026-01-01T00:00:00.000Z" : null }; } };
   const practitionerLookup = { async findById() { return practitioner ? { workingHours } : null; } };
-  return { service: new AppointmentService(repository, patientLookup, practitionerLookup), calls };
+  return { service: new AppointmentService(repository, patientLookup, practitionerLookup, {async checkAppointment(){return [];}}), calls };
 }
 
 test("create inside working hours does not require acknowledgement", async () => {
