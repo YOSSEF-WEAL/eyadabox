@@ -3,6 +3,7 @@ import type { AuthRole } from "../features/auth/domain/types";
 export const navigation = [
   { key: "clinicDashboard", path: "/" },
   { key: "appointments", path: "/appointments" },
+  { key: "waiting", path: "/waiting" },
   { key: "patients", path: "/patients" },
   { key: "practitioners", path: "/practitioners" },
   { key: "staff", path: "/staff", admin: true },

@@ -7,6 +7,7 @@ import type {
 import type { AppointmentRepository } from "./appointmentRepository";
 import { BrowserPatientRepository } from "../../patients/data/browserPatientRepository";
 import { BrowserPractitionerRepository } from "../../practitioners/data/browserPractitionerRepository";
+import { syncBrowserQueue } from "../../queue/data/browserQueueRepository";
 
 const STORAGE_KEY = "clinic-desk.demo-appointments";
 
@@ -182,6 +183,7 @@ export class BrowserAppointmentRepository implements AppointmentRepository {
       updatedAt: now,
     };
     writeAppointments([...appointments, appointment]);
+    syncBrowserQueue(appointment.id,appointment.status);
     return appointment;
   }
 
@@ -204,6 +206,7 @@ export class BrowserAppointmentRepository implements AppointmentRepository {
     };
     appointments[index] = updated;
     writeAppointments(appointments);
+    syncBrowserQueue(updated.id,updated.status);
     return updated;
   }
 }

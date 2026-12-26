@@ -86,7 +86,7 @@ pub fn save(
     let tx = db
         .transaction_with_behavior(TransactionBehavior::Immediate)
         .map_err(unavailable)?;
-    signed_in(&tx, cache)?;
+    let actor = signed_in(&tx, cache)?;
     text(&input.patient_id, 200, true)?;
     text(&input.practitioner_id, 200, true)?;
     if !valid_instant(&input.starts_at)
@@ -170,6 +170,16 @@ pub fn save(
             id
         }
     };
+    if super::queue::sync(&tx, &appointment_id, &input.status)? {
+        crate::audit_event(
+            &tx,
+            Some(&actor.id),
+            "queue.sync",
+            "appointment",
+            &appointment_id,
+            Some("{\"count\":1}"),
+        )?;
+    }
     let result = tx
         .query_row(
             &format!("SELECT {COLUMNS} FROM appointments a WHERE a.id=?1"),

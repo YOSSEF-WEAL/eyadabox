@@ -10,7 +10,7 @@ import { useAuth } from "@/features/auth/AuthProvider";
 import { navigationForRole } from "./navigation";
 
 const icons = {
-  clinicDashboard: DashboardAltIcon, appointments: CalenderIcon, patients: UserCircleIcon,
+  clinicDashboard: DashboardAltIcon, appointments: CalenderIcon, waiting: MultiUserIcon, patients: UserCircleIcon,
   practitioners: UserCircleIcon, staff: MultiUserIcon, clinicSettings: SettingsAltIcon, reports: ChartAltIcon,
 };
 

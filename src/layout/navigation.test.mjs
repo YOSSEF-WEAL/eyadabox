@@ -10,6 +10,7 @@ test("staff, settings and reports are visible only to administrators", () => {
     assert.deepEqual(paths, [
       "/",
       "/appointments",
+      "/waiting",
       "/patients",
       "/practitioners",
     ]);

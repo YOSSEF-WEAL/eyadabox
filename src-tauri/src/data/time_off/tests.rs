@@ -547,7 +547,10 @@ fn schemas_four_and_five_restore_then_upgrade_preserving_every_row() {
                 assert_eq!(actual, expected, "schema {version}: {table}");
             }
         }
-        assert_eq!(crate::database::check_history(&db).unwrap(), 6);
+        assert_eq!(
+            crate::database::check_history(&db).unwrap(),
+            crate::database::MIGRATIONS.len()
+        );
         assert_eq!(rows(&db, "practitioner_time_off").len(), 0);
         drop(db);
         crate::validate_restore_candidate(&restored, None).unwrap();
@@ -572,7 +575,10 @@ fn interrupted_sixth_migration_rolls_back_schema_and_history_and_can_retry() {
     assert_eq!(crate::database::check_history(&db).unwrap(), 5);
     db.execute_batch("DROP TRIGGER reject_six").unwrap();
     crate::database::initialize(&mut db).unwrap();
-    assert_eq!(crate::database::check_history(&db).unwrap(), 6);
+    assert_eq!(
+        crate::database::check_history(&db).unwrap(),
+        crate::database::MIGRATIONS.len()
+    );
 }
 #[test]
 fn current_backup_requires_time_off_table_and_factory_move_preserves_then_resets_it() {
@@ -581,7 +587,11 @@ fn current_backup_requires_time_off_table_and_factory_move_preserves_then_resets
     let mut db = crate::database::initialize_path(&live).unwrap();
     seed(&db);
     make(&mut db, &Mutex::new(None));
+    let mut arrived = booking(&db, "2026-07-09 10:00:00", "2026-07-09 10:30:00");
+    arrived.status = "arrived".into();
+    super::super::appointments::save(&mut db, &Mutex::new(None), None, arrived).unwrap();
     let expected = rows(&db, "practitioner_time_off");
+    let expected_queue = rows(&db, "appointment_queue");
     let backup = w.0.join("backup.db");
     db.execute("VACUUM INTO ?1", [backup.to_string_lossy().as_ref()])
         .unwrap();
@@ -591,13 +601,16 @@ fn current_backup_requires_time_off_table_and_factory_move_preserves_then_resets
     crate::snapshot_sqlite_database(&backup, &restored).unwrap();
     let db = crate::database::initialize_path(&restored).unwrap();
     assert_eq!(rows(&db, "practitioner_time_off"), expected);
+    assert_eq!(rows(&db, "appointment_queue"), expected_queue);
     drop(db);
     crate::stage_database_recovery(&live, &w.0, "factory-safety.db").unwrap();
     let db = crate::database::initialize_path(&live).unwrap();
     assert!(rows(&db, "practitioner_time_off").is_empty());
+    assert!(rows(&db, "appointment_queue").is_empty());
     drop(db);
     let safety = Connection::open(w.0.join("factory-safety.db")).unwrap();
     assert_eq!(rows(&safety, "practitioner_time_off"), expected);
+    assert_eq!(rows(&safety, "appointment_queue"), expected_queue);
     drop(safety);
     Connection::open(&backup)
         .unwrap()

@@ -4,12 +4,14 @@
 
 ### Added
 
+- Waiting page with arrival, call-in, return, completion, no-show and manual ordering, including legacy arrivals with unknown arrival times.
 - Practitioner time off: administrators can manage whole-day periods after reviewing affected appointments; all staff can see them in practitioner profiles and the calendar.
 - A separate confirmation is required to book or move an appointment onto time off. Existing appointments are kept unchanged.
 
 ### Changed
 
 - Schema 6 adds practitioner time off. Schema-4 and schema-5 backups can still restore and upgrade.
+- Schema 7 adds a separate waiting queue without changing appointment statuses; older supported backups still restore and upgrade.
 
 ## 0.2.0
 

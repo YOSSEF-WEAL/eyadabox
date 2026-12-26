@@ -13,7 +13,7 @@ use tauri_plugin_dialog::DialogExt;
 
 const MAX_LOGIN_FAILURES: i64 = 5;
 const LOCK_SECONDS: u64 = 15 * 60;
-const CURRENT_SCHEMA_VERSION: i64 = 6;
+const CURRENT_SCHEMA_VERSION: i64 = 7;
 // Oldest schema whose backups can be restored; initialization then applies the later migrations.
 const MIN_RESTORABLE_SCHEMA_VERSION: i64 = 4;
 const PRIVATE_NOTES_TABLES: [&str; 4] = ["private_notes_keyring", "private_notes_recovery", "private_notes_grants", "patient_private_notes"];
@@ -441,6 +441,7 @@ fn validate_restore_candidate(path: &Path, reference: Option<&BTreeMap<i64, Vec<
   let newest = rows.keys().max().copied().unwrap_or(0).max(MIN_RESTORABLE_SCHEMA_VERSION);
   if newest >= 5 { for table in PRIVATE_NOTES_TABLES { if !sqlite_table_exists(&db, table)? { return Err("RESTORE_INCOMPATIBLE_SCHEMA".into()); } } }
   if newest >= 6 && !sqlite_table_exists(&db, "practitioner_time_off")? { return Err("RESTORE_INCOMPATIBLE_SCHEMA".into()); }
+  if newest >= 7 && !sqlite_table_exists(&db, "appointment_queue")? { return Err("RESTORE_INCOMPATIBLE_SCHEMA".into()); }
   for version in 1..=newest {
     match rows.get(&version) {
       Some((true, _)) => {}
@@ -794,6 +795,8 @@ pub fn run() {
       data::time_off::time_off_save,
       data::time_off::time_off_delete,
       data::time_off::time_off_check_appointment,
+      data::queue::queue_load,
+      data::queue::queue_act,
       data::practitioners::practitioners_list,
       data::practitioners::practitioners_find,
       data::practitioners::practitioners_save,
@@ -857,11 +860,7 @@ mod tests {
 
   fn test_db() -> Connection {
     let db = Connection::open_in_memory().expect("in-memory database");
-    db.execute_batch(include_str!("../migrations/0001_clinic_core_schema.sql")).expect("0001");
-    db.execute_batch(include_str!("../migrations/0002_auth_security.sql")).expect("0002");
-    db.execute_batch(include_str!("../migrations/0003_staff_profile.sql")).expect("0003");
-    db.execute_batch(include_str!("../migrations/0004_sessions_and_settings.sql")).expect("0004");
-    db.execute_batch(include_str!("../migrations/0005_private_notes.sql")).expect("0005");
+    for (_,sql) in database::MIGRATIONS { db.execute_batch(sql).unwrap(); }
     db
   }
 
@@ -1072,12 +1071,7 @@ mod tests {
 
   fn create_schema(path: &Path) {
     let db = Connection::open(path).expect("create backup file");
-    db.execute_batch(include_str!("../migrations/0001_clinic_core_schema.sql")).unwrap();
-    db.execute_batch(include_str!("../migrations/0002_auth_security.sql")).unwrap();
-    db.execute_batch(include_str!("../migrations/0003_staff_profile.sql")).unwrap();
-    db.execute_batch(include_str!("../migrations/0004_sessions_and_settings.sql")).unwrap();
-    db.execute_batch(include_str!("../migrations/0005_private_notes.sql")).unwrap();
-    db.execute_batch(include_str!("../migrations/0006_practitioner_time_off.sql")).unwrap();
+    for (_,sql) in database::MIGRATIONS { db.execute_batch(sql).unwrap(); }
   }
 
   fn default_checksums() -> BTreeMap<i64, Vec<u8>> {
@@ -1299,12 +1293,7 @@ mod tests {
   // file and defeat the purpose.
   fn wal_source_with_committed_row(path: &Path) -> Connection {
     let db = Connection::open(path).expect("open wal source");
-    db.execute_batch(include_str!("../migrations/0001_clinic_core_schema.sql")).unwrap();
-    db.execute_batch(include_str!("../migrations/0002_auth_security.sql")).unwrap();
-    db.execute_batch(include_str!("../migrations/0003_staff_profile.sql")).unwrap();
-    db.execute_batch(include_str!("../migrations/0004_sessions_and_settings.sql")).unwrap();
-    db.execute_batch(include_str!("../migrations/0005_private_notes.sql")).unwrap();
-    db.execute_batch(include_str!("../migrations/0006_practitioner_time_off.sql")).unwrap();
+    for (_,sql) in database::MIGRATIONS { db.execute_batch(sql).unwrap(); }
     add_migration_rows(path, &default_checksums(), &valid_rows());
     let mode: String = db.query_row("PRAGMA journal_mode=WAL", [], |row| row.get(0)).unwrap();
     assert_eq!(mode, "wal");

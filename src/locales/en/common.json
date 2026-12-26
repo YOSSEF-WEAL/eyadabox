@@ -10,6 +10,35 @@
     "seeAll": "See all"
   },
   "clinic": {
+    "queue": {
+      "title": "Waiting",
+      "description": "Today’s appointments and all unresolved arrivals, including earlier days. Refreshes while this page is visible.",
+      "groups": {
+        "waiting": "Waiting ({count})",
+        "room": "In the room ({count})",
+        "expected": "Expected today ({count})"
+      },
+      "practitioner": "Practitioner",
+      "scheduled": "Scheduled time",
+      "elapsed": "Time since arrival",
+      "unknownArrival": "Arrival time not recorded",
+      "minutes": "{value} min",
+      "calledAt": "Called in: {time}",
+      "empty": "No patients in this group.",
+      "refresh": "Refresh",
+      "loadError": "The waiting queue could not be loaded. Try again.",
+      "actionError": "The action could not be saved. Refresh and try again.",
+      "stale": "This row or its neighbor changed. The queue has been refreshed; review it and try again.",
+      "actions": {
+        "arrive": "Mark arrived",
+        "call": "Call in",
+        "return": "Return to waiting",
+        "complete": "Complete",
+        "no_show": "No-show",
+        "up": "Move up",
+        "down": "Move down"
+      }
+    },
     "timeOff": {
       "title": "Time off",
       "add": "Add time off",
@@ -363,6 +392,7 @@
       "pro": "pro"
     },
     "items": {
+      "waiting": "Waiting",
       "dashboard": "Dashboard",
       "clinicDashboard": "Clinic Overview",
       "appointments": "Appointments",

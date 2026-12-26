@@ -5,6 +5,7 @@ import ClinicAuth from "./pages/AuthPages/ClinicAuth";
 import { RequireAdmin, RequireAuth } from "./features/auth/RequireAuth";
 import Dashboard from "./pages/Clinic/Dashboard";
 import Appointments from "./pages/Clinic/Appointments";
+import Waiting from "./pages/Clinic/Waiting";
 import Patients from "./pages/Clinic/Patients";
 import PatientDetails from "./pages/Clinic/PatientDetails";
 import Practitioners from "./pages/Clinic/Practitioners";
@@ -27,6 +28,7 @@ export default function App() {
           <Route element={<AppLayout />}>
             <Route index path="/" element={<Dashboard />} />
             <Route path="/appointments" element={<Appointments />} />
+            <Route path="/waiting" element={<Waiting />} />
             <Route path="/patients" element={<Patients />} />
             <Route path="/patients/:patientId" element={<PatientDetails />} />
             <Route path="/practitioners" element={<Practitioners />} />

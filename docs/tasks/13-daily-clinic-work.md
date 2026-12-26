@@ -39,9 +39,30 @@ Phase-1 checks: **107 Rust tests passed** (97 baseline + 10), **85 frontend test
 - [ ] Check whole-day time-off events in all calendar views, practitioner filters and profile history in English and Arabic, light/dark and RTL.
 - [ ] Exercise actual backup/import/restore, all Danger Zone actions and factory-reset restart on disposable data. Automated tests cover their cores; no app launch, dialog, restart or visual print check has been performed in this task.
 
+## Phase 2 — Waiting queue (schema 7)
+
+Migration `0007_waiting_queue.sql` adds `appointment_queue`, keyed by appointment with a cascading foreign key. It records nullable arrival/call times, a manual position, closure time and a monotonically increasing revision. The existing appointment status CHECK constraint is unchanged. Current schema is **7**; the minimum restorable schema remains **4**, and backup validation requires the queue table only at version 7 or later. Current-schema test fixtures follow the migration registry rather than hardcoding the latest script list.
+
+`queue_load` and `queue_act` allow all three saved-session roles. Queue results join only appointment IDs/status/scheduled time and patient/practitioner names; they never contain general notes, confidential notes, medical profile data or attachment fields. `queue_load` accepts a canonical half-open UTC day interval (at most 48 hours, allowing DST) and optional practitioner. It returns scheduled/confirmed appointments in that interval **and all unresolved arrivals**, including earlier days. The page explicitly describes that distinction so yesterday's unserved patient does not disappear overnight. No row cap is imposed.
+
+Every native appointment save synchronizes queue membership in its existing IMMEDIATE transaction. New arrivals get the native timestamp and a tail position. Leaving `arrived` closes the entry; returning resets its arrival/call state and increments the same row's revision, so there is no duplicate or stale-action ABA reset. A save that keeps the appointment arrived preserves its known/unknown arrival time and ordering while advancing the revision. Migration backfills all legacy `arrived` appointments in scheduled-time/ID order with **NULL arrival times**, which the UI displays as “Arrival time not recorded”. No time is invented from the scheduled timestamp.
+
+Queue actions are mark arrived, call in, return to waiting, complete, no-show and move up/down. Calling in does not invent a new appointment status; the appointment remains `arrived`. Each action checks the loaded appointment status/update timestamp and queue revision inside a transaction. Reordering also checks the loaded neighbor ID/revision and chooses that neighbor within the active practitioner filter. Status, queue position/state and IDs/counts-only auditing commit together; failures roll back both the appointment and every affected queue row. Calls/returns preserve manual position. Stale state returns `QUEUE_STALE` and the page refreshes for review. Other stable failures use existing native input/session/availability errors.
+
+The `/waiting` page and sidebar entry are available to all roles. It separates waiting, in-room and expected-today groups, displays scheduled time and practitioner separately, and shows recorded waiting duration or the unknown-arrival label. Queue rows retain default arrival order until staff explicitly move them. Refresh follows every action, window focus, visibility return and a **15-second** interval while visible; obsolete responses and unmounted callbacks are ignored. There are no reminders or patient messages.
+
+Queue rows cascade on every appointment deletion, so all four Danger Zone cleanup actions remain valid with both new tables populated. The whole-database factory safety move and backup round-trip tests include populated queue rows as well as time off. The queue table and its data are not added to exports, notifications, search or print payloads.
+
+Phase-2 checks passed: `cargo test --manifest-path src-tauri/Cargo.toml --lib -j 1` ran **117 tests**, 0 failures/ignored (107 after phase 1 + 10 new). `npm test` ran **88 tests**, 0 failures (85 + 3 new). TypeScript no-emit passed; lint passed with **0 errors and the same 5 known warnings**. The earlier unrestricted Cargo test attempts were stopped during slow runtime-library compilation; the completed library test run includes all project Rust unit tests. No application or packaging build was invoked. New tests cover roles/revocation, transactional status synchronization, repeated arrival without duplicates, ordering/reordering, call/return/complete/no-show, stale/conflicting actions, invalid ranges, unknown legacy arrival times, migration-7 rollback/retry, backup round trips and cleanup cascades/rollback. Native tests use temporary databases; Node tests cover grouping, waiting-duration handling, concurrency receipts and local DST day ranges. The existing latest-request tests cover the shared guard used by live refresh.
+
+- [ ] In an authorized disposable runtime, mark arrived from both the appointment form and Waiting; call in/return/complete/no-show and verify groups and status updates.
+- [ ] Load legacy arrivals, including earlier days, and confirm their scheduled-time order and unknown arrival times.
+- [ ] Move rows up/down with all practitioners and one practitioner selected; race two windows and confirm the stale action is refused.
+- [ ] Switch filters rapidly, leave/return to the page, hide/show the window and wait through a local midnight; verify current data and 15-second refresh only while visible.
+- [ ] Check waiting-duration display and all actions in English/Arabic, RTL, light/dark; verify backup/import/restore and factory-reset restart with queue entries on disposable data.
+
 ## Remaining phases
 
-2. Waiting queue — not started at this checkpoint.
 3. Medical profile — not started; intended medical data is unencrypted, unlike confidential notes.
 4. Repeated appointments — not started.
 5. Attachments — not started; intended file bytes are unencrypted. The separate 500 MB synthetic backup/list measurement belongs to this phase and has not been run.

@@ -7,7 +7,7 @@ use tauri::{AppHandle, Manager};
 pub struct Startup(pub Result<(), String>);
 pub struct Ready(pub Mutex<bool>);
 
-pub const MIGRATIONS: [(&str, &str); 6] = [
+pub const MIGRATIONS: [(&str, &str); 7] = [
     (
         "create_clinic_core_schema",
         include_str!("../migrations/0001_clinic_core_schema.sql"),
@@ -32,6 +32,7 @@ pub const MIGRATIONS: [(&str, &str); 6] = [
         "add_practitioner_time_off",
         include_str!("../migrations/0006_practitioner_time_off.sql"),
     ),
+    ("add_waiting_queue",include_str!("../migrations/0007_waiting_queue.sql")),
 ];
 pub const HISTORY: &str = "CREATE TABLE IF NOT EXISTS _sqlx_migrations (
     version BIGINT PRIMARY KEY,
@@ -446,6 +447,7 @@ mod tests {
 
     #[test]
     fn invalid_migration_history_fails_closed() {
+        let future=format!("INSERT INTO _sqlx_migrations (version,description,success,checksum,execution_time) VALUES ({},'future',1,x'00',0)",crate::CURRENT_SCHEMA_VERSION+1);
         for (mutation, code) in [
             (
                 "UPDATE _sqlx_migrations SET checksum=x'00' WHERE version=2",
@@ -456,7 +458,7 @@ mod tests {
                 "DATABASE_MIGRATION_FAILED",
             ),
             (
-                "INSERT INTO _sqlx_migrations (version,description,success,checksum,execution_time) VALUES (7,'future',1,x'00',0)",
+                future.as_str(),
                 "DATABASE_SCHEMA_TOO_NEW",
             ),
             (
