@@ -628,7 +628,8 @@ fn current_backup_requires_time_off_table_and_factory_move_preserves_then_resets
         None,
         None,
         super::super::medical::MeasurementInput {
-            measured_at: "2026-07-09T10:00:00.000Z".into(),
+            extra: Default::default(),
+        measured_at: "2026-07-09T10:00:00.000Z".into(),
             systolic: None,
             diastolic: None,
             weight_kg: Some(70.0),

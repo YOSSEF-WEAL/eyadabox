@@ -23,8 +23,10 @@ export function useMedicalRecord(patientId: string | undefined) {
   }, [allowed, patientId, key]);
   useEffect(() => {
     void reload();
+    const onFocus = () => { void reload(); };
+    window.addEventListener("focus", onFocus);
     const guard = requests.current;
-    return () => guard.cancel();
+    return () => { window.removeEventListener("focus", onFocus); guard.cancel(); };
   }, [reload]);
   return {
     allowed,

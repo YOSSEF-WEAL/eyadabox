@@ -6,7 +6,9 @@ import {
   type MedicalRecord,
   type Measurement,
 } from "@/features/medical";
-import { measurementFields } from "@/features/medical/domain/types";
+import { catalogue } from "@/features/specialties/catalogue";
+import { measurementValue, waistHipRatio } from "@/features/medical/domain/extended";
+import MeasurementTrend from "./MeasurementTrend";
 import { bmi } from "@/features/medical/domain/validation";
 import { useModal } from "@/hooks/useModal";
 import { Modal } from "@/components/ui/modal";
@@ -146,15 +148,15 @@ export default function MedicalProfilePanel({
                     })}
                   </p>
                   <dl className="mt-3 grid gap-3 text-theme-sm sm:grid-cols-2">
-                    {measurementFields
-                      .filter((key) => row[key] !== null)
-                      .map((key) => (
+                    {catalogue.measurements
+                      .filter(({ key }) => measurementValue(row, key) !== null)
+                      .map(({ key, label, unit }) => (
                         <div key={key}>
                           <dt className="text-gray-500 dark:text-gray-400">
-                            {t(`clinic.medical.fields.${key}`)}
+                            {t(label)} ({t(unit)})
                           </dt>
                           <dd className="text-gray-700 dark:text-gray-200">
-                            {number.format(row[key]!)}
+                            <bdi>{number.format(measurementValue(row, key)!)}</bdi>
                           </dd>
                         </div>
                       ))}
@@ -168,6 +170,7 @@ export default function MedicalProfilePanel({
                         </dd>
                       </div>
                     )}
+                    {waistHipRatio(row) !== null && <div><dt className="text-gray-500 dark:text-gray-400">{t("clinic.specialties.measurementUi.ratio")}</dt><dd className="text-gray-700 dark:text-gray-200"><bdi>{number.format(waistHipRatio(row)!)}</bdi></dd></div>}
                   </dl>
                   {canChange && (
                     <div className="mt-3 flex gap-3">
@@ -202,6 +205,7 @@ export default function MedicalProfilePanel({
               </li>
             )}
           </ul>
+          <MeasurementTrend measurements={data.measurements} />
           <Modal
             isOpen={profile.isOpen}
             onClose={profile.closeModal}
@@ -229,6 +233,7 @@ export default function MedicalProfilePanel({
               key={selected ? `${selected.id}:${selected.revision}` : "new"}
               patientId={patientId}
               existing={selected}
+              offeredFields={data.offeredFields}
               onClose={measurement.closeModal}
               onSaved={() => {
                 measurement.closeModal();

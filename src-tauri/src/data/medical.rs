@@ -1,6 +1,6 @@
 //! Unencrypted medical profile, deliberately separate from all-role patient DTOs.
 use super::*;
-use rusqlite::{OptionalExtension, TransactionBehavior, params};
+use rusqlite::{params, OptionalExtension, TransactionBehavior};
 use serde::{Deserialize, Serialize};
 fn clinician(db: &Connection, cache: &Cache) -> Result<SafeUser> {
     let user = signed_in(db, cache)?;
@@ -41,6 +41,8 @@ pub struct Profile {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct MeasurementInput {
+    #[serde(default)]
+    pub extra: std::collections::BTreeMap<String, f64>,
     pub measured_at: String,
     pub systolic: Option<f64>,
     pub diastolic: Option<f64>,
@@ -50,33 +52,56 @@ pub struct MeasurementInput {
     pub pulse: Option<f64>,
     pub glucose_mg_dl: Option<f64>,
 }
-fn validate_measurement(input: &MeasurementInput) -> Result<()> {
-    if !valid_instant(&input.measured_at) || input.systolic.is_some() != input.diastolic.is_some() {
-        return Err("MEDICAL_INVALID".into());
-    }
-    if [
+const BASE_FIELDS: [&str; 7] = [
+    "systolic",
+    "diastolic",
+    "weightKg",
+    "heightCm",
+    "temperatureC",
+    "pulse",
+    "glucoseMgDl",
+];
+pub fn measurement_values(input: &MeasurementInput) -> std::collections::BTreeMap<String, f64> {
+    let mut values = input.extra.clone();
+    for (key, value) in BASE_FIELDS.into_iter().zip([
         input.systolic,
+        input.diastolic,
         input.weight_kg,
         input.height_cm,
         input.temperature_c,
         input.pulse,
         input.glucose_mg_dl,
-    ]
-    .iter()
-    .all(Option::is_none)
-    {
+    ]) {
+        if let Some(value) = value {
+            values.insert(key.into(), value);
+        }
+    }
+    values
+}
+fn validate_measurement(input: &MeasurementInput) -> Result<()> {
+    if !valid_instant(&input.measured_at) || input.systolic.is_some() != input.diastolic.is_some() {
         return Err("MEDICAL_INVALID".into());
     }
-    for (value, min, max, strict_min) in [
-        (input.systolic, 0.0, 1000.0, false),
-        (input.diastolic, 0.0, 1000.0, false),
-        (input.weight_kg, 0.0, 2000.0, true),
-        (input.height_cm, 0.0, 400.0, true),
-        (input.temperature_c, 0.0, 60.0, false),
-        (input.pulse, 0.0, 1000.0, false),
-        (input.glucose_mg_dl, 0.0, 10000.0, false),
-    ] {
-        if value.is_some_and(|v| !v.is_finite() || v < min || v > max || (strict_min && v == min)) {
+    let values = measurement_values(input);
+    if values.is_empty() {
+        return Err("MEDICAL_INVALID".into());
+    }
+    for key in input.extra.keys() {
+        if BASE_FIELDS.contains(&key.as_str()) {
+            return Err("MEDICAL_INVALID".into());
+        }
+    }
+    for (key, value) in values {
+        let field = super::specialties::catalogue()?
+            .measurements
+            .iter()
+            .find(|m| m.key == key)
+            .ok_or("MEDICAL_INVALID")?;
+        if !value.is_finite()
+            || value < field.min
+            || value > field.max
+            || (field.exclusive_min && value == field.min)
+        {
             return Err("MEDICAL_INVALID".into());
         }
     }
@@ -105,6 +130,8 @@ fn map(r: &Row<'_>) -> rusqlite::Result<Measurement> {
         author_staff_user_id: r.get(1)?,
         author_name: r.get(2)?,
         input: MeasurementInput {
+            extra: serde_json::from_str(&r.get::<_, String>(12)?)
+                .map_err(|_| rusqlite::Error::InvalidQuery)?,
             measured_at: r.get(3)?,
             systolic: r.get(4)?,
             diastolic: r.get(5)?,
@@ -118,7 +145,9 @@ fn map(r: &Row<'_>) -> rusqlite::Result<Measurement> {
     })
 }
 #[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Medical {
+    offered_fields: Vec<String>,
     profile: Profile,
     measurements: Vec<Measurement>,
 }
@@ -131,11 +160,12 @@ pub fn load(db: &Connection, cache: &Cache, patient_id: String) -> Result<Medica
     }).optional().map_err(unavailable)?.unwrap_or(Profile{input:ProfileInput{allergy_state:"not_recorded".into(),allergies:vec![],chronic_conditions:String::new(),current_medications:String::new()},revision:0});
     let measurements = collect(
         db,
-        "SELECT m.id,m.author_staff_user_id,u.display_name,m.measured_at,m.systolic,m.diastolic,m.weight_kg,m.height_cm,m.temperature_c,m.pulse,m.glucose_mg_dl,m.revision FROM patient_measurements m LEFT JOIN staff_users u ON u.id=m.author_staff_user_id WHERE m.patient_id=?1 ORDER BY m.measured_at DESC,m.created_at DESC,m.id DESC",
+        "SELECT m.id,m.author_staff_user_id,u.display_name,m.measured_at,m.systolic,m.diastolic,m.weight_kg,m.height_cm,m.temperature_c,m.pulse,m.glucose_mg_dl,m.revision,m.extra_json FROM patient_measurements m LEFT JOIN staff_users u ON u.id=m.author_staff_user_id WHERE m.patient_id=?1 ORDER BY m.measured_at DESC,m.created_at DESC,m.id DESC",
         [patient_id],
         map,
     )?;
     Ok(Medical {
+        offered_fields: super::specialties::active_measurements(db)?,
         profile,
         measurements,
     })
@@ -204,10 +234,80 @@ pub fn save_measurement(
         .transaction_with_behavior(TransactionBehavior::Immediate)
         .map_err(unavailable)?;
     let actor = clinician(&tx, cache)?;
-    patient_exists(&tx, &patient_id)?;
+    save_measurement_in_transaction(&tx, &actor, &patient_id, id_value, expected_revision, input)?;
+    tx.commit().map_err(unavailable)
+}
+// Used by the record engine so an entry and its measurement share one transaction.
+pub fn save_measurement_in_transaction(
+    db: &Connection,
+    actor: &SafeUser,
+    patient_id: &str,
+    id_value: Option<String>,
+    expected_revision: Option<i64>,
+    mut input: MeasurementInput,
+) -> Result<String> {
+    patient_exists(db, patient_id)?;
+    let offered = super::specialties::active_measurements(db)?;
+    for key in input.extra.keys() {
+        if BASE_FIELDS.contains(&key.as_str())
+            || !super::specialties::catalogue()?
+                .measurements
+                .iter()
+                .any(|f| f.key == *key)
+        {
+            return Err("MEDICAL_INVALID".into());
+        }
+    }
+    let existing = if let Some(id) = &id_value {
+        text(id, 200, true)?;
+        let row=db.query_row("SELECT m.id,m.author_staff_user_id,u.display_name,m.measured_at,m.systolic,m.diastolic,m.weight_kg,m.height_cm,m.temperature_c,m.pulse,m.glucose_mg_dl,m.revision,m.extra_json FROM patient_measurements m LEFT JOIN staff_users u ON u.id=m.author_staff_user_id WHERE m.id=?1 AND m.patient_id=?2",params![id,patient_id],map).optional().map_err(unavailable)?.ok_or("DATA_NOT_FOUND")?;
+        if actor.role != "admin" && row.author_staff_user_id.as_deref() != Some(&actor.id) {
+            return Err("DATA_FORBIDDEN".into());
+        }
+        if Some(row.revision) != expected_revision {
+            return Err("MEDICAL_STALE".into());
+        }
+        Some(row)
+    } else {
+        if expected_revision.is_some() {
+            return Err("DATA_INVALID".into());
+        }
+        None
+    };
+    let old = existing
+        .as_ref()
+        .map(|m| measurement_values(&m.input))
+        .unwrap_or_default();
+    for key in measurement_values(&input).keys() {
+        if !offered.contains(key) && !old.contains_key(key) {
+            return Err("CLINICAL_FORM_INACTIVE".into());
+        }
+    }
+    // Missing out-of-specialty values are preserved, including old callers that do
+    // not know extra_json. A correction may change them, but cannot silently clear them.
+    if let Some(row) = &existing {
+        macro_rules! preserve {
+            ($field:ident,$key:literal) => {
+                if !offered.iter().any(|k| k == $key) && input.$field.is_none() {
+                    input.$field = row.input.$field;
+                }
+            };
+        }
+        preserve!(systolic, "systolic");
+        preserve!(diastolic, "diastolic");
+        preserve!(weight_kg, "weightKg");
+        preserve!(height_cm, "heightCm");
+        preserve!(temperature_c, "temperatureC");
+        preserve!(pulse, "pulse");
+        preserve!(glucose_mg_dl, "glucoseMgDl");
+        for (key, value) in &row.input.extra {
+            if !offered.contains(key) {
+                input.extra.entry(key.clone()).or_insert(*value);
+            }
+        }
+    }
     validate_measurement(&input)?;
-    // A mistyped future date would stay on top of the history. Allow for a small clock correction.
-    let future: bool = tx
+    let future: bool = db
         .query_row(
             "SELECT ?1>strftime('%Y-%m-%dT%H:%M:%fZ','now','+5 minutes')",
             [&input.measured_at],
@@ -217,42 +317,27 @@ pub fn save_measurement(
     if future {
         return Err("MEDICAL_INVALID".into());
     }
-    let stamp = stamp(&tx)?;
-    let record_id = if let Some(id) = &id_value {
-        text(id, 200, true)?;
-        let current:Option<(Option<String>,i64)>=tx.query_row("SELECT author_staff_user_id,revision FROM patient_measurements WHERE id=?1 AND patient_id=?2",params![id,patient_id],|r|Ok((r.get(0)?,r.get(1)?))).optional().map_err(unavailable)?;
-        let (author, revision) = current.ok_or("DATA_NOT_FOUND")?;
-        if actor.role != "admin" && author.as_deref() != Some(&actor.id) {
-            return Err("DATA_FORBIDDEN".into());
-        }
-        if Some(revision) != expected_revision {
-            return Err("MEDICAL_STALE".into());
-        }
-        id.clone()
+    let record_id = if let Some(id) = id_value { id } else { id(db)? };
+    let stamp = stamp(db)?;
+    let extra = serde_json::to_string(&input.extra).map_err(|_| "MEDICAL_INVALID")?;
+    if existing.is_some() {
+        db.execute("UPDATE patient_measurements SET measured_at=?2,systolic=?3,diastolic=?4,weight_kg=?5,height_cm=?6,temperature_c=?7,pulse=?8,glucose_mg_dl=?9,extra_json=?10,revision=revision+1,updated_at=?11 WHERE id=?1",params![record_id,input.measured_at,input.systolic,input.diastolic,input.weight_kg,input.height_cm,input.temperature_c,input.pulse,input.glucose_mg_dl,extra,stamp]).map_err(unavailable)?;
     } else {
-        if expected_revision.is_some() {
-            return Err("DATA_INVALID".into());
-        }
-        id(&tx)?
-    };
-    if id_value.is_some() {
-        tx.execute("UPDATE patient_measurements SET measured_at=?2,systolic=?3,diastolic=?4,weight_kg=?5,height_cm=?6,temperature_c=?7,pulse=?8,glucose_mg_dl=?9,revision=revision+1,updated_at=?10 WHERE id=?1",params![record_id,input.measured_at,input.systolic,input.diastolic,input.weight_kg,input.height_cm,input.temperature_c,input.pulse,input.glucose_mg_dl,stamp]).map_err(unavailable)?;
-    } else {
-        tx.execute("INSERT INTO patient_measurements(id,patient_id,author_staff_user_id,measured_at,systolic,diastolic,weight_kg,height_cm,temperature_c,pulse,glucose_mg_dl,created_at,updated_at) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?12)",params![record_id,patient_id,actor.id,input.measured_at,input.systolic,input.diastolic,input.weight_kg,input.height_cm,input.temperature_c,input.pulse,input.glucose_mg_dl,stamp]).map_err(unavailable)?;
+        db.execute("INSERT INTO patient_measurements(id,patient_id,author_staff_user_id,measured_at,systolic,diastolic,weight_kg,height_cm,temperature_c,pulse,glucose_mg_dl,extra_json,created_at,updated_at) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?13)",params![record_id,patient_id,actor.id,input.measured_at,input.systolic,input.diastolic,input.weight_kg,input.height_cm,input.temperature_c,input.pulse,input.glucose_mg_dl,extra,stamp]).map_err(unavailable)?;
     }
     crate::audit_event(
-        &tx,
+        db,
         Some(&actor.id),
-        if id_value.is_some() {
+        if existing.is_some() {
             "medical.measurement.correct"
         } else {
             "medical.measurement.create"
         },
         "patient_measurement",
         &record_id,
-        Some(&serde_json::json!({"patientId":patient_id,"count":1}).to_string()),
+        Some(&serde_json::json!({"patientId":patient_id}).to_string()),
     )?;
-    tx.commit().map_err(unavailable)
+    Ok(record_id)
 }
 pub fn delete_measurement(
     db: &mut Connection,
@@ -264,6 +349,7 @@ pub fn delete_measurement(
         .transaction_with_behavior(TransactionBehavior::Immediate)
         .map_err(unavailable)?;
     let actor = clinician(&tx, cache)?;
+    super::specialties::active_measurements(&tx)?;
     text(&id, 200, true)?;
     if expected_revision < 1 {
         return Err("DATA_INVALID".into());
@@ -346,5 +432,7 @@ pub fn medical_delete_measurement(
 ) -> Result<()> {
     delete_measurement(&mut crate::open_db(&app)?, &state.0, id, expected_revision)
 }
+#[cfg(test)]
+mod extended_tests;
 #[cfg(test)]
 mod tests;

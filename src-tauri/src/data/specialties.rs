@@ -165,6 +165,16 @@ fn selected(db: &Connection) -> Result<Selection> {
         revision,
     })
 }
+pub fn active_measurements(db: &Connection) -> Result<Vec<String>> {
+    let s = selected(db)?;
+    union(
+        &SelectionInput {
+            primary: s.primary,
+            additional: s.additional,
+        },
+        true,
+    )
+}
 pub fn get(db: &Connection, cache: &Cache) -> Result<Selection> {
     signed_in(db, cache)?;
     selected(db)

@@ -3,7 +3,7 @@ use sha2::{Digest, Sha384};
 fn seed(db: &Connection) {
     db.execute_batch("INSERT INTO staff_users(id,username,password_hash,display_name,role,is_active,created_at,updated_at) VALUES ('admin','admin','hash','Admin','admin',1,'0','0'),('a','doctor-a','hash','Doctor A','doctor',1,'0','0'),('b','doctor-b','hash','Doctor B','doctor',1,'0','0');INSERT INTO auth_sessions VALUES ('local','admin',9999999999,'0');INSERT INTO patients(id,full_name,notes,created_at,updated_at) VALUES ('patient','Patient','GENERAL_ONLY','0','0');INSERT INTO practitioners(id,display_name,created_at,updated_at) VALUES ('p','Practitioner','0','0');INSERT INTO practitioner_time_off(id,practitioner_id,first_date,last_date,created_at,updated_at) VALUES ('off','p','2026-08-01','2026-08-01','0','0');").unwrap();
 }
-fn setup() -> (Connection, Cache) {
+pub(super) fn setup() -> (Connection, Cache) {
     let mut db = Connection::open_in_memory().unwrap();
     crate::database::initialize(&mut db).unwrap();
     seed(&db);
@@ -17,8 +17,9 @@ fn profile() -> ProfileInput {
         current_medications: "MEDICAL_MEDICATION_SECRET".into(),
     }
 }
-fn measurement() -> MeasurementInput {
+pub(super) fn measurement() -> MeasurementInput {
     MeasurementInput {
+        extra: Default::default(),
         measured_at: "2026-07-10T10:00:00.000Z".into(),
         systolic: None,
         diastolic: None,
@@ -160,6 +161,7 @@ fn three_allergy_states_are_distinct_and_invalid_combinations_never_save() {
 fn measurement_validation_requires_values_paired_pressure_and_finite_input_without_clinical_labels()
 {
     let empty = MeasurementInput {
+        extra: Default::default(),
         measured_at: "2026-07-10T10:00:00.000Z".into(),
         systolic: None,
         diastolic: None,
@@ -278,12 +280,10 @@ fn only_author_or_admin_can_correct_delete_and_authorship_is_preserved() {
     )
     .unwrap();
     delete_measurement(&mut db, &cache, row.id, 3).unwrap();
-    assert!(
-        load(&db, &cache, "patient".into())
-            .unwrap()
-            .measurements
-            .is_empty()
-    );
+    assert!(load(&db, &cache, "patient".into())
+        .unwrap()
+        .measurements
+        .is_empty());
 }
 #[test]
 fn history_is_newest_first_and_audit_failure_rolls_back_all_mutations_without_values_in_audit() {
@@ -304,13 +304,11 @@ fn history_is_newest_first_and_audit_failure_rolls_back_all_mutations_without_va
     for json in details {
         assert!(!json.contains("SECRET"));
         let value: serde_json::Value = serde_json::from_str(&json).unwrap();
-        assert!(
-            value
-                .as_object()
-                .unwrap()
-                .keys()
-                .all(|k| k == "patientId" || k == "count")
-        );
+        assert!(value
+            .as_object()
+            .unwrap()
+            .keys()
+            .all(|k| k == "patientId" || k == "count"));
     }
     db.execute_batch("CREATE TRIGGER fail_medical_audit BEFORE INSERT ON audit_log WHEN NEW.action LIKE 'medical.%' BEGIN SELECT RAISE(ABORT,'test'); END;").unwrap();
     assert!(save_profile(&mut db, &cache, "patient".into(), 1, profile()).is_err());
@@ -318,17 +316,15 @@ fn history_is_newest_first_and_audit_failure_rolls_back_all_mutations_without_va
         save_measurement(&mut db, &cache, "patient".into(), None, None, measurement()).is_err()
     );
     let row = &before.measurements[0];
-    assert!(
-        save_measurement(
-            &mut db,
-            &cache,
-            "patient".into(),
-            Some(row.id.clone()),
-            Some(row.revision),
-            measurement()
-        )
-        .is_err()
-    );
+    assert!(save_measurement(
+        &mut db,
+        &cache,
+        "patient".into(),
+        Some(row.id.clone()),
+        Some(row.revision),
+        measurement()
+    )
+    .is_err());
     assert!(delete_measurement(&mut db, &cache, row.id.clone(), row.revision).is_err());
     assert_eq!(
         serde_json::to_string(&load(&db, &cache, "patient".into()).unwrap()).unwrap(),
@@ -490,12 +486,11 @@ fn backup_restore_preserves_medical_data_and_current_schema_requires_both_tables
     impl Drop for Files {
         fn drop(&mut self) {
             for path in &self.0 {
-                assert!(
-                    path.file_name()
-                        .unwrap()
-                        .to_string_lossy()
-                        .starts_with("clinic-medical-test-")
-                );
+                assert!(path
+                    .file_name()
+                    .unwrap()
+                    .to_string_lossy()
+                    .starts_with("clinic-medical-test-"));
                 let _ = std::fs::remove_file(path);
                 for suffix in ["-wal", "-shm"] {
                     let _ = std::fs::remove_file(format!("{}{suffix}", path.display()));
@@ -506,6 +501,20 @@ fn backup_restore_preserves_medical_data_and_current_schema_requires_both_tables
     let _files = Files(vec![backup.clone(), restored.clone()]);
     let (mut db, cache) = setup();
     fill(&mut db, &cache);
+    super::super::specialties::save(
+        &mut db,
+        &cache,
+        super::super::specialties::SelectionInput {
+            primary: "nutrition".into(),
+            additional: vec![],
+        },
+        1,
+    )
+    .unwrap();
+    let mut extra = measurement();
+    extra.extra.insert("waistCm".into(), 90.125);
+    extra.extra.insert("hipCm".into(), 100.25);
+    save_measurement(&mut db, &cache, "patient".into(), None, None, extra).unwrap();
     let expected = serde_json::to_string(&load(&db, &cache, "patient".into()).unwrap()).unwrap();
     db.execute("VACUUM INTO ?1", [backup.to_string_lossy().as_ref()])
         .unwrap();
@@ -518,6 +527,32 @@ fn backup_restore_preserves_medical_data_and_current_schema_requires_both_tables
         expected
     );
     drop(restored_db);
+    {
+        let candidate = Connection::open(&backup).unwrap();
+        candidate
+            .execute(
+                "ALTER TABLE patient_measurements DROP COLUMN extra_json",
+                [],
+            )
+            .unwrap_err();
+        // Rename preserves constraints while deliberately invalidating this schema-12 backup.
+        candidate
+            .execute(
+                "ALTER TABLE patient_measurements RENAME COLUMN extra_json TO missing_extra",
+                [],
+            )
+            .unwrap();
+        assert_eq!(
+            crate::validate_restore_candidate(&backup, None).unwrap_err(),
+            "RESTORE_INCOMPATIBLE_SCHEMA"
+        );
+        candidate
+            .execute(
+                "ALTER TABLE patient_measurements RENAME COLUMN missing_extra TO extra_json",
+                [],
+            )
+            .unwrap();
+    }
     for table in ["patient_medical_profiles", "patient_measurements"] {
         let candidate = Connection::open(&backup).unwrap();
         candidate

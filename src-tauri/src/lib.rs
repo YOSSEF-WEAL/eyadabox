@@ -13,7 +13,7 @@ use tauri_plugin_dialog::DialogExt;
 
 const MAX_LOGIN_FAILURES: i64 = 5;
 const LOCK_SECONDS: u64 = 15 * 60;
-const CURRENT_SCHEMA_VERSION: i64 = 11;
+const CURRENT_SCHEMA_VERSION: i64 = 12;
 // Oldest schema whose backups can be restored; initialization then applies the later migrations.
 const MIN_RESTORABLE_SCHEMA_VERSION: i64 = 4;
 const PRIVATE_NOTES_TABLES: [&str; 4] = ["private_notes_keyring", "private_notes_recovery", "private_notes_grants", "patient_private_notes"];
@@ -457,6 +457,7 @@ fn validate_restore_candidate(path: &Path, reference: Option<&BTreeMap<i64, Vec<
   if newest >= 10 {for table in ["patient_attachments","patient_attachment_bytes"] {if !sqlite_table_exists(&db,table)?{return Err("RESTORE_INCOMPATIBLE_SCHEMA".into());}}}
   if newest >= 11 && (!sqlite_table_exists(&db,"clinic_specialties")? || !sqlite_column_exists(&db,"clinic_settings","specialties_revision")?) { return Err("RESTORE_INCOMPATIBLE_SCHEMA".into()); }
   if newest >= 11 { for column in ["specialty_id","is_primary","position"] { if !sqlite_column_exists(&db,"clinic_specialties",column)? { return Err("RESTORE_INCOMPATIBLE_SCHEMA".into()); } } }
+  if newest >= 12 && !sqlite_column_exists(&db,"patient_measurements","extra_json")? { return Err("RESTORE_INCOMPATIBLE_SCHEMA".into()); }
   for version in 1..=newest {
     match rows.get(&version) {
       Some((true, _)) => {}

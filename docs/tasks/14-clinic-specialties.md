@@ -1,6 +1,6 @@
 # Task 14 — Clinic specialties
 
-Status: **phase 1 implemented and verified; phases 2–6 pending**. Research and specification date: 2026-12-27.
+Status: **phases 1–2 implemented; phases 3–6 pending**. Research and specification date: 2026-12-27.
 Base: `codex/daily-clinic-work` (schema 10). New migrations start at `0011`.
 
 ## 1. Goal
@@ -293,7 +293,7 @@ The settings page shows the preview before confirmation: "will appear", "will be
 ## 12. Implementation tasks
 
 - [x] **Phase 1 — Selection.** Catalogue file and its consistency tests; migration 0011; get/preview/save; setup choice; Settings tab.
-- [ ] **Phase 2 — Measurements.** Migration 0012; extended fields; per-specialty offering; safe correction of old rows; ratio; trend chart.
+- [x] **Phase 2 — Measurements.** Migration 0012; extended fields; per-specialty offering; safe correction of old rows; ratio; trend chart.
 - [ ] **Phase 3 — Record engine.** Migration 0013; commands; generic renderer; courses; earlier records; all forms except the special views below.
 - [ ] **Phase 4 — Mothers, children and eyes.** Pregnancy calculations and summary, antenatal rows, growth visit, vaccination history, eye R/L table.
 - [ ] **Phase 5 — Dentistry.** Tooth chart, plan stages, session and lab work.
@@ -367,3 +367,17 @@ Rules for later phases:
 
 - Adding any specialty, form, field or choice after release requires a schema version increase, even without a table change. Otherwise an older app could restore a backup containing IDs it does not know, and every specialty command would refuse it.
 - Labels may be corrected without raising a form version.
+
+## 17. Continuation — phase 2
+
+The eight reviewed phase-1 files were committed as `eab5fc2` (`fix: address clinic specialties phase 1 review`) before implementation. Baseline on that commit: **160 Rust passed, 0 failed, 1 ignored benchmark; 106 frontend passed; TypeScript passed; lint 0 errors and the same 5 warnings**. No other starting change existed beyond untracked `.mece/`, which remains untouched.
+
+Phase-2 commit: `feat: extend specialty measurements with preserved history and trends` (the commit containing this report). Schema **12** rebuilds `patient_measurements` through migration `0012_extended_measurements.sql`, explicitly copying every original column and recreating the patient/date index. The only new column is JSON-object `extra_json`, default `{}`, and an extra-only row is supported. Migrations 0001–0011 and catalogue IDs/keys/types/units/limits remain unchanged.
+
+Native changes are in `data/medical.rs`, `data/medical/extended_tests.rs`, the existing medical/time-off fixtures, `data/specialties.rs`, migration registry and version-conditional restore checks. All measurement values use catalogue bounds. Existing pressure, timestamp, author/admin and revision checks remain. New fields outside the current selection are refused natively with `CLINICAL_FORM_INACTIVE`; existing hidden base and extra values are merged back if a correction omits them. The editor offers current plus stored fields in catalogue order and refuses a blank hidden stored value rather than implying it was removed. To clear such a field, first restore the offering by adding/switching specialty. No value is silently cleared. This retention behavior is deliberate; editing a nonblank hidden value remains supported.
+
+The typed medical API returns current offered fields only to clinicians. `domain/extended.ts`, measurement validation/editor/history, the medical refresh hook and new `MeasurementTrend.tsx` show all stored values with translated units, calculate same-row waist/hip ratio without persisting it, and offer a neutral single-series trend once two dated values exist. The chart loads `react-apexcharts` lazily, follows light/dark mode, uses locale dates/numbers, and always has a readable table. Its optional additional series input supports the later eye-history phase. A refused save retains all typed fields, including a field made inactive while the dialog was open. Focus refresh updates the offering without resetting an open editor.
+
+Added **5 native tests** cover every extended bound and extra-only rows; unknown/base-key extra rejection; hidden-value omission and preserved author/precise timestamp; a save after selection changes and shared offerings; audit rollback and reception refusal; and migration-12 failure/retry with every original ID/author/time/revision/value unchanged. Existing backup coverage now includes decimal waist/hip values, the backup's own selection, and missing extra-column refusal. Added **3 frontend tests** cover every extended bound, correction unions/payload retention, derived-only ratio, zero-inclusive sorted trend data, lazy chart import and table presence. The first TypeScript check caught missing chart callback annotations; these were corrected before the passing rerun.
+
+Phase-2 results: **165 Rust passed, 0 failed, 1 ignored benchmark; 109 frontend passed, 0 failed/skipped; TypeScript passed; lint 0 errors, same 5 existing warnings**. No application screen was opened for this phase; chart rendering, actual desktop focus behavior, Arabic/RTL/dark appearance and restore restart still need disposable-runtime manual verification. No build, dependency installation, version bump, real application-data access or remote Git write occurred. Fields, units and Arabic terminology still require specialty-doctor review; no reference ranges or medical recommendations were introduced. Structured data and backups remain unencrypted.

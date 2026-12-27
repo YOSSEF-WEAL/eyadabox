@@ -8,10 +8,8 @@ import {
   type Measurement,
   type MeasurementInput,
 } from "@/features/medical";
-import {
-  measurementFields,
-  type MeasurementField,
-} from "@/features/medical/domain/types";
+import { catalogue } from "@/features/specialties/catalogue";
+import { correctionFields, measurementValue, measurementPayload } from "@/features/medical/domain/extended";
 import {
   localMeasurementTime,
   measurementInstant,
@@ -19,11 +17,13 @@ import {
 export default function MeasurementEditor({
   patientId,
   existing,
+  offeredFields,
   onSaved,
   onClose,
 }: {
   patientId: string;
   existing?: Measurement;
+  offeredFields: string[];
   onSaved: () => void;
   onClose: () => void;
 }) {
@@ -35,14 +35,14 @@ export default function MeasurementEditor({
     // Minutes are enough on screen; an unchanged time keeps its exact instant.
     localMeasurementTime(initialInstant).slice(0, 16),
   );
-  const [values, setValues] = useState<Record<MeasurementField, string>>(
+  const [values, setValues] = useState<Record<string, string>>(
     () =>
       Object.fromEntries(
-        measurementFields.map((key) => [
+        catalogue.measurements.map(({ key }) => [
           key,
-          existing?.[key] == null ? "" : String(existing[key]),
+          !existing || measurementValue(existing, key) === null ? "" : String(measurementValue(existing, key)),
         ]),
-      ) as Record<MeasurementField, string>,
+      ),
   );
   const [busy, setBusy] = useState(false),
     [error, setError] = useState<string | null>(null);
@@ -50,15 +50,10 @@ export default function MeasurementEditor({
     setBusy(true);
     setError(null);
     try {
-      const input = {
-        measuredAt: measurementInstant(time, initialInstant),
-        ...Object.fromEntries(
-          measurementFields.map((key) => [
-            key,
-            String(values[key]).trim() === "" ? null : Number(values[key]),
-          ]),
-        ),
-      } as MeasurementInput;
+      // A hidden stored field is shown for correction; clearing it is explicit
+      // refusal rather than silently dropping it from an older full-row payload.
+      if (existing && catalogue.measurements.some(({ key }) => !offeredFields.includes(key) && measurementValue(existing, key) !== null && !values[key]?.trim())) throw new Error("MEDICAL_INVALID");
+      const input: MeasurementInput = measurementPayload(measurementInstant(time, initialInstant), values);
       await medicalService.saveMeasurement(patientId, input, existing);
       onSaved();
     } catch (error) {
@@ -66,7 +61,8 @@ export default function MeasurementEditor({
         t(
           error instanceof Error && error.message === "MEDICAL_STALE"
             ? "clinic.medical.stale"
-            : "clinic.medical.measurementError",
+            : error instanceof Error && error.message === "CLINICAL_FORM_INACTIVE"
+              ? "clinic.specialties.measurementUi.selectionChanged" : "clinic.medical.measurementError",
         ),
       );
     } finally {
@@ -107,10 +103,10 @@ export default function MeasurementEditor({
         {t("clinic.medical.measurementHint")}
       </p>
       <div className="grid gap-4 sm:grid-cols-2">
-        {measurementFields.map((key) => (
+        {catalogue.measurements.filter(({ key }) => correctionFields(offeredFields, existing).includes(key) || values[key]?.trim()).map(({ key, label, unit }) => (
           <div key={key}>
             <Label htmlFor={`measurement-${key}`}>
-              {t(`clinic.medical.fields.${key}`)}
+              {t(label)} ({t(unit)})
             </Label>
             <Input
               id={`measurement-${key}`}

@@ -3,6 +3,8 @@ import {
   type MeasurementInput,
   type MedicalProfileInput,
 } from "./types.ts";
+import { catalogue } from "../../specialties/catalogue.ts";
+import { measurementValue } from "./extended.ts";
 export function validateMedicalProfile(
   input: MedicalProfileInput,
 ): MedicalProfileInput {
@@ -35,27 +37,20 @@ export function validateMeasurement(input: MeasurementInput): MeasurementInput {
     date.getUTCFullYear() < 1 ||
     date.toISOString() !== input.measuredAt ||
     (input.systolic === null) !== (input.diastolic === null) ||
-    measurementFields.every((key) => input[key] === null)
+    catalogue.measurements.every((field) => measurementValue(input, field.key) === null)
   )
     throw new Error("MEDICAL_INVALID");
-  const bounds = {
-    systolic: [0, 1000],
-    diastolic: [0, 1000],
-    weightKg: [0, 2000],
-    heightCm: [0, 400],
-    temperatureC: [0, 60],
-    pulse: [0, 1000],
-    glucoseMgDl: [0, 10000],
-  };
-  for (const key of measurementFields) {
-    const value = input[key],
-      range = bounds[key];
+  for (const key of Object.keys(input.extra ?? {})) {
+    if (measurementFields.includes(key as typeof measurementFields[number]) || !catalogue.measurements.some((f) => f.key === key)) throw new Error("MEDICAL_INVALID");
+  }
+  for (const field of catalogue.measurements) {
+    const value = measurementValue(input, field.key);
     if (
       value !== null &&
       (!Number.isFinite(value) ||
-        value < range[0] ||
-        value > range[1] ||
-        ((key === "weightKg" || key === "heightCm") && value === 0))
+        value < field.min ||
+        value > field.max ||
+        (field.exclusiveMin && value === field.min))
     )
       throw new Error("MEDICAL_INVALID");
   }
@@ -68,6 +63,7 @@ export function validateMeasurement(input: MeasurementInput): MeasurementInput {
   return {
     measuredAt: input.measuredAt,
     ...Object.fromEntries(measurementFields.map((key) => [key, input[key]])),
+    extra: { ...input.extra },
   } as MeasurementInput;
 }
 export function bmi(

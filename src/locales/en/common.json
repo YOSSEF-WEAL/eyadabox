@@ -11,6 +11,12 @@
   },
   "clinic": {
     "specialties": {
+      "measurementUi": {
+        "ratio": "Waist-to-hip ratio",
+        "trend": "Measurement trend",
+        "twoValues": "A trend needs at least two dated values.",
+        "selectionChanged": "The specialty changed. Reload the patient before trying again. Your typed values are kept."
+      },
       "options": {
         "right": "Right",
         "left": "Left",

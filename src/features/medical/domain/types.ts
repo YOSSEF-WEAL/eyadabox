@@ -18,7 +18,7 @@ export const measurementFields = [
   "glucoseMgDl",
 ] as const;
 export type MeasurementField = (typeof measurementFields)[number];
-export type MeasurementInput = { measuredAt: string } & Record<
+export type MeasurementInput = { measuredAt: string; extra?: Record<string, number> } & Record<
   MeasurementField,
   number | null
 >;
@@ -31,4 +31,5 @@ export interface Measurement extends MeasurementInput {
 export interface MedicalRecord {
   profile: MedicalProfile;
   measurements: Measurement[];
+  offeredFields: string[];
 }
