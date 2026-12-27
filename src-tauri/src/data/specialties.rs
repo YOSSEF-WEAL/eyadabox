@@ -175,6 +175,19 @@ pub fn active_measurements(db: &Connection) -> Result<Vec<String>> {
         true,
     )
 }
+pub fn current_selection(db: &Connection) -> Result<Selection> {
+    selected(db)
+}
+pub fn active_forms(db: &Connection) -> Result<Vec<String>> {
+    let s = selected(db)?;
+    union(
+        &SelectionInput {
+            primary: s.primary,
+            additional: s.additional,
+        },
+        false,
+    )
+}
 pub fn get(db: &Connection, cache: &Cache) -> Result<Selection> {
     signed_in(db, cache)?;
     selected(db)

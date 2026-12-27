@@ -238,9 +238,9 @@ fn selection_validation_is_native_bounded_unique_and_has_one_primary() {
 #[test]
 fn preview_uses_union_counts_only_hidden_forms_and_never_writes_patient_data() {
     let (mut db, cache) = setup();
-    // Forward-compatible count query uses metadata only, even without values columns.
-    db.execute_batch("CREATE TABLE clinical_courses(template_id TEXT);CREATE TABLE clinical_entries(template_id TEXT);
-      INSERT INTO clinical_courses VALUES ('examination');INSERT INTO clinical_entries VALUES ('examination'),('examination'),('lab_results');").unwrap();
+    // Count metadata on real schema-13 tables, without returning clinical values.
+    db.execute_batch("INSERT INTO clinical_entries(id,patient_id,template_id,template_version,values_json,author_staff_user_id,created_at,updated_at,recorded_at)
+      VALUES ('e1','patient','examination',1,'{\"complaint\":\"PRIVATE_CLINICAL_VALUE\"}','admin','0','0','2026-01-01T00:00:00.000Z'),('e2','patient','examination',1,'{}','admin','0','0','2026-01-01T00:00:00.000Z'),('e3','patient','examination',1,'{}','admin','0','0','2026-01-01T00:00:00.000Z'),('e4','patient','lab_results',1,'{}','admin','0','0','2026-01-01T00:00:00.000Z');").unwrap();
     let before = rows(&db, "SELECT * FROM patients");
     let selected_before = selection_rows(&db);
     let p = preview(&mut db, &cache, input("dental", &[]), 1).unwrap();
@@ -260,6 +260,9 @@ fn preview_uses_union_counts_only_hidden_forms_and_never_writes_patient_data() {
     assert!(!serde_json::to_string(&p)
         .unwrap()
         .contains("PRIVATE_PATIENT_VALUE"));
+    assert!(!serde_json::to_string(&p)
+        .unwrap()
+        .contains("PRIVATE_CLINICAL_VALUE"));
     let p = preview(&mut db, &cache, input("dental", &["general"]), 1).unwrap();
     assert!(p.hidden.is_empty());
     assert_eq!(get(&db, &cache).unwrap().revision, 1);

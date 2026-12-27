@@ -92,30 +92,7 @@ export default function MedicalProfilePanel({
               {error}
             </p>
           )}
-          <dl className="grid gap-4 text-theme-sm sm:grid-cols-2">
-            <div>
-              <dt className="font-medium text-gray-700 dark:text-gray-200">
-                {t("clinic.medical.chronicConditions")}
-              </dt>
-              <dd className="mt-1 whitespace-pre-wrap text-gray-600 dark:text-gray-300">
-                {data.profile.chronicConditions ||
-                  t("clinic.medical.notRecorded")}
-              </dd>
-            </div>
-            <div>
-              <dt className="font-medium text-gray-700 dark:text-gray-200">
-                {t("clinic.medical.currentMedications")}
-              </dt>
-              <dd className="mt-1 whitespace-pre-wrap text-gray-600 dark:text-gray-300">
-                {data.profile.currentMedications ||
-                  t("clinic.medical.notRecorded")}
-              </dd>
-            </div>
-          </dl>
           <div className="flex flex-wrap gap-3">
-            <Button size="sm" variant="outline" onClick={profile.openModal}>
-              {t("clinic.medical.editProfile")}
-            </Button>
             <Button
               size="sm"
               onClick={() => {
@@ -206,6 +183,31 @@ export default function MedicalProfilePanel({
             )}
           </ul>
           <MeasurementTrend measurements={data.measurements} />
+          <h3 className="font-semibold text-gray-800 dark:text-gray-200">{t("clinic.medical.title")}</h3>
+          <dl className="grid gap-4 text-theme-sm sm:grid-cols-2">
+            <div>
+              <dt className="font-medium text-gray-700 dark:text-gray-200">
+                {t("clinic.medical.chronicConditions")}
+              </dt>
+              <dd className="mt-1 whitespace-pre-wrap text-gray-600 dark:text-gray-300">
+                {data.profile.chronicConditions ||
+                  t("clinic.medical.notRecorded")}
+              </dd>
+            </div>
+            <div>
+              <dt className="font-medium text-gray-700 dark:text-gray-200">
+                {t("clinic.medical.currentMedications")}
+              </dt>
+              <dd className="mt-1 whitespace-pre-wrap text-gray-600 dark:text-gray-300">
+                {data.profile.currentMedications ||
+                  t("clinic.medical.notRecorded")}
+              </dd>
+            </div>
+          </dl>
+          <div>            <Button size="sm" variant="outline" onClick={profile.openModal}>
+              {t("clinic.medical.editProfile")}
+            </Button>
+</div>
           <Modal
             isOpen={profile.isOpen}
             onClose={profile.closeModal}

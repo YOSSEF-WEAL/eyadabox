@@ -7,6 +7,8 @@ import PrivateNotesPanel from "@/components/private-notes/PrivateNotesPanel";
 import PatientAttachmentsPanel from "@/components/attachments/PatientAttachmentsPanel";
 import AllergyBanner from "@/components/medical/AllergyBanner";
 import MedicalProfilePanel from "@/components/medical/MedicalProfilePanel";
+import ClinicalRecordsPanel, { EarlierRecords } from "@/components/clinical/ClinicalRecordsPanel";
+import { useClinicalRecords } from "@/hooks/useClinicalRecords";
 import { useMedicalRecord } from "@/hooks/useMedicalRecord";
 import { Modal } from "@/components/ui/modal";
 import {
@@ -52,6 +54,7 @@ export default function PatientDetails() {
   const medical = useMedicalRecord(
     patient && patient.id === patientId ? patient.id : undefined,
   );
+  const clinical = useClinicalRecords(patient && patient.id === patientId ? patient.id : undefined);
 
   const practitionerNames = useMemo(
     () =>
@@ -318,10 +321,11 @@ export default function PatientDetails() {
                   {patient.notes || t("clinic.patients.noNotes")}
                 </p>
               </div>
-              <PrivateNotesPanel
+              <div id="patient-confidential-notes"><PrivateNotesPanel
                 patientId={patient.id}
                 isArchived={patient.archivedAt !== null}
-              />
+              /></div>
+              {clinical.allowed && <ClinicalRecordsPanel key={clinical.sessionKey} patientId={patient.id} page={clinical.active} failed={clinical.failed} appointments={appointments} offset={clinical.offset} setOffset={clinical.setOffset} reload={clinical.reload} onSaved={() => { void medical.reload(); }} />}
               {medical.allowed && (
                 <MedicalProfilePanel
                   key={patient.id}
@@ -337,6 +341,7 @@ export default function PatientDetails() {
                 patientId={patient.id}
                 appointments={appointments}
               />
+              {clinical.allowed && <EarlierRecords page={clinical.earlier} offset={clinical.earlierOffset} setOffset={clinical.setEarlierOffset} />}
 
               <div className="mt-8">
                 <div className="flex items-center gap-2">

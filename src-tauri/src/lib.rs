@@ -13,7 +13,7 @@ use tauri_plugin_dialog::DialogExt;
 
 const MAX_LOGIN_FAILURES: i64 = 5;
 const LOCK_SECONDS: u64 = 15 * 60;
-const CURRENT_SCHEMA_VERSION: i64 = 12;
+const CURRENT_SCHEMA_VERSION: i64 = 13;
 // Oldest schema whose backups can be restored; initialization then applies the later migrations.
 const MIN_RESTORABLE_SCHEMA_VERSION: i64 = 4;
 const PRIVATE_NOTES_TABLES: [&str; 4] = ["private_notes_keyring", "private_notes_recovery", "private_notes_grants", "patient_private_notes"];
@@ -458,6 +458,14 @@ fn validate_restore_candidate(path: &Path, reference: Option<&BTreeMap<i64, Vec<
   if newest >= 11 && (!sqlite_table_exists(&db,"clinic_specialties")? || !sqlite_column_exists(&db,"clinic_settings","specialties_revision")?) { return Err("RESTORE_INCOMPATIBLE_SCHEMA".into()); }
   if newest >= 11 { for column in ["specialty_id","is_primary","position"] { if !sqlite_column_exists(&db,"clinic_specialties",column)? { return Err("RESTORE_INCOMPATIBLE_SCHEMA".into()); } } }
   if newest >= 12 && !sqlite_column_exists(&db,"patient_measurements","extra_json")? { return Err("RESTORE_INCOMPATIBLE_SCHEMA".into()); }
+  if newest >= 13 {
+    for table in ["clinical_courses","clinical_entries"] {
+      if !sqlite_table_exists(&db,table)? { return Err("RESTORE_INCOMPATIBLE_SCHEMA".into()); }
+      for column in ["id","patient_id","template_id","template_version","values_json","author_staff_user_id","revision","created_at","updated_at"] { if !sqlite_column_exists(&db,table,column)? { return Err("RESTORE_INCOMPATIBLE_SCHEMA".into()); } }
+    }
+    for column in ["status","started_on","ended_on"] { if !sqlite_column_exists(&db,"clinical_courses",column)? { return Err("RESTORE_INCOMPATIBLE_SCHEMA".into()); } }
+    for column in ["recorded_at","course_id","appointment_id"] { if !sqlite_column_exists(&db,"clinical_entries",column)? { return Err("RESTORE_INCOMPATIBLE_SCHEMA".into()); } }
+  }
   for version in 1..=newest {
     match rows.get(&version) {
       Some((true, _)) => {}
@@ -885,6 +893,11 @@ pub fn run() {
       data::specialties::specialties_get,
       data::specialties::specialties_preview,
       data::specialties::specialties_save,
+      data::clinical::clinical_records_list,
+      data::clinical::clinical_course_save,
+      data::clinical::clinical_entry_save,
+      data::clinical::clinical_course_delete,
+      data::clinical::clinical_entry_delete,
       sign_in,
       sign_out,
       current_user,
