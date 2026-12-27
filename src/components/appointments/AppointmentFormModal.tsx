@@ -252,6 +252,12 @@ function Form({
               onChange={(e) => {
                 timeOff.clear();
                 setSeriesMode(e.target.checked);
+                if (
+                  e.target.checked &&
+                  form.status !== "scheduled" &&
+                  form.status !== "confirmed"
+                )
+                  setValue("status", "scheduled");
               }}
             />
             {t("clinic.series.enable")}
@@ -329,11 +335,12 @@ function Form({
               className="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 text-sm text-gray-800 shadow-theme-xs dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
             >
               {statuses
-                .filter(
-                  (status) =>
-                    !appointment?.seriesId ||
-                    status !== "cancelled" ||
-                    appointment?.status === "cancelled",
+                .filter((status) =>
+                  seriesMode
+                    ? status === "scheduled" || status === "confirmed"
+                    : !appointment?.seriesId ||
+                      status !== "cancelled" ||
+                      appointment?.status === "cancelled",
                 )
                 .map((status) => (
                   <option key={status} value={status}>
@@ -431,7 +438,8 @@ function Form({
       {seriesMode &&
         (canonicalInput && canonicalInput.patientId && onSeriesSaved ? (
           <SeriesBuilder
-            key={JSON.stringify(canonicalInput)}
+            // Other fields only invalidate the review; reviewed date edits must survive them.
+            key={canonicalInput.startsAt}
             base={canonicalInput}
             onSaved={onSeriesSaved}
             onBusyChange={setSeriesBusy}

@@ -176,3 +176,15 @@ Changed areas: additive migrations 0006–0010; native registry/restore/cleanup/
 Final common checks: `npx tsc --noEmit -p tsconfig.app.json` passed; `npm test` passed **101 tests**, none skipped/failed; `npm run lint` passed with **0 errors and the same 5 pre-existing warnings** in the language/sidebar/theme/auth context exports. The final ordinary Rust run passed **146 tests**, 0 failed and **1 deliberately ignored benchmark**; that benchmark ran separately and passed **1 test**. Its measured snapshot/list results and cleanup are recorded above. Protected migrations/dependencies/CSP/capability comparisons and `git diff --check` pass. All verification used temporary or in-memory data; `.mece/` and real `com.eyadabox.clinicdesk` data are untouched. No build, packaging, app launch, dependency installation, push, merge, tag or release/version change was performed.
 
 Not verified: actual native picker/save dialogs, desktop responsiveness/rendering, visual RTL/dark layouts, print preview, app restart after restore/factory reset, real-world clinic data and production performance. These require the disposable-runtime manual checklist, not a release build. No product decision is currently blocking the implementation; timezone/DST behavior, decimal byte limits, plaintext storage, historical-backup retention and best-effort external-copy auditing are documented above.
+
+## Review follow-up
+
+Fixed after reviewing the five phases:
+
+- Attachments: phone photos/PDFs with extra bytes after the normal end marker are accepted; truncated files are still refused.
+- Repeated appointments: a series starts only as scheduled or confirmed. Previously future dates could be saved as arrived and enter the queue. Typing a reason no longer discards reviewed dates; dates show the weekday without seconds or time zone.
+- Measurements: a time more than five minutes in the future is refused; editing another field keeps the exact original time.
+- Queue: visits left as arrived from an earlier day (over eight hours old) move to a collapsed "left open" group. A clinic working past midnight keeps its current patients.
+- Backups: returning to the window no longer clears an export or import result.
+
+Checks after the fixes: 149 Rust tests passed with the 500 MB test ignored, 102 frontend tests passed, type checking passed, and lint reported 0 errors with the 5 known warnings. The new screens have not been tried in a running application.

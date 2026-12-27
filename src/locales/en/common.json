@@ -155,11 +155,13 @@
     },
     "queue": {
       "title": "Waiting",
-      "description": "Today’s appointments and all unresolved arrivals, including earlier days. Refreshes while this page is visible.",
+      "description": "Today’s appointments and the patients who have arrived. Refreshes while this page is visible.",
+      "leftOpenHint": "Visits left open from earlier days ({count}). Mark them completed or no-show.",
       "groups": {
         "waiting": "Waiting ({count})",
         "room": "In the room ({count})",
-        "expected": "Expected today ({count})"
+        "expected": "Expected today ({count})",
+        "leftOpen": "Left open from earlier days ({count})"
       },
       "practitioner": "Practitioner",
       "scheduled": "Scheduled time",

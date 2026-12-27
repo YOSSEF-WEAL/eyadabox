@@ -161,7 +161,11 @@ export default function SeriesBuilder({ base, onSaved, onBusyChange }: Props) {
   };
   const formatter = new Intl.DateTimeFormat(
     i18n.language === "ar" ? "ar-EG" : "en-GB",
-    { dateStyle: "medium", timeStyle: "long" },
+    { dateStyle: "full", timeStyle: "short" },
+  );
+  const endFormatter = new Intl.DateTimeFormat(
+    i18n.language === "ar" ? "ar-EG" : "en-GB",
+    { timeStyle: "short" },
   );
   return (
     <section className="mt-6 space-y-4 rounded-xl border border-gray-200 p-4 dark:border-gray-700">
@@ -275,8 +279,7 @@ export default function SeriesBuilder({ base, onSaved, onBusyChange }: Props) {
                   </label>
                   <Input
                     type="datetime-local"
-                    step={0.001}
-                    value={d.localStart}
+                    value={d.localStart.replace(/:00\.000$/, "")}
                     disabled={busy || !d.include}
                     onChange={(e) => {
                       reset();
@@ -294,7 +297,8 @@ export default function SeriesBuilder({ base, onSaved, onBusyChange }: Props) {
                       {builtRow.visit && (
                         <p>
                           {formatter.format(new Date(builtRow.visit.startsAt))}{" "}
-                          — {formatter.format(new Date(builtRow.visit.endsAt))}
+                          —{" "}
+                          {endFormatter.format(new Date(builtRow.visit.endsAt))}
                         </p>
                       )}
                       {builtRow.invalid && (
@@ -304,7 +308,13 @@ export default function SeriesBuilder({ base, onSaved, onBusyChange }: Props) {
                       )}
                       {row && (
                         <>
-                          <p>
+                          <p
+                            className={
+                              row.error || row.conflict
+                                ? "font-medium text-error-600 dark:text-error-400"
+                                : undefined
+                            }
+                          >
                             {row.error
                               ? t(seriesErrorKey(row.error))
                               : row.conflict

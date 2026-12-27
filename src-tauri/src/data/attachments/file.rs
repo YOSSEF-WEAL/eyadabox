@@ -48,8 +48,10 @@ impl Kind {
     }
 }
 // Bounded structural signatures, not a full image/PDF decoder. HTML/SVG/executables are never accepted.
+// Phones append metadata after the picture data, so an image end marker is looked for in the whole
+// file (`complete`) instead of being required as its last bytes.
 fn detect(head: &[u8], tail: &[u8], size: u64) -> Result<Kind> {
-    if head.starts_with(&[255, 216, 255]) && tail.ends_with(&[255, 217]) && size >= 5 {
+    if head.starts_with(&[255, 216, 255]) && size >= 5 {
         return Ok(Kind::Jpeg);
     }
     if head.len() >= 33
@@ -57,7 +59,6 @@ fn detect(head: &[u8], tail: &[u8], size: u64) -> Result<Kind> {
         && head[8..16] == *b"\0\0\0\rIHDR"
         && head[16..20] != [0; 4]
         && head[20..24] != [0; 4]
-        && tail.ends_with(b"\0\0\0\0IEND\xaeB`\x82")
     {
         return Ok(Kind::Png);
     }
@@ -65,21 +66,30 @@ fn detect(head: &[u8], tail: &[u8], size: u64) -> Result<Kind> {
         && &head[..4] == b"RIFF"
         && &head[8..12] == b"WEBP"
         && matches!(&head[12..16], b"VP8 " | b"VP8L" | b"VP8X")
-        && u32::from_le_bytes(head[4..8].try_into().unwrap()) as u64 + 8 == size
+        && u32::from_le_bytes(head[4..8].try_into().unwrap()) as u64 + 8 <= size
     {
         return Ok(Kind::Webp);
     }
-    let trimmed = tail.trim_ascii_end();
     if head.len() >= 8
         && head.starts_with(b"%PDF-")
         && matches!(head[5], b'1' | b'2')
         && head[6] == b'.'
         && head[7].is_ascii_digit()
-        && trimmed.ends_with(b"%%EOF")
+        && contains(tail, b"%%EOF")
     {
         return Ok(Kind::Pdf);
     }
     Err("ATTACHMENT_TYPE".into())
+}
+fn contains(bytes: &[u8], marker: &[u8]) -> bool {
+    bytes.windows(marker.len()).any(|part| part == marker)
+}
+fn complete(kind: Kind, bytes: &[u8]) -> bool {
+    match kind {
+        Kind::Jpeg => contains(&bytes[3..], &[255, 217]),
+        Kind::Png => contains(bytes, b"\0\0\0\0IEND\xaeB`\x82"),
+        Kind::Webp | Kind::Pdf => true,
+    }
 }
 pub struct Loaded {
     pub kind: Kind,
@@ -142,6 +152,9 @@ pub fn read(path: &Path) -> Result<Loaded> {
         )? != kind
     {
         return Err("ATTACHMENT_FILE_CHANGED".into());
+    }
+    if !complete(kind, &bytes) {
+        return Err("ATTACHMENT_TYPE".into());
     }
     Ok(Loaded { kind, bytes })
 }

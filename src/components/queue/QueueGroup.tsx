@@ -3,7 +3,7 @@ import Button from "@/components/ui/button/Button";
 import type { QueueRow, QueueAction } from "@/features/queue";
 import { elapsedMinutes } from "@/features/queue/domain/queue";
 interface Props {
-  kind: "waiting" | "room" | "expected";
+  kind: "waiting" | "room" | "expected" | "leftOpen";
   rows: QueueRow[];
   now: Date;
   busy: boolean;
@@ -55,7 +55,7 @@ export default function QueueGroup({ kind, rows, now, busy, onAction }: Props) {
                       {date.format(new Date(row.startsAt))}
                     </dd>
                   </div>
-                  {kind !== "expected" && (
+                  {(kind === "waiting" || kind === "room") && (
                     <div>
                       <dt className="text-gray-500 dark:text-gray-400">
                         {t("clinic.queue.elapsed")}
@@ -88,17 +88,22 @@ export default function QueueGroup({ kind, rows, now, busy, onAction }: Props) {
                     </Button>
                   ) : (
                     <>
-                      <Button
-                        size="sm"
-                        disabled={busy}
-                        onClick={() =>
-                          onAction(row, kind === "waiting" ? "call" : "return")
-                        }
-                      >
-                        {t(
-                          `clinic.queue.actions.${kind === "waiting" ? "call" : "return"}`,
-                        )}
-                      </Button>
+                      {kind !== "leftOpen" && (
+                        <Button
+                          size="sm"
+                          disabled={busy}
+                          onClick={() =>
+                            onAction(
+                              row,
+                              kind === "waiting" ? "call" : "return",
+                            )
+                          }
+                        >
+                          {t(
+                            `clinic.queue.actions.${kind === "waiting" ? "call" : "return"}`,
+                          )}
+                        </Button>
+                      )}
                       <Button
                         variant="outline"
                         size="sm"

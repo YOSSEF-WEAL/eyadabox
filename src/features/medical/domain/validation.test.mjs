@@ -113,6 +113,7 @@ test("correcting values preserves the original measured instant and milliseconds
     const local = localMeasurementTime(original);
     assert.equal(local, "2024-11-03T01:30:15.123");
     assert.equal(measurementInstant(local, original), original);
+    assert.equal(measurementInstant(local.slice(0, 16), original), original);
     assert.equal(
       measurementInstant("2024-11-03T02:00:00.000", original),
       "2024-11-03T07:00:00.000Z",

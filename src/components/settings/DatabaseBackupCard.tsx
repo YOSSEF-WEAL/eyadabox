@@ -56,7 +56,7 @@ export default function DatabaseBackupCard() {
     [t],
   );
 
-  const load = useCallback(() => {
+  const load = useCallback((keepNotice = false) => {
     const requestId = ++loadRequestIdRef.current;
     return Promise.all([backupService.listBackups(), attachmentService.total()])
       .then(([items, bytes]) => {
@@ -68,10 +68,10 @@ export default function DatabaseBackupCard() {
             ? current
             : (items[0]?.name ?? ""),
         );
-        setNotice(null);
+        if (!keepNotice) setNotice(null);
       })
       .catch(() => {
-        if (requestId === loadRequestIdRef.current)
+        if (requestId === loadRequestIdRef.current && !keepNotice)
           setNotice({ tone: "error", text: t("clinic.backups.error") });
       })
       .finally(() => {
@@ -84,7 +84,8 @@ export default function DatabaseBackupCard() {
     if (!isTauriRuntime()) return;
     void load();
     const focus = () => {
-      void load();
+      // Native dialogs return focus too; a refresh must not erase their result.
+      void load(true);
     };
     window.addEventListener("focus", focus);
     return () => {

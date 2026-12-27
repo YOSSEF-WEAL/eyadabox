@@ -62,10 +62,8 @@ fn reviews(db: &Connection, base: &AppointmentInput, visits: &[Visit]) -> Result
         .map_err(unavailable)?;
     text(&base.patient_id, 200, true)?;
     text(&base.practitioner_id, 200, true)?;
-    if !matches!(
-        base.status.as_str(),
-        "scheduled" | "confirmed" | "arrived" | "completed" | "no_show" | "cancelled"
-    ) {
+    // A series is planned ahead: future visits cannot already have arrived, finished or been missed.
+    if !matches!(base.status.as_str(), "scheduled" | "confirmed") {
         return Err("DATA_INVALID".into());
     }
     let eligible:bool=db.query_row("SELECT EXISTS(SELECT 1 FROM patients WHERE id=?1 AND archived_at IS NULL) AND EXISTS(SELECT 1 FROM practitioners WHERE id=?2 AND is_active=1)",params![base.patient_id,base.practitioner_id],|r|r.get(0)).map_err(unavailable)?;
@@ -114,31 +112,19 @@ fn reviews(db: &Connection, base: &AppointmentInput, visits: &[Visit]) -> Result
             });
             continue;
         }
-        let cancelled = base.status == "cancelled";
-        let existing: bool = if cancelled {
-            false
-        } else {
-            db.query_row("SELECT EXISTS(SELECT 1 FROM appointments WHERE practitioner_id=?1 AND status<>'cancelled' AND starts_at<?3 AND ?2<ends_at)",params![base.practitioner_id,visit.starts_at,visit.ends_at],|r|r.get(0)).map_err(unavailable)?
-        };
-        let within_batch = !cancelled
-            && visits.iter().enumerate().any(|(j, other)| {
-                j != index
-                    && valid_instant(&other.starts_at)
-                    && valid_instant(&other.ends_at)
-                    && other.starts_at < other.ends_at
-                    && other.starts_at < visit.ends_at
-                    && visit.starts_at < other.ends_at
-            });
-        let (outside, clock) = if cancelled {
-            (false, false)
-        } else {
-            hours(db, &base.practitioner_id, &visit.starts_at, &visit.ends_at)?
-        };
-        let time_off = if cancelled {
-            vec![]
-        } else {
-            super::time_off::matching(db, &base.practitioner_id, &visit.starts_at, &visit.ends_at)?
-        };
+        let existing: bool = db.query_row("SELECT EXISTS(SELECT 1 FROM appointments WHERE practitioner_id=?1 AND status<>'cancelled' AND starts_at<?3 AND ?2<ends_at)",params![base.practitioner_id,visit.starts_at,visit.ends_at],|r|r.get(0)).map_err(unavailable)?;
+        let within_batch = visits.iter().enumerate().any(|(j, other)| {
+            j != index
+                && valid_instant(&other.starts_at)
+                && valid_instant(&other.ends_at)
+                && other.starts_at < other.ends_at
+                && other.starts_at < visit.ends_at
+                && visit.starts_at < other.ends_at
+        });
+        let (outside, clock) =
+            hours(db, &base.practitioner_id, &visit.starts_at, &visit.ends_at)?;
+        let time_off =
+            super::time_off::matching(db, &base.practitioner_id, &visit.starts_at, &visit.ends_at)?;
         result.push(Review {
             index,
             starts_at: visit.starts_at.clone(),

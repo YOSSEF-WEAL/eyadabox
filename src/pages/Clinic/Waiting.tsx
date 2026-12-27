@@ -37,7 +37,10 @@ export default function Waiting() {
       active = false;
     };
   }, [t]);
-  const groups = useMemo(() => queueGroups(queue.rows), [queue.rows]);
+  const groups = useMemo(() => queueGroups(queue.rows, queue.now), [
+    queue.rows,
+    queue.now,
+  ]);
   const act = async (
     row: QueueRow,
     action: QueueAction,
@@ -156,6 +159,22 @@ export default function Waiting() {
           onAction={(...args) => void act(...args)}
         />
       </div>
+      {groups.leftOpen.length > 0 && (
+        <details className="mt-6">
+          <summary className="cursor-pointer text-theme-sm font-medium text-gray-700 dark:text-gray-200">
+            {t("clinic.queue.leftOpenHint", { count: groups.leftOpen.length })}
+          </summary>
+          <div className="mt-4">
+            <QueueGroup
+              kind="leftOpen"
+              rows={groups.leftOpen}
+              now={queue.now}
+              busy={busy}
+              onAction={(...args) => void act(...args)}
+            />
+          </div>
+        </details>
+      )}
     </>
   );
 }

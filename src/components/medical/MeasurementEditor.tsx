@@ -31,7 +31,10 @@ export default function MeasurementEditor({
   const [initialInstant] = useState(
     () => existing?.measuredAt ?? new Date().toISOString(),
   );
-  const [time, setTime] = useState(() => localMeasurementTime(initialInstant));
+  const [time, setTime] = useState(() =>
+    // Minutes are enough on screen; an unchanged time keeps its exact instant.
+    localMeasurementTime(initialInstant).slice(0, 16),
+  );
   const [values, setValues] = useState<Record<MeasurementField, string>>(
     () =>
       Object.fromEntries(
@@ -94,7 +97,6 @@ export default function MeasurementEditor({
         <Input
           id="measurement-time"
           type="datetime-local"
-          step={0.001}
           value={time}
           onChange={(e) => setTime(e.target.value)}
           disabled={busy}

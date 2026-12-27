@@ -192,6 +192,27 @@ fn measurement_validation_requires_values_paired_pressure_and_finite_input_witho
     assert!(serde_json::from_value::<MeasurementInput>(json).is_err());
 }
 #[test]
+fn measurements_cannot_be_dated_in_the_future() {
+    let (mut db, cache) = setup();
+    let at = |offset: &str| -> String {
+        db.query_row(
+            "SELECT strftime('%Y-%m-%dT%H:%M:%fZ','now',?1)",
+            [offset],
+            |r| r.get(0),
+        )
+        .unwrap()
+    };
+    let (tomorrow, now) = (at("+1 day"), at("+0 days"));
+    let mut input = measurement();
+    input.measured_at = tomorrow;
+    assert_eq!(
+        save_measurement(&mut db, &cache, "patient".into(), None, None, input.clone()).unwrap_err(),
+        "MEDICAL_INVALID"
+    );
+    input.measured_at = now;
+    save_measurement(&mut db, &cache, "patient".into(), None, None, input).unwrap();
+}
+#[test]
 fn only_author_or_admin_can_correct_delete_and_authorship_is_preserved() {
     let (mut db, cache) = setup();
     session(&db, "a");

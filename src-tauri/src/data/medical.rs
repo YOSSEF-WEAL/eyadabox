@@ -206,6 +206,17 @@ pub fn save_measurement(
     let actor = clinician(&tx, cache)?;
     patient_exists(&tx, &patient_id)?;
     validate_measurement(&input)?;
+    // A mistyped future date would stay on top of the history. Allow for a small clock correction.
+    let future: bool = tx
+        .query_row(
+            "SELECT ?1>strftime('%Y-%m-%dT%H:%M:%fZ','now','+5 minutes')",
+            [&input.measured_at],
+            |r| r.get(0),
+        )
+        .map_err(unavailable)?;
+    if future {
+        return Err("MEDICAL_INVALID".into());
+    }
     let stamp = stamp(&tx)?;
     let record_id = if let Some(id) = &id_value {
         text(id, 200, true)?;

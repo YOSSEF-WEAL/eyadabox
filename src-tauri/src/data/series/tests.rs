@@ -206,8 +206,7 @@ fn time_off_and_working_hours_need_explicit_fresh_confirmations() {
 #[test]
 fn failure_midway_and_final_audit_failure_roll_back_series_visits_queue_and_audits() {
     let (mut db, cache) = setup();
-    let mut b = base();
-    b.status = "arrived".into();
+    let b = base();
     let dates = visits(&db, 2);
     db.execute_batch("CREATE TRIGGER reject_second BEFORE INSERT ON appointments WHEN NEW.starts_at='2026-07-11T10:00:00.000Z' BEGIN SELECT RAISE(ABORT,'test'); END;").unwrap();
     let result = save(&mut db, &cache, b.clone(), dates.clone()).unwrap();
@@ -367,10 +366,14 @@ fn cleanup_removes_series_with_no_children_and_rolls_back_failures_with_every_ne
 {
     for action in ["appointments", "patients", "practitioners", "operational"] {
         let (mut db, cache) = setup();
-        let mut b = base();
-        b.status = "arrived".into();
         let v = visits(&db, 2);
-        save(&mut db, &cache, b, v).unwrap();
+        let saved = save(&mut db, &cache, base(), v).unwrap();
+        for id in &saved.appointment_ids {
+            db.execute("UPDATE appointments SET status='arrived' WHERE id=?1", [id])
+                .unwrap();
+            super::super::queue::sync(&db, id, "arrived").unwrap();
+        }
+        assert_eq!(count(&db, "appointment_queue"), 2);
         crate::delete_clinic_data_core(&mut db, &cache, action).unwrap();
         assert_eq!(count(&db, "appointment_series"), 0);
         assert_eq!(count(&db, "appointment_queue"), 0);
@@ -487,4 +490,23 @@ fn backup_restores_series_links_and_requires_the_versioned_table_and_column() {
         crate::validate_restore_candidate(&backup, None).unwrap_err(),
         "RESTORE_INCOMPATIBLE_SCHEMA"
     );
+}
+#[test]
+fn a_series_cannot_start_as_arrived_finished_missed_or_cancelled() {
+    let (mut db, cache) = setup();
+    for status in ["arrived", "completed", "no_show", "cancelled"] {
+        let mut b = base();
+        b.status = status.into();
+        let v = visits(&db, 2);
+        assert_eq!(
+            preview(&mut db, &cache, b.clone(), v.clone()).unwrap_err(),
+            "DATA_INVALID"
+        );
+        assert_eq!(save(&mut db, &cache, b, v).unwrap_err(), "DATA_INVALID");
+    }
+    assert_eq!(count(&db, "appointments"), 0);
+    let mut b = base();
+    b.status = "confirmed".into();
+    let v = visits(&db, 2);
+    assert!(save(&mut db, &cache, b, v).unwrap().failures.is_empty());
 }

@@ -137,6 +137,26 @@ fn content_signatures_extensions_and_data_urls_are_native_and_bounded() {
     );
 }
 #[test]
+fn phone_files_with_trailing_metadata_are_accepted_but_truncated_images_are_not() {
+    let w = Workspace::new();
+    for (ext, mut bytes, kind) in formats() {
+        bytes.extend_from_slice(b"\0\0SEFHphone metadataSEFT");
+        let loaded = file::read(&w.file(&format!("phone.{ext}"), &bytes)).unwrap();
+        assert_eq!(loaded.kind, kind);
+        assert_eq!(loaded.bytes, bytes);
+    }
+    for (name, bytes) in [
+        ("cut.jpg", vec![255, 216, 255, 224, 0, 2, 1, 1]),
+        ("cut.png", png()[..50].to_vec()),
+        ("cut.webp", formats()[2].1[..20].to_vec()),
+    ] {
+        assert_eq!(
+            file::read(&w.file(name, &bytes)).err().unwrap(),
+            "ATTACHMENT_TYPE"
+        );
+    }
+}
+#[test]
 fn empty_disguised_truncated_and_oversized_files_are_refused_before_full_reads() {
     let w = Workspace::new();
     for bytes in [
