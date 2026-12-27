@@ -16,6 +16,17 @@ export function meaningful(value: unknown): boolean {
 export function fieldOffered(field: CatalogueField, selection: SpecialtySelection): boolean {
   return !field.retired && (!field.specialties || field.specialties.some((id) => [selection.primary, ...selection.additional].includes(id)));
 }
+// A clinic with several specialties gets every specialty's suggestions once.
+export function formSuggestions(form: CatalogueForm, selection: SpecialtySelection): Record<string, string[]> {
+  const merged: Record<string, string[]> = {};
+  for (const id of [selection.primary, ...selection.additional]) for (const [field, keys] of Object.entries(form.suggestions?.[id] ?? {})) merged[field] = [...new Set([...(merged[field] ?? []), ...keys])];
+  return merged;
+}
+// Stored JSON has no reading order; history follows the form, unknown keys last.
+export function orderedValues(fields: CatalogueField[], values: Record<string, unknown>): Array<[string, unknown]> {
+  const position = (key: string) => { const index = fields.findIndex((f) => f.key === key); return index < 0 ? fields.length : index; };
+  return Object.entries(values).filter(([, value]) => meaningful(value)).sort(([a], [b]) => position(a) - position(b));
+}
 export function formLabel(form: CatalogueForm, selection: SpecialtySelection): string {
   return form.specialtyLabels?.[selection.primary] ?? form.label;
 }

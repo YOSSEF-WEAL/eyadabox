@@ -33,9 +33,7 @@ export default function GenericFields({ fields, values, existing = {}, onChange,
   const { t } = useTranslation();
   const visible = fields.filter((f) => (fieldOffered(f, selection) && (!f.whenClosed || status === "closed")) || meaningful(existing[f.key]) || meaningful(values[f.key]));
   const chunks = Array.from({ length: Math.ceil(visible.length / 8) }, (_, index) => visible.slice(index * 8, index * 8 + 8));
-  return <div className="space-y-4">{chunks.map((chunk, group) => <details key={group} open className="rounded-lg border border-gray-200 p-3 dark:border-gray-700">
-    <summary className="cursor-pointer font-medium text-gray-800 dark:text-gray-200">{t("clinic.clinical.fieldGroup", { first: group * 8 + 1, last: group * 8 + chunk.length })}</summary>
-    <div className="mt-4 grid gap-4 sm:grid-cols-2">{chunk.map((field) => {
+  const grid = (chunk: CatalogueField[]) => <div className="grid gap-4 sm:grid-cols-2">{chunk.map((field) => {
       const key = field.key, value = values[key], fieldId = `${id}-${key}`;
       const locked = disabled || !fieldOffered(field, selection) || (!!field.whenClosed && status !== "closed");
       if (field.type === "rows") {
@@ -55,6 +53,11 @@ export default function GenericFields({ fields, values, existing = {}, onChange,
         {locked && !disabled && <p className="mb-1 text-theme-xs text-gray-500 dark:text-gray-400">{t("clinic.clinical.keptField")}</p>}
         <FieldControl field={field} value={value} onChange={(next) => onChange({ ...values, [key]: next })} id={fieldId} disabled={locked} suggestions={suggestions[`${path}${key}`]} />
       </div>;
-    })}</div>
+    })}</div>;
+  // Only long forms need collapsible groups.
+  if (chunks.length <= 1) return grid(visible);
+  return <div className="space-y-4">{chunks.map((chunk, group) => <details key={group} open className="rounded-lg border border-gray-200 p-3 dark:border-gray-700">
+    <summary className="mb-4 cursor-pointer font-medium text-gray-800 dark:text-gray-200">{t("clinic.clinical.fieldGroup", { first: group * 8 + 1, last: group * 8 + chunk.length })}</summary>
+    {grid(chunk)}
   </details>)}</div>;
 }

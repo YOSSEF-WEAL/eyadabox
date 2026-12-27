@@ -364,7 +364,8 @@ fn native_values_reject_unknown_wrong_types_extra_keys_rows_limits_and_malformed
         r#"{"complaint":"x"}"#,
         None,
         &specialties::current_selection(&db).unwrap(),
-        None
+        None,
+        false
     )
     .is_err());
     assert_eq!(count(&db, "clinical_entries"), 0);
@@ -786,4 +787,65 @@ fn dental_stages_sessions_lab_rows_and_real_counts_are_preserved_and_validate_li
         )
     )
     .is_err());
+}
+#[test]
+fn measurements_are_optional_and_a_measurement_only_visit_is_saved_and_correctable() {
+    let (mut db, cache) = setup();
+    select(&mut db, &cache, "cardiology", &["nutrition"]);
+    save_entry(
+        &mut db,
+        &cache,
+        None,
+        None,
+        entry("cardiac_investigation", r#"{"type":"echocardiogram"}"#),
+    )
+    .unwrap();
+    assert_eq!(count(&db, "patient_measurements"), 0);
+    let empty = entry("nutrition_followup", "{}");
+    assert_eq!(
+        save_entry(&mut db, &cache, None, None, empty.clone()).unwrap_err(),
+        "CLINICAL_INVALID"
+    );
+    let mut weighed = empty.clone();
+    weighed.measurement = Some(measurement(&["weightKg".into()]));
+    let id = save_entry(&mut db, &cache, None, None, weighed).unwrap();
+    assert_eq!(count(&db, "patient_measurements"), 1);
+    save_entry(&mut db, &cache, Some(id.clone()), Some(1), empty.clone()).unwrap();
+    let filled = entry("nutrition_followup", r#"{"adherence":5}"#);
+    save_entry(&mut db, &cache, Some(id.clone()), Some(2), filled).unwrap();
+    assert_eq!(
+        save_entry(&mut db, &cache, Some(id), Some(3), empty).unwrap_err(),
+        "CLINICAL_INVALID"
+    );
+    let mut required = entry("cardiac_investigation", "{}");
+    required.measurement = Some(measurement(&["pulse".into()]));
+    assert_eq!(
+        save_entry(&mut db, &cache, None, None, required).unwrap_err(),
+        "CLINICAL_INVALID"
+    );
+    assert_eq!(count(&db, "patient_measurements"), 1);
+}
+#[test]
+fn mistyped_future_record_time_is_refused_but_an_unchanged_stored_time_stays_correctable() {
+    let (mut db, cache) = setup();
+    select(&mut db, &cache, "dental", &[]);
+    let json = r#"{"tooth":"11","status":"finding","condition":"caries"}"#;
+    let mut future = entry("tooth_record", json);
+    future.recorded_at = "2999-01-01T00:00:00.000Z".into();
+    assert_eq!(
+        save_entry(&mut db, &cache, None, None, future.clone()).unwrap_err(),
+        "CLINICAL_INVALID"
+    );
+    let id = save_entry(&mut db, &cache, None, None, entry("tooth_record", json)).unwrap();
+    assert_eq!(
+        save_entry(&mut db, &cache, Some(id.clone()), Some(1), future.clone()).unwrap_err(),
+        "CLINICAL_INVALID"
+    );
+    db.execute(
+        "UPDATE clinical_entries SET recorded_at=?1",
+        [&future.recorded_at],
+    )
+    .unwrap();
+    save_entry(&mut db, &cache, Some(id.clone()), Some(1), future).unwrap();
+    save_entry(&mut db, &cache, Some(id), Some(2), entry("tooth_record", json)).unwrap();
 }

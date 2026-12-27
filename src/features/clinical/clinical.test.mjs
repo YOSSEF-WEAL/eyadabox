@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { catalogue } from "../specialties/catalogue.ts";
 import { ClinicalService } from "./service.ts";
-import { draftValues, encodedValues, meaningful, fieldOffered, formLabel, sessionProgress } from "./values.ts";
+import { draftValues, encodedValues, meaningful, fieldOffered, formLabel, formSuggestions, orderedValues, sessionProgress } from "./values.ts";
 import { clinicalError } from "./errors.ts";
 test("generic values preserve stored numeric precision, zero, multiline text and all nested row keys", () => {
   const template = catalogue.forms.find((f) => f.id === "laser_session");
@@ -45,4 +45,16 @@ test("all clinical errors are bilingual and patient clinical sections follow the
   assert.ok(positions.every((p) => p >= 0));assert.deepEqual(positions, [...positions].sort((a, b) => a - b));
   const profile = readFileSync(new URL("../../components/medical/MedicalProfilePanel.tsx", import.meta.url), "utf8");
   assert.ok(profile.indexOf("<MeasurementTrend") < profile.indexOf("data.profile.chronicConditions"));
+});
+test("history follows form order and several specialties keep all their suggestions", () => {
+  const template = catalogue.forms.find((f) => f.id === "examination");
+  assert.deepEqual(orderedValues(template.fields, { assessment: "3", unknown: "x", examination: "2", complaint: "1", plan: "" }).map(([key]) => key), ["complaint", "examination", "assessment", "unknown"]);
+  const labs = catalogue.forms.find((f) => f.id === "lab_results");
+  const of = (primary, additional = []) => formSuggestions(labs, { primary, additional, revision: 1 })["results.test"];
+  const both = of("internal", ["obgyn"]);
+  assert.deepEqual(new Set(both), new Set([...of("internal"), ...of("obgyn")]));assert.equal(new Set(both).size, both.length);
+});
+test("an eye record passes only shared fields to the generic list below its right/left table", () => {
+  const card = readFileSync(new URL("../../components/clinical/ClinicalRecordCard.tsx", import.meta.url), "utf8");
+  assert.match(card, /Object\.entries\(record\.values\)\.filter\(\(\[key\]\) => !isEyePair\(key\)\)/);
 });

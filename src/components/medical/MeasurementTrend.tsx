@@ -16,6 +16,7 @@ export default function MeasurementTrend({ measurements, extraSeries = [] }: Pro
   if (!item) return <p className="text-theme-sm text-gray-500 dark:text-gray-400">{t("clinic.specialties.measurementUi.twoValues")}</p>;
   const locale = i18n.language === "ar" ? "ar-EG" : "en-GB";
   const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });
+  const day = new Intl.DateTimeFormat(locale, { dateStyle: "medium" });
   const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 6 });
   return <section className="space-y-3 rounded-xl border border-gray-200 p-4 dark:border-gray-700">
     <Label htmlFor="measurement-trend">{t("clinic.specialties.measurementUi.trend")}</Label>
@@ -27,7 +28,7 @@ export default function MeasurementTrend({ measurements, extraSeries = [] }: Pro
         <Chart type="line" height={280} series={[{ name: t(item.label), data: item.points.map((p) => ({ x: new Date(p.at).getTime(), y: p.value })) }]} options={{
           chart: { toolbar: { show: false }, animations: { enabled: false }, background: "transparent" },
           theme: { mode: theme }, colors: ["#465fff"], stroke: { curve: "straight", width: 2 },
-          markers: { size: 4 }, xaxis: { type: "datetime", labels: { formatter: (value: string, timestamp?: number) => timestamp === undefined ? value : date.format(new Date(timestamp)) } },
+          markers: { size: 4 }, xaxis: { type: "datetime", labels: { formatter: (value: string, timestamp?: number) => timestamp === undefined ? value : day.format(new Date(timestamp)) } },
           yaxis: { labels: { formatter: (value: number) => number.format(value) } }, tooltip: { x: { formatter: (value: number) => date.format(new Date(value)) } },
           noData: { text: t("clinic.specialties.measurementUi.twoValues") },
         }} />

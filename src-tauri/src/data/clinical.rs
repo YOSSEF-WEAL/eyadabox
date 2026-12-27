@@ -48,6 +48,11 @@ fn meaningful(v: &Value) -> bool {
         _ => true,
     }
 }
+fn has_content(values: &Map<String, Value>) -> bool {
+    values
+        .iter()
+        .any(|(key, v)| key != "notes" && meaningful(v))
+}
 fn parse(json: &str) -> Result<Map<String, Value>> {
     if json.len() > 65536 {
         return Err("CLINICAL_INVALID".into());
@@ -160,6 +165,7 @@ pub fn validate_values(
     old: Option<&str>,
     selection: &specialties::Selection,
     status: Option<&str>,
+    allow_empty: bool,
 ) -> Result<String> {
     let mut values = parse(json)?;
     let old = old.map(parse).transpose()?.unwrap_or_default();
@@ -200,10 +206,7 @@ pub fn validate_values(
             return Err("CLINICAL_INVALID".into());
         }
     }
-    if !values
-        .iter()
-        .any(|(key, v)| key != "notes" && meaningful(v))
-    {
+    if !allow_empty && !has_content(&values) {
         return Err("CLINICAL_INVALID".into());
     }
     for rule in &template.rules {
@@ -433,6 +436,7 @@ pub fn save_course(
         old_json.as_deref(),
         &specialties::current_selection(&tx)?,
         Some(&input.status),
+        false,
     )?;
     let id_value = id_value.unwrap_or(id(&tx)?);
     let stamp = stamp(&tx)?;
@@ -473,6 +477,15 @@ pub fn save_entry(
     if template.kind != "entry" || !valid_instant(&input.recorded_at) {
         return Err("CLINICAL_INVALID".into());
     }
+    // As with measurements: a mistyped future date would stay the latest state.
+    // An unchanged stored time is not refused if the computer clock moved back.
+    let future: bool = tx
+        .query_row(
+            "SELECT ?1>strftime('%Y-%m-%dT%H:%M:%fZ','now','+5 minutes')",
+            [&input.recorded_at],
+            |r| r.get(0),
+        )
+        .map_err(unavailable)?;
     let old = existing(
         &tx,
         &actor,
@@ -482,6 +495,11 @@ pub fn save_entry(
         &input.patient_id,
         &input.template_id,
     )?;
+    if future
+        && old.as_ref().and_then(|r| r.recorded_at.as_deref()) != Some(input.recorded_at.as_str())
+    {
+        return Err("CLINICAL_INVALID".into());
+    }
     if let Some(previous) = &old {
         course_link(
             &tx,
@@ -507,9 +525,12 @@ pub fn save_entry(
     if old.is_some() && input.measurement.is_some() {
         return Err("CLINICAL_INVALID".into());
     }
-    if old.is_none() && !template.measurements.is_empty() && input.measurement.is_none() {
-        return Err("CLINICAL_INVALID".into());
-    }
+    // Measurements are optional. A visit may record only its measurements, and such
+    // a visit stays correctable because its values live in the measurement row.
+    let allow_empty = match &old {
+        Some(row) => !row.values.as_object().is_some_and(has_content),
+        None => input.measurement.is_some(),
+    };
     let old_json = old.as_ref().map(|r| r.values.to_string());
     let json = validate_values(
         template,
@@ -517,6 +538,7 @@ pub fn save_entry(
         old_json.as_deref(),
         &specialties::current_selection(&tx)?,
         None,
+        allow_empty,
     )?;
     let id_value = id_value.unwrap_or(id(&tx)?);
     let stamp = stamp(&tx)?;

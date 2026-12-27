@@ -28,15 +28,15 @@ export default function ToothChart({ patientId, page, onAdd, onEdit, onDelete }:
   const history = result?.key === key ? result.page : null;
   return <section className="space-y-3 rounded-xl border border-gray-200 p-4 dark:border-gray-700">
     <h3 className="font-semibold">{t("clinic.clinical.dental.chart")}</h3><p>{t("clinic.clinical.dental.keyboard")}</p>
-    <div dir="ltr" className="space-y-3 overflow-x-auto">
+    <div dir="ltr" className="overflow-x-auto"><div className="min-w-200 space-y-3">
       <div className="flex justify-between gap-4 font-medium"><span>{t("clinic.clinical.dental.right")}</span><span>{t("clinic.clinical.dental.left")}</span></div>
-      {toothRows.map((row, index) => <div key={index} className="space-y-2"><p>{t(`clinic.clinical.dental.arch${index}`)}</p><div className="flex min-w-max gap-1" onKeyDown={keyboard}>{row.map((number) => {
+      {toothRows.map((row, index) => <div key={index} className="space-y-2"><p>{t(`clinic.clinical.dental.arch${index}`)}</p><div className="grid grid-cols-16 gap-1" onKeyDown={keyboard}>{row.map((number, position) => {
         const id = String(number), latest = page.toothLatest.find((r) => r.values.tooth === id);
-        return <button key={id} type="button" data-tooth={id} aria-pressed={tooth === id} onClick={() => { setTooth(id); setOffset(0); }} className={`w-20 shrink-0 rounded-lg border p-2 text-center text-theme-xs focus-visible:outline-2 focus-visible:outline-brand-500 ${tooth === id ? "border-brand-500 bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300" : "border-gray-200 bg-white text-gray-700 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300"}`}>
-          <bdi className="block font-semibold">{id}</bdi><span className="mt-1 block">{latest ? option("status", latest.values.status) : t("clinic.clinical.dental.noRecord")}</span>{latest && <span className="block">{option("condition", latest.values.condition)}</span>}
+        return <button key={id} type="button" data-tooth={id} aria-pressed={tooth === id} onClick={() => { setTooth(id); setOffset(0); }} className={`${row.length === 10 && position === 0 ? "col-start-4 " : ""}min-w-0 rounded-lg border px-0.5 py-2 text-center break-words text-theme-xs focus-visible:outline-2 focus-visible:outline-brand-500 ${tooth === id ? "border-brand-500 bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300" : "border-gray-200 bg-white text-gray-700 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300"}`}>
+          <bdi className="block font-semibold">{id}</bdi><span className="mt-1 block">{latest ? option("status", latest.values.status) : <><span aria-hidden="true">—</span><span className="sr-only">{t("clinic.clinical.dental.noRecord")}</span></>}</span>{latest && <span className="block">{option("condition", latest.values.condition)}</span>}
         </button>;
       })}</div></div>)}
-    </div>
+    </div></div>
     <h4 className="font-medium">{t("clinic.clinical.dental.history", { tooth })}</h4>
     <Button type="button" size="sm" onClick={() => onAdd(tooth)}>{t("clinic.clinical.dental.add", { tooth })}</Button>
     {result?.key === key && result.failed ? <p role="alert" className="text-error-600 dark:text-error-400">{t("clinic.clinical.errors.unavailable")}</p> : !history ? <p>{t("clinic.actions.loading")}</p> : <>

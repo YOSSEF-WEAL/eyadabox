@@ -134,7 +134,7 @@ Two kinds:
 - **course**: something that lasts (a pregnancy, a treatment plan). Has a start date, open/closed status and optional end date.
 - **entry**: one dated record. May belong to a course and may be linked to one of the patient's appointments.
 
-"With measurements" means the entry dialog also shows those measurement fields. On creation both are saved in one transaction as one normal measurement row.
+"With measurements" means the entry dialog also shows those measurement fields. Measurements are optional. When entered on creation, both are saved in one transaction as one normal measurement row, and a visit may contain only measurements if the form has no required field.
 
 ### Shared
 
@@ -297,7 +297,7 @@ The settings page shows the preview before confirmation: "will appear", "will be
 - [x] **Phase 3 — Record engine.** Migration 0013; commands; generic renderer; courses; earlier records; all forms except the special views below.
 - [x] **Phase 4 — Mothers, children and eyes.** Pregnancy calculations and summary, antenatal rows, growth visit, vaccination history, eye R/L table.
 - [x] **Phase 5 — Dentistry.** Tooth chart, plan stages, session and lab work.
-- [ ] **Phase 6 — Switching proof.** Full switch-and-return tests over every specialty, upgrade/restore matrix, documentation.
+- [x] **Phase 6 — Switching proof.** Full switch-and-return tests over every specialty, upgrade/restore matrix, documentation.
 
 ## 13. Acceptance checks
 
@@ -423,3 +423,32 @@ Treatment-plan stages, planned session count, sessions linked to a plan, permane
 Files: native clinical list/DTO/tests, typed clinical repository/service/filter, editor seed and current panel, the dental helper/chart, English/Arabic labels and this report. Added **2 native tests** prove finding → planned → done gives three history rows and one latest state, same-date creation ordering, every FDI choice, full paged per-tooth history, invalid positions, stage/session/lab persistence, real over-plan counts and cross-patient plan refusal. Added **3 frontend tests** cover fixed catalogue-matched positions, keyboard boundaries, text state cues and generic dental row round trips/counts. The service projection test was updated for its optional filter argument.
 
 Phase-5 results: **179 Rust passed, 0 failed, 1 ignored benchmark; 120 frontend passed, 0 failed/skipped; TypeScript passed; lint 0 errors and the same 5 known warnings**. Actual chart positioning, horizontal scrolling, focus/keyboard behavior, small screens, Arabic and dark/light visuals were not opened in a running app. A dentist must review the chart orientation, terms and treatment/lab fields. No new artwork, dependency, provider, build, real-data access or release operation was added.
+
+## 21. Switching proof and review — phase 6
+
+Phase 5 is `54577a8`. The proof tests are committed as `4874e08`; the review fixes below follow in their own commit. Schema remains **13**; the catalogue and migrations did not change.
+
+`data/clinical/compatibility_tests.rs` adds **5 native tests**:
+
+- All 240 ordered A → B → A switches with every form and measurement field populated: courses, entries and measurements stay identical, including revision and update time. Forms absent from B refuse create, update and delete.
+- Schema 4–13 databases and their snapshots validate, restore and upgrade with every old column unchanged and the right selection.
+- Missing schema-13 tables or columns are refused.
+- Every Danger Zone cleanup keeps the selection; a forced failure changes nothing.
+- The factory-reset safety copy holds all records.
+
+### Fixed in review of phases 2–5
+
+- Entries with measurement fields could not be saved without a measurement (an echocardiogram needed a blood pressure), and a weight-only nutrition visit was refused. Measurements are now optional, and a measurement-only visit is accepted and stays correctable.
+- An entry dated more than five minutes in the future is refused, as for measurements. A mistyped year would have stayed the tooth's latest state.
+- An eye record repeated its right/left values below the table under raw field names.
+- The tooth chart was cut off at normal window width, hiding the patient's left side. All 16 positions now fit, and primary teeth line up on the midline.
+- History listed fields alphabetically by key; it now follows the form.
+- Suggestions of one specialty replaced those of another when both were selected; they are now merged.
+- A required course is marked and preselected when there is only one; when there is none the form says what to add first.
+- Arabic used the word for a university course; corrected. Weeks and ages use the same digits as the dates around them. Short forms have no numbered group heading.
+
+### Verification
+
+Rust: 186 passed, 0 failed, 1 ignored benchmark. Frontend: 122 passed. Type checking passed; lint 0 errors and the 5 known warnings. The patient page was opened in a browser with simulated native commands, in Arabic, for dentistry, obstetrics, ophthalmology and nutrition (nutrition also in dark mode), including saving and a refused save.
+
+Not tried: the real desktop application with a real database, the other twelve specialties' screens, small windows, and review by doctors (section 14).
