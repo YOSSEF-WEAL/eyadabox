@@ -6,13 +6,15 @@ Clinic Desk is an offline-first desktop workspace for small clinics. It keeps th
 
 Arabic and English interfaces are supported. The product uses the Arabic EyadaBox mark whenever the application language is Arabic and the English mark for all other supported interface languages.
 
-> Current version: v0.2.0. See the [changelog](CHANGELOG.md). Development continues; publication does not establish that manual clinic testing has passed.
+> Current version: v0.3.0. See the [changelog](CHANGELOG.md). Development continues; publication does not establish that manual clinic testing has passed.
 
 ## Download for clinics
 
-**Current release:** [EyadaBox Clinic Desk v0.2.0](https://github.com/YOSSEF-WEAL/eyadabox/releases/tag/v0.2.0)
+**Current release:** [EyadaBox Clinic Desk v0.3.0](https://github.com/YOSSEF-WEAL/eyadabox/releases/tag/v0.3.0)
 
-Download the Windows installer from the assets on the published release page. Manual clinic workflow and disposable-data smoke testing remain outstanding.
+**Direct download:** [Clinic.Desk_0.3.0_x64-setup.exe](https://github.com/YOSSEF-WEAL/eyadabox/releases/download/v0.3.0/Clinic.Desk_0.3.0_x64-setup.exe)
+
+The release page also lists the installer under its assets. Manual clinic workflow and disposable-data smoke testing remain outstanding.
 
 ### Client requirements
 
@@ -34,6 +36,11 @@ Windows 7, Windows 8/8.1, and 32-bit Windows are not supported release targets. 
 - Patient registration, search by name, phone, or internal ID, editing, profile history, and archive protection, with phone normalization and duplicate-phone warnings that never silently merge records.
 - Appointment calendar and list views, practitioner filtering, editing, conflict prevention, outside-working-hours confirmation, and global patient/appointment search.
 - Practitioner profiles and weekly working hours.
+- Practitioner time off, a waiting queue, and repeated appointments.
+- Visit records with printable prescriptions, medical profiles, measurements, attachments, and structured records for 16 specialties, for doctors and administrators.
+- Billing for administrators and reception: price list, invoices, part payments, printable receipts, daily collection and amounts owed.
+- Encrypted confidential notes, administrator reports, and printing.
+- Automatic local backups while the app is open and before database upgrades.
 - Clinic settings organized into clinic, updates, backups, and Danger Zone tabs.
 - Native app-update checks with download-and-restart support for published signed releases.
 - Admin-only local backup, restore, CSV export, backup export/import to a user-chosen file through native dialogs, data-cleanup, and factory-reset controls with safety backups and audit events.

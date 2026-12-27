@@ -1,6 +1,6 @@
 # 18 — Release plan for 0.3.0
 
-Status: prepared, not published. Nothing has been merged, pushed, tagged or built. The version files still say 0.2.0.
+Status: approved for publishing on 2026-12-27. The owner asked to publish directly, so the draft step recommended below was not used and `releaseDraft` stays `false`.
 
 ## What will be merged
 
@@ -23,6 +23,7 @@ All work since v0.2.0 is one straight line of 18 commits on top of `main` (`9e40
 - The original v0.2.0 source ran in isolation and created an administrator, 40 patients, 40 appointments, an encrypted note and a backup. The database was then enlarged to 20,040 patients and 100,040 appointments, with the new rows still in the write-ahead log.
 - The new version opened it. The automatic copy taken before the upgrade matched the v0.2.0 rows in every table. After the upgrade every existing clinic row was identical, integrity and foreign-key checks passed, the saved session, old password and encrypted note worked, and the ten main pages opened without errors.
 - v0.2.0 refuses the upgraded database without changing it. Putting the pre-upgrade copy back let v0.2.0 open it, sign in and read the note.
+- The 0.3.0 production build ran with an isolated identity and fake data: first setup, a visit with its prescription, a paid invoice with its receipt, and every main page worked, with no console or content-security errors.
 - Rust: 208 tests passed, 1 benchmark skipped. Frontend: 132 passed. Type check and lint have no errors.
 - Migrations 1–5 are unchanged from v0.2.0, and backups from schemas 4–15 pass the restore tests.
 

@@ -3,7 +3,7 @@
 ## What exists today
 
 - The application is a React/Vite web interface wrapped by Tauri as a native Windows desktop application. The repository contains the Tauri 2 native layer, SQLite migrations, and the local build script.
-- The current application version in `src-tauri/tauri.conf.json` is `0.2.0`.
+- The current application version in `src-tauri/tauri.conf.json` is `0.3.0`.
 - The file currently created during local desktop verification is:
   - `src-tauri/target/debug/clinic_desk.exe`
 - This is a **debug/development executable**. It depends on the local development workflow and is not intended to be sent to clinic users.
@@ -61,7 +61,11 @@ For each approved production release:
 3. Upload the generated x64 NSIS installer as a release asset.
 4. Copy the asset's exact download URL from GitHub into the README after the upload completes.
 
-The current release is [EyadaBox Clinic Desk v0.2.0](https://github.com/YOSSEF-WEAL/eyadabox/releases/tag/v0.2.0). Use that release page for its actual installer assets. Publication is not evidence of passed manual clinic testing; the checklist below remains outstanding.
+The current release is [EyadaBox Clinic Desk v0.3.0](https://github.com/YOSSEF-WEAL/eyadabox/releases/tag/v0.3.0). Use that release page for its actual installer assets. Publication is not evidence of passed manual clinic testing; the checklist below remains outstanding.
+
+## v0.3.0 upgrade check
+
+See [the 0.3.0 release plan](18-release-0.3.0.md) for the upgrade from v0.2.0, what was not checked, and how to go back.
 
 ## v0.2.0 upgrade check
 

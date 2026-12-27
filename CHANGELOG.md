@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.3.0
+
+**Before updating:** create a backup from Settings and export it to another device. This version upgrades the local database, and v0.2.0 cannot open it afterwards. Existing records are kept, and backups made by v0.2.0 can still be restored.
+
+**After updating:** the administrator should choose the clinic's specialty in Settings, because existing clinics start as general practice, and add the price list on the Billing page.
 
 ### Added
 
@@ -20,15 +24,9 @@
 
 ### Changed
 
-- Schema 15 adds visits and prescriptions; supported schema-4 and later backups still restore and upgrade.
-- Schema 14 adds billing tables; supported schema-4 and later backups still restore and upgrade. Deleting all patients also deletes their invoices.
-- Schemas 12 and 13 add specialty measurements and records; supported schema-4 and later backups still restore and upgrade.
-- Schema 11 stores clinic specialty choices and their revision; older supported databases become general practice without changing existing records. First setup now commits the specialty, administrator and session atomically.
-- Schema 10 separates attachment metadata from file BLOBs; supported schema-4 and later backups still restore and upgrade.
-- Schema 9 adds appointment series links; schema-4 and later supported backups still restore and upgrade.
-- Schema 6 adds practitioner time off. Schema-4 and schema-5 backups can still restore and upgrade.
-- Schema 7 adds a separate waiting queue without changing appointment statuses; older supported backups still restore and upgrade.
-- Schema 8 adds medical profiles and measurements while preserving restore support from schema 4 onward.
+- The database moves from schema 5 to 15. Existing records are kept, a copy is made before the upgrade, and backups from schema 4 onward still restore and upgrade.
+- First setup saves the specialty, administrator and session together.
+- Deleting all patients also deletes their medical records, attachments, visits and invoices, after the existing safety backup.
 
 ## 0.2.0
 
