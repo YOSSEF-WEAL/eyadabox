@@ -631,6 +631,7 @@ pub struct Page {
     pub selection: specialties::Selection,
     pub related_courses: Vec<Record>,
     pub eye_trend: Vec<EyePoint>,
+    pub tooth_latest: Vec<Record>,
 }
 #[derive(Serialize, Debug)]
 pub struct EyePoint {
@@ -646,6 +647,18 @@ pub fn list(
     offset: i64,
     limit: i64,
 ) -> Result<Page> {
+    list_filtered(db, cache, patient_id, scope, offset, limit, None, None)
+}
+pub fn list_filtered(
+    db: &mut Connection,
+    cache: &Cache,
+    patient_id: &str,
+    scope: &str,
+    offset: i64,
+    limit: i64,
+    form_id: Option<&str>,
+    tooth: Option<&str>,
+) -> Result<Page> {
     let tx = db
         .transaction_with_behavior(TransactionBehavior::Immediate)
         .map_err(unavailable)?;
@@ -653,6 +666,21 @@ pub fn list(
     patient(&tx, patient_id)?;
     if !matches!(scope, "active" | "earlier" | "all") || offset < 0 || !(1..=100).contains(&limit) {
         return Err("CLINICAL_INVALID".into());
+    }
+    if let Some(id) = form_id {
+        form(id)?;
+    }
+    if let Some(tooth) = tooth {
+        if form_id != Some("tooth_record")
+            || !form("tooth_record")?
+                .fields
+                .iter()
+                .find(|f| f.key == "tooth")
+                .and_then(|f| f.choices.as_ref())
+                .is_some_and(|choices| choices.iter().any(|c| c.value == tooth))
+        {
+            return Err("CLINICAL_INVALID".into());
+        }
     }
     let active = specialties::active_forms(&tx)?;
     let active_json = serde_json::to_string(&active).map_err(|_| "CLINICAL_INVALID")?;
@@ -673,10 +701,11 @@ pub fn list(
     } else {
         query
     };
+    let query=query.replace("WHERE c.patient_id=?1 AND", "WHERE c.patient_id=?1 AND (?5 IS NULL OR c.template_id=?5) AND (?6 IS NULL OR json_extract(c.values_json,'$.tooth')=?6) AND");
     let mut records = collect(
         &tx,
         &query,
-        params![patient_id, active_json, limit + 1, offset],
+        params![patient_id, active_json, limit + 1, offset, form_id, tooth],
         map,
     )?;
     let next_offset = if records.len() > limit as usize {
@@ -707,6 +736,7 @@ pub fn list(
         .map(|id| record(&tx, "course", id))
         .collect::<Result<Vec<_>>>()?;
     let eye_trend=collect(&tx,"SELECT recorded_at,json_extract(values_json,'$.iopMmHgRight'),json_extract(values_json,'$.iopMmHgLeft') FROM clinical_entries WHERE patient_id=?1 AND template_id='eye_examination' ORDER BY recorded_at,id",[patient_id],|r|Ok(EyePoint{at:r.get(0)?,right:r.get(1)?,left:r.get(2)?}))?;
+    let tooth_latest=collect(&tx,&format!("SELECT * FROM (SELECT {ENTRY_COLUMNS},row_number() OVER (PARTITION BY json_extract(c.values_json,'$.tooth') ORDER BY c.recorded_at DESC,c.created_at DESC,c.id DESC) AS tooth_rank FROM clinical_entries c LEFT JOIN staff_users u ON u.id=c.author_staff_user_id WHERE c.patient_id=?1 AND c.template_id='tooth_record') WHERE tooth_rank=1"),[patient_id],map)?;
     tx.commit().map_err(unavailable)?;
     Ok(Page {
         records,
@@ -716,6 +746,7 @@ pub fn list(
         selection,
         related_courses,
         eye_trend,
+        tooth_latest,
     })
 }
 #[tauri::command]
@@ -726,14 +757,18 @@ pub fn clinical_records_list(
     scope: String,
     offset: i64,
     limit: i64,
+    form_id: Option<String>,
+    tooth: Option<String>,
 ) -> Result<Page> {
-    list(
+    list_filtered(
         &mut crate::open_db(&app)?,
         &state.0,
         &patient_id,
         &scope,
         offset,
         limit,
+        form_id.as_deref(),
+        tooth.as_deref(),
     )
 }
 #[tauri::command]

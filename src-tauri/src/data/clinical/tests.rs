@@ -639,3 +639,151 @@ fn eye_axis_limits_and_full_patient_iop_trend_keep_right_and_left_separate_after
     assert_eq!(page.eye_trend[1].right, Some(12.0));
     assert!(!page.records[0].editable);
 }
+
+#[test]
+fn same_tooth_finding_planned_done_retains_three_rows_and_latest_by_record_date_then_creation() {
+    let (mut db, cache) = setup();
+    select(&mut db, &cache, "dental", &[]);
+    for (index, status) in ["finding", "planned", "done"].iter().enumerate() {
+        let mut e = entry(
+            "tooth_record",
+            &serde_json::json!({"tooth":"11","status":status,"condition":"caries"}).to_string(),
+        );
+        e.recorded_at = format!("2026-01-0{}T00:00:00.000Z", index + 1);
+        save_entry(&mut db, &cache, None, None, e).unwrap();
+    }
+    let page = list_filtered(
+        &mut db,
+        &cache,
+        "p",
+        "all",
+        0,
+        25,
+        Some("tooth_record"),
+        Some("11"),
+    )
+    .unwrap();
+    assert_eq!(page.records.len(), 3);
+    assert_eq!(page.tooth_latest.len(), 1);
+    assert_eq!(page.tooth_latest[0].values["status"], "done");
+    assert_eq!(page.records[0].values["status"], "done");
+    let mut same_date = entry(
+        "tooth_record",
+        r#"{"tooth":"11","status":"finding","condition":"filling"}"#,
+    );
+    same_date.recorded_at = "2026-01-03T00:00:00.000Z".into();
+    let newest = save_entry(&mut db, &cache, None, None, same_date).unwrap();
+    db.execute(
+        "UPDATE clinical_entries SET created_at='9999' WHERE id=?1",
+        [&newest],
+    )
+    .unwrap();
+    assert_eq!(
+        list(&mut db, &cache, "p", "all", 0, 25)
+            .unwrap()
+            .tooth_latest[0]
+            .id,
+        newest
+    );
+    let choices = &form("tooth_record")
+        .unwrap()
+        .fields
+        .iter()
+        .find(|f| f.key == "tooth")
+        .unwrap()
+        .choices;
+    for choice in choices.as_ref().unwrap().iter().filter(|c| c.value != "11") {
+        save_entry(
+            &mut db,
+            &cache,
+            None,
+            None,
+            entry(
+                "tooth_record",
+                &serde_json::json!({"tooth":choice.value,"status":"finding","condition":"caries"})
+                    .to_string(),
+            ),
+        )
+        .unwrap();
+    }
+    assert_eq!(
+        list(&mut db, &cache, "p", "all", 0, 25)
+            .unwrap()
+            .tooth_latest
+            .len(),
+        52
+    );
+    assert_eq!(
+        list_filtered(
+            &mut db,
+            &cache,
+            "p",
+            "all",
+            0,
+            2,
+            Some("tooth_record"),
+            Some("11")
+        )
+        .unwrap()
+        .next_offset,
+        Some(2)
+    );
+    assert!(list_filtered(
+        &mut db,
+        &cache,
+        "p",
+        "all",
+        0,
+        25,
+        Some("tooth_record"),
+        Some("19")
+    )
+    .is_err());
+    assert!(save_entry(
+        &mut db,
+        &cache,
+        None,
+        None,
+        entry(
+            "tooth_record",
+            r#"{"tooth":"91","status":"finding","condition":"caries"}"#
+        )
+    )
+    .is_err());
+}
+#[test]
+fn dental_stages_sessions_lab_rows_and_real_counts_are_preserved_and_validate_links() {
+    let (mut db, cache) = setup();
+    select(&mut db, &cache, "dental", &[]);
+    let id=save_course(&mut db,&cache,None,None,course("dental_plan",r#"{"type":"general","stages":[{"stage":"A","plannedDate":"2026-01-01","done":"no"}],"plannedSessions":1}"#)).unwrap();
+    for _ in 0..2 {
+        let mut e = entry(
+            "dental_session",
+            r#"{"teeth":["11","51"],"labWork":[{"item":"A","laboratory":"B","shade":"C","sentDate":"2026-01-01","receivedDate":"2026-01-03"}]}"#,
+        );
+        e.course_id = Some(id.clone());
+        save_entry(&mut db, &cache, None, None, e).unwrap();
+    }
+    let page = list(&mut db, &cache, "p", "active", 0, 25).unwrap();
+    assert_eq!(page.open_courses[0].entry_counts["dental_session"], 2);
+    assert_eq!(page.open_courses[0].values["plannedSessions"], 1);
+    let mut bad = entry("dental_session", r#"{"workDone":"A"}"#);
+    bad.course_id = Some(id);
+    bad.patient_id = "other".into();
+    bad.appointment_id = None;
+    assert_eq!(
+        save_entry(&mut db, &cache, None, None, bad).unwrap_err(),
+        "CLINICAL_INVALID"
+    );
+    assert!(save_entry(
+        &mut db,
+        &cache,
+        None,
+        None,
+        entry(
+            "dental_session",
+            r#"{"labWork":[{"item":"A","sentDate":"2025-02-29"}]}"#
+        )
+    )
+    .is_err());
+}

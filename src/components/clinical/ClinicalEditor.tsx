@@ -13,10 +13,10 @@ import type { Appointment } from "@/features/appointments";
 import GenericFields, { selectClass } from "./GenericFields";
 import EyeTable from "./EyeTable";
 import { isEyePair } from "@/features/clinical/calculations";
-interface Props { patientId: string; template: CatalogueForm; selection: SpecialtySelection; existing?: ClinicalRecord; courses: ClinicalRecord[]; appointments: Appointment[]; onClose: () => void; onSaved: () => void; onBusy: (busy: boolean) => void }
-export default function ClinicalEditor({ patientId, template, selection, existing, courses, appointments, onClose, onSaved, onBusy }: Props) {
+interface Props { patientId: string; template: CatalogueForm; selection: SpecialtySelection; existing?: ClinicalRecord; initialValues?: Record<string, unknown>; courses: ClinicalRecord[]; appointments: Appointment[]; onClose: () => void; onSaved: () => void; onBusy: (busy: boolean) => void }
+export default function ClinicalEditor({ patientId, template, selection, existing, initialValues = {}, courses, appointments, onClose, onSaved, onBusy }: Props) {
   const { t, i18n } = useTranslation(), id = useId();
-  const [values, setValues] = useState(() => draftValues(template.fields, existing?.values ?? Object.fromEntries(template.fields.filter((f) => f.default !== undefined).map((f) => [f.key, f.default]))));
+  const [values, setValues] = useState(() => draftValues(template.fields, existing?.values ?? { ...Object.fromEntries(template.fields.filter((f) => f.default !== undefined).map((f) => [f.key, f.default])), ...initialValues }));
   const [original] = useState(() => existing?.recordedAt ?? new Date().toISOString());
   const [time, setTime] = useState(() => template.kind === "course" ? existing?.startedOn ?? localMeasurementTime(original).slice(0, 10) : localMeasurementTime(original).slice(0, 16));
   const [status, setStatus] = useState<"open" | "closed">(existing?.status ?? "open"), [ended, setEnded] = useState(existing?.endedOn ?? "");

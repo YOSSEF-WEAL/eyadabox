@@ -1,6 +1,6 @@
 # Task 14 — Clinic specialties
 
-Status: **phases 1–4 implemented; phases 5–6 pending**. Research and specification date: 2026-12-27.
+Status: **phases 1–5 implemented; phase 6 pending**. Research and specification date: 2026-12-27.
 Base: `codex/daily-clinic-work` (schema 10). New migrations start at `0011`.
 
 ## 1. Goal
@@ -296,7 +296,7 @@ The settings page shows the preview before confirmation: "will appear", "will be
 - [x] **Phase 2 — Measurements.** Migration 0012; extended fields; per-specialty offering; safe correction of old rows; ratio; trend chart.
 - [x] **Phase 3 — Record engine.** Migration 0013; commands; generic renderer; courses; earlier records; all forms except the special views below.
 - [x] **Phase 4 — Mothers, children and eyes.** Pregnancy calculations and summary, antenatal rows, growth visit, vaccination history, eye R/L table.
-- [ ] **Phase 5 — Dentistry.** Tooth chart, plan stages, session and lab work.
+- [x] **Phase 5 — Dentistry.** Tooth chart, plan stages, session and lab work.
 - [ ] **Phase 6 — Switching proof.** Full switch-and-return tests over every specialty, upgrade/restore matrix, documentation.
 
 ## 13. Acceptance checks
@@ -409,3 +409,17 @@ The generic antenatal/ultrasound, growth, vaccination and developmental forms us
 Changed areas: native `data/clinical.rs`/tests, typed clinical page DTO, calculation helpers/tests, pregnancy/eye components, generic editor/card/panels, medical trend integration, patient props and English/Arabic dictionaries. Added **2 native tests** for pregnancy rules/links/unchanged parent data and separate signed-eye/axis/IOP behavior after switching. Added **4 frontend tests** for leap day/year end, 21/28/35-day cycles, override/closed outcome/missing/impossible/out-of-window dates, record-date child ages, and signed fixed eye columns. A new Fast Refresh warning from a helper exported beside the eye component was removed by moving it into the pure feature helper.
 
 Phase-4 results: **177 Rust passed, 0 failed, 1 ignored benchmark; 117 frontend passed, 0 failed/skipped; TypeScript passed; lint 0 errors, same 5 known warnings**. No medical inference, normal range, vaccine schedule, questionnaire or device/dose suggestion was added. Actual eye-table layout, chart rendering, Arabic signed inputs, long ultrasound rows and keyboard/desktop interaction were not opened or manually exercised. Specialty doctors should review dating/birthday conventions, fields/units and Arabic terms before release. No build or real-data access occurred.
+
+## 20. Dentistry — phase 5
+
+Phase 4 is `7f09738`. Phase-5 commit: `feat: add fixed FDI chart with paged tooth history` (this report's commit). Schema remains **13**; no catalogue or migration changed.
+
+`src/features/clinical/dental.ts` defines the fixed visual ordering of all 32 permanent and 20 primary FDI teeth and keyboard focus navigation. `ToothChart.tsx` shows the patient's right/left explicitly in a fixed LTR container in both languages. Every tooth is a labelled native button with its number, latest status and condition in text; colour is used only for selection. Tab/Enter work normally, with left/right/Home/End focus navigation inside an arch. Adding a record preselects the tooth in the same generic editor, and creates a new dated record rather than replacing an earlier finding.
+
+Native `clinical_records_list` gains optional validated form/tooth filters with bound SQL parameters. Latest-tooth state uses the recorded date, creation time, then ID as a deterministic tie-breaker. A maximum of 52 latest records supplies the chart, while a selected tooth's complete history is paged independently of the main history. Rapidly changing teeth ignores obsolete responses. Only active dental forms offer the chart/new-record action; inactive dental records remain in Earlier records. Author/admin correction and confirmed deletion reuse the original native checks.
+
+Treatment-plan stages, planned session count, sessions linked to a plan, permanent/primary tooth selections and repeatable laboratory rows remain in the single generic renderer. Recorded session counts stay real when above the plan; remaining is derived and clamped to zero, with no billing or blocking. Lab item/laboratory/shade/sent/received fields retain typed values and validate real dates. Entry deletion retains ordinary measurements as documented in phase 3.
+
+Files: native clinical list/DTO/tests, typed clinical repository/service/filter, editor seed and current panel, the dental helper/chart, English/Arabic labels and this report. Added **2 native tests** prove finding → planned → done gives three history rows and one latest state, same-date creation ordering, every FDI choice, full paged per-tooth history, invalid positions, stage/session/lab persistence, real over-plan counts and cross-patient plan refusal. Added **3 frontend tests** cover fixed catalogue-matched positions, keyboard boundaries, text state cues and generic dental row round trips/counts. The service projection test was updated for its optional filter argument.
+
+Phase-5 results: **179 Rust passed, 0 failed, 1 ignored benchmark; 120 frontend passed, 0 failed/skipped; TypeScript passed; lint 0 errors and the same 5 known warnings**. Actual chart positioning, horizontal scrolling, focus/keyboard behavior, small screens, Arabic and dark/light visuals were not opened in a running app. A dentist must review the chart orientation, terms and treatment/lab fields. No new artwork, dependency, provider, build, real-data access or release operation was added.

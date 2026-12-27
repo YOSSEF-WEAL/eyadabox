@@ -11,6 +11,11 @@
   },
   "clinic": {
     "clinical": {
+      "dental": {
+        "chart": "Tooth chart (FDI)", "keyboard": "Use Tab and Enter to select a tooth. Left/right arrows and Home/End move focus within a row.",
+        "right": "Patient’s right", "left": "Patient’s left", "arch0": "Permanent upper teeth", "arch1": "Permanent lower teeth", "arch2": "Primary upper teeth", "arch3": "Primary lower teeth",
+        "noRecord": "No record", "history": "History of tooth {tooth}", "add": "Add a record for tooth {tooth}", "empty": "No recorded history for this tooth."
+      },
       "checkDates": "Check the dates",
         "childAge": "Age on record date: {years} years, {months} months, {days} days",
         "vaccinationHistoryOnly": "Vaccination history records doses already given; it is not a due-dose reminder.",

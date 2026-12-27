@@ -30,7 +30,7 @@ test("other-specialty and retired fields remain readable and are never silently 
 test("record services pass explicit entry/course properties and separate read from confirmed write operations", async () => {
   const calls = [], service = new ClinicalService({ list: async (...args) => { calls.push(["list", ...args]); }, saveCourse: async (...args) => { calls.push(["course", ...args]); }, saveEntry: async (...args) => { calls.push(["entry", ...args]); }, delete: async (...args) => { calls.push(["delete", ...args]); } });
   await service.list("p", "earlier", 25);
-  assert.deepEqual(calls, [["list", "p", "earlier", 25]]);
+  assert.deepEqual(calls, [["list", "p", "earlier", 25, undefined]]);
   const input = { patientId: "p", templateId: "examination", valuesJson: '{"complaint":"A"}', recordedAt: "2026-01-01T00:00:00.000Z", courseId: null, appointmentId: null, measurement: null };
   await service.saveEntry({ ...input, role: "admin", templateVersion: 99 });
   assert.deepEqual(calls[1], ["entry", input, undefined]);

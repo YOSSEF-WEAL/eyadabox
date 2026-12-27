@@ -9,11 +9,12 @@ export interface ClinicalRecord {
   editable: boolean; entryCounts: Record<string, number>;
 }
 export interface EyePoint { at: string; right: number | null; left: number | null }
-export interface ClinicalPage { records: ClinicalRecord[]; openCourses: ClinicalRecord[]; nextOffset: number | null; activeForms: string[]; selection: SpecialtySelection; relatedCourses: ClinicalRecord[]; eyeTrend: EyePoint[] }
+export interface ClinicalPage { records: ClinicalRecord[]; openCourses: ClinicalRecord[]; nextOffset: number | null; activeForms: string[]; selection: SpecialtySelection; relatedCourses: ClinicalRecord[]; eyeTrend: EyePoint[]; toothLatest: ClinicalRecord[] }
+export interface ClinicalFilter { formId: string; tooth?: string }
 export interface CourseInput { patientId: string; templateId: string; valuesJson: string; startedOn: string; endedOn: string | null; status: "open" | "closed" }
 export interface EntryInput { patientId: string; templateId: string; valuesJson: string; recordedAt: string; courseId: string | null; appointmentId: string | null; measurement: MeasurementInput | null }
 export interface ClinicalRepository {
-  list(patientId: string, scope: "active" | "earlier" | "all", offset: number): Promise<ClinicalPage>;
+  list(patientId: string, scope: "active" | "earlier" | "all", offset: number, filter?: ClinicalFilter): Promise<ClinicalPage>;
   saveCourse(input: CourseInput, existing?: ClinicalRecord): Promise<string>;
   saveEntry(input: EntryInput, existing?: ClinicalRecord): Promise<string>;
   delete(record: ClinicalRecord): Promise<void>;
