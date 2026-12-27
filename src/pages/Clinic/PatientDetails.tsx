@@ -325,7 +325,7 @@ export default function PatientDetails() {
                 patientId={patient.id}
                 isArchived={patient.archivedAt !== null}
               /></div>
-              {clinical.allowed && <ClinicalRecordsPanel key={clinical.sessionKey} patientId={patient.id} page={clinical.active} failed={clinical.failed} appointments={appointments} offset={clinical.offset} setOffset={clinical.setOffset} reload={clinical.reload} onSaved={() => { void medical.reload(); }} />}
+              {clinical.allowed && <ClinicalRecordsPanel key={clinical.sessionKey} patientId={patient.id} birthDate={patient.dateOfBirth} page={clinical.active} failed={clinical.failed} appointments={appointments} offset={clinical.offset} setOffset={clinical.setOffset} reload={clinical.reload} onSaved={() => { void medical.reload(); }} />}
               {medical.allowed && (
                 <MedicalProfilePanel
                   key={patient.id}
@@ -334,6 +334,7 @@ export default function PatientDetails() {
                   loading={medical.loading}
                   failed={medical.failed}
                   reload={medical.reload}
+                  eyeTrend={clinical.active?.eyeTrend}
                 />
               )}
 
@@ -341,7 +342,7 @@ export default function PatientDetails() {
                 patientId={patient.id}
                 appointments={appointments}
               />
-              {clinical.allowed && <EarlierRecords page={clinical.earlier} offset={clinical.earlierOffset} setOffset={clinical.setEarlierOffset} />}
+              {clinical.allowed && <EarlierRecords birthDate={patient.dateOfBirth} page={clinical.earlier} offset={clinical.earlierOffset} setOffset={clinical.setEarlierOffset} />}
 
               <div className="mt-8">
                 <div className="flex items-center gap-2">

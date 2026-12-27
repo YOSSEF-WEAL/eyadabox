@@ -8,7 +8,8 @@ export interface ClinicalRecord {
   recordedAt: string | null; courseId: string | null; appointmentId: string | null;
   editable: boolean; entryCounts: Record<string, number>;
 }
-export interface ClinicalPage { records: ClinicalRecord[]; openCourses: ClinicalRecord[]; nextOffset: number | null; activeForms: string[]; selection: SpecialtySelection }
+export interface EyePoint { at: string; right: number | null; left: number | null }
+export interface ClinicalPage { records: ClinicalRecord[]; openCourses: ClinicalRecord[]; nextOffset: number | null; activeForms: string[]; selection: SpecialtySelection; relatedCourses: ClinicalRecord[]; eyeTrend: EyePoint[] }
 export interface CourseInput { patientId: string; templateId: string; valuesJson: string; startedOn: string; endedOn: string | null; status: "open" | "closed" }
 export interface EntryInput { patientId: string; templateId: string; valuesJson: string; recordedAt: string; courseId: string | null; appointmentId: string | null; measurement: MeasurementInput | null }
 export interface ClinicalRepository {

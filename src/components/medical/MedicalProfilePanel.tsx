@@ -9,6 +9,7 @@ import {
 import { catalogue } from "@/features/specialties/catalogue";
 import { measurementValue, waistHipRatio } from "@/features/medical/domain/extended";
 import MeasurementTrend from "./MeasurementTrend";
+import type { EyePoint } from "@/features/clinical/types";
 import { bmi } from "@/features/medical/domain/validation";
 import { useModal } from "@/hooks/useModal";
 import { Modal } from "@/components/ui/modal";
@@ -21,6 +22,7 @@ interface Props {
   loading: boolean;
   failed: boolean;
   reload: () => Promise<void>;
+  eyeTrend?: EyePoint[];
 }
 export default function MedicalProfilePanel({
   patientId,
@@ -28,6 +30,7 @@ export default function MedicalProfilePanel({
   loading,
   failed,
   reload,
+  eyeTrend = [],
 }: Props) {
   const { t, i18n } = useTranslation(),
     { user } = useAuth();
@@ -182,7 +185,7 @@ export default function MedicalProfilePanel({
               </li>
             )}
           </ul>
-          <MeasurementTrend measurements={data.measurements} />
+          <MeasurementTrend measurements={data.measurements} extraSeries={(["right", "left"] as const).map((side) => ({ key: `eye-${side}`, label: `clinic.specialties.fields.iopMmHg${side === "right" ? "Right" : "Left"}`, unit: "clinic.specialties.units.mmHg", points: eyeTrend.flatMap((point) => point[side] === null ? [] : [{ at: point.at, value: point[side]! }]) }))} />
           <h3 className="font-semibold text-gray-800 dark:text-gray-200">{t("clinic.medical.title")}</h3>
           <dl className="grid gap-4 text-theme-sm sm:grid-cols-2">
             <div>

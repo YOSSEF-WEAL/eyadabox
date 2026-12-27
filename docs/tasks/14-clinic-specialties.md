@@ -1,6 +1,6 @@
 # Task 14 — Clinic specialties
 
-Status: **phases 1–3 implemented; phases 4–6 pending**. Research and specification date: 2026-12-27.
+Status: **phases 1–4 implemented; phases 5–6 pending**. Research and specification date: 2026-12-27.
 Base: `codex/daily-clinic-work` (schema 10). New migrations start at `0011`.
 
 ## 1. Goal
@@ -295,7 +295,7 @@ The settings page shows the preview before confirmation: "will appear", "will be
 - [x] **Phase 1 — Selection.** Catalogue file and its consistency tests; migration 0011; get/preview/save; setup choice; Settings tab.
 - [x] **Phase 2 — Measurements.** Migration 0012; extended fields; per-specialty offering; safe correction of old rows; ratio; trend chart.
 - [x] **Phase 3 — Record engine.** Migration 0013; commands; generic renderer; courses; earlier records; all forms except the special views below.
-- [ ] **Phase 4 — Mothers, children and eyes.** Pregnancy calculations and summary, antenatal rows, growth visit, vaccination history, eye R/L table.
+- [x] **Phase 4 — Mothers, children and eyes.** Pregnancy calculations and summary, antenatal rows, growth visit, vaccination history, eye R/L table.
 - [ ] **Phase 5 — Dentistry.** Tooth chart, plan stages, session and lab work.
 - [ ] **Phase 6 — Switching proof.** Full switch-and-return tests over every specialty, upgrade/restore matrix, documentation.
 
@@ -395,3 +395,17 @@ Typed APIs and pure value helpers are under `src/features/clinical/`; the patien
 Added **10 native tests** exercise all 35 catalogue forms through the real write core, inactive create/update/delete, role/session/author/revision/confirmation controls, a shared form and omitted `homeProgramme`, malformed JSON and values/rows/types/choices/limits/retirement, another patient's course/appointment, closed courses and deletion with entries, the composite FK and patient cleanup, both sides of entry/measurement failure and final-audit rollback, paging/earlier records/corrupt stored JSON, actual CSV/search/notification isolation, and interrupted/retried migration 13 preserving real schema-12 extended rows. The original selection-preview fixture now uses real schema-13 tables. Added **4 frontend tests** cover generic nested value/zero/precision handling, preserved restricted/retired fields, explicit service projections, bilingual errors and patient section order. The initial added notification-isolation fixture used an obsolete argument signature; it was corrected before the passing full rerun.
 
 Phase-3 results: **175 Rust passed, 0 failed, 1 ignored benchmark; 113 frontend passed, 0 failed/skipped; TypeScript passed; lint 0 errors, same 5 warnings**. The special pregnancy/child/eye/dental views remain phases 4–5, and the full switch/restore proof remains phase 6. No runtime screen was opened for this phase; modal behavior, long-form usability, accessibility, visual RTL/dark and native restart still need manual verification. Schema 4–10 upgrades continue to run through the existing full preservation tests. No build, real-data access, new dependency or release operation occurred.
+
+## 19. Mothers, children and eyes — phase 4
+
+Phase 3 is `19424a3`. Phase-4 commit: `feat: add pregnancy child and fixed-eye clinical views` (this report's commit). Schema remains **13**, and the frozen catalogue and migrations are unchanged.
+
+`src/features/clinical/calculations.ts` uses validated civil dates and UTC calendar-day arithmetic, including years 0001–0099. EDD follows LMP + 280 + cycle adjustment, or the doctor's override, and its displayed basis is explicit. A visit uses its own local record date. An open pregnancy summary uses today's local date; a closed pregnancy summary uses its outcome date exclusively, never silently substituting today when it is missing. Gestational age is derived from the chosen EDD minus 280 days, with a check-dates message before the LMP/derived start or after 45 weeks. No result is persisted. Child age is calculated on the record date in years/months/days, with clamped month anniversaries for month-end/leap birthdays; no age is shown without a recorded birth date. Patient sex is neither guessed nor required.
+
+The generic antenatal/ultrasound, growth, vaccination and developmental forms use the same record engine. `PregnancySummary.tsx` adds the allowed summary view to pregnancy courses and linked visits. Native lists return the same-patient related courses for the current page, including a historical closed course, so a visit does not depend on the current date or the parent appearing on the same history page. Vaccination editor/history explicitly says it records doses already given and is not a due-dose reminder. Ordinary measurement history/trends supply child growth values without curves or percentiles.
+
+`EyeTable.tsx` reuses the generic field controls but fixes the patient's right/left columns with LTR table direction and explicit bilingual labels. Signed refraction values use an LTR isolated signed representation, including `+1.25` and `-0.50`. Other/shared eye fields remain generic. Native cylinder/axis rules and catalogue bounds are tested. Clinician-only native history supplies full patient IOP R/L points independently of the current 25-row page; either eye can be selected in the existing lazy trend/table. Earlier records use the same readable special views without edit/delete controls.
+
+Changed areas: native `data/clinical.rs`/tests, typed clinical page DTO, calculation helpers/tests, pregnancy/eye components, generic editor/card/panels, medical trend integration, patient props and English/Arabic dictionaries. Added **2 native tests** for pregnancy rules/links/unchanged parent data and separate signed-eye/axis/IOP behavior after switching. Added **4 frontend tests** for leap day/year end, 21/28/35-day cycles, override/closed outcome/missing/impossible/out-of-window dates, record-date child ages, and signed fixed eye columns. A new Fast Refresh warning from a helper exported beside the eye component was removed by moving it into the pure feature helper.
+
+Phase-4 results: **177 Rust passed, 0 failed, 1 ignored benchmark; 117 frontend passed, 0 failed/skipped; TypeScript passed; lint 0 errors, same 5 known warnings**. No medical inference, normal range, vaccine schedule, questionnaire or device/dose suggestion was added. Actual eye-table layout, chart rendering, Arabic signed inputs, long ultrasound rows and keyboard/desktop interaction were not opened or manually exercised. Specialty doctors should review dating/birthday conventions, fields/units and Arabic terms before release. No build or real-data access occurred.

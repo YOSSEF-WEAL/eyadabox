@@ -11,6 +11,32 @@
   },
   "clinic": {
     "clinical": {
+      "checkDates": "Check the dates",
+        "childAge": "Age on record date: {years} years, {months} months, {days} days",
+        "vaccinationHistoryOnly": "Vaccination history records doses already given; it is not a due-dose reminder.",
+        "pregnancy": {
+          "summary": "Pregnancy summary",
+          "fromLmp": "From last menstrual period",
+          "entered": "Date entered by the doctor",
+          "edd": "Estimated due date: {date}",
+          "age": "Gestational age on {date}: {weeks} weeks + {days} days"
+        },
+        "eye": {
+          "measurement": "Measurement",
+          "right": "Patient’s right eye",
+          "left": "Patient’s left eye",
+          "vaUnaided": "Unaided vision",
+          "vaCorrected": "Corrected vision",
+          "vaPinhole": "Pinhole vision",
+          "sphere": "Sphere",
+          "cylinder": "Cylinder",
+          "axis": "Axis",
+          "add": "Add",
+          "iopMmHg": "IOP",
+          "anteriorSegment": "Anterior segment",
+          "lens": "Lens",
+          "fundus": "Fundus"
+        },
       "sessionsRecorded": "Sessions recorded: {count}",
       "sessionsRemaining": "Remaining planned sessions: {count}",
       "title": "Specialty records",

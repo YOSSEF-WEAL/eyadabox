@@ -11,6 +11,8 @@ import { localMeasurementTime, measurementInstant } from "@/features/medical/dom
 import { measurementPayload } from "@/features/medical/domain/extended";
 import type { Appointment } from "@/features/appointments";
 import GenericFields, { selectClass } from "./GenericFields";
+import EyeTable from "./EyeTable";
+import { isEyePair } from "@/features/clinical/calculations";
 interface Props { patientId: string; template: CatalogueForm; selection: SpecialtySelection; existing?: ClinicalRecord; courses: ClinicalRecord[]; appointments: Appointment[]; onClose: () => void; onSaved: () => void; onBusy: (busy: boolean) => void }
 export default function ClinicalEditor({ patientId, template, selection, existing, courses, appointments, onClose, onSaved, onBusy }: Props) {
   const { t, i18n } = useTranslation(), id = useId();
@@ -44,7 +46,9 @@ export default function ClinicalEditor({ patientId, template, selection, existin
       {template.course && <div><Label htmlFor={`${id}-course`}>{t("clinic.clinical.course")}</Label><select id={`${id}-course`} className={selectClass} value={course} disabled={busy} onChange={(e) => setCourse(e.target.value)}><option value="">{t("clinic.clinical.notEntered")}</option>{courses.filter((c) => template.course!.forms.includes(c.templateId)).map((c) => <option key={c.id} value={c.id}>{t(catalogue.forms.find((f) => f.id === c.templateId)!.label)} — {c.startedOn}</option>)}{existing?.courseId && !courses.some((c) => c.id === existing.courseId) && <option value={existing.courseId}>{t("clinic.clinical.keptCourse")}</option>}</select></div>}
       <div><Label htmlFor={`${id}-appointment`}>{t("clinic.clinical.appointment")}</Label><select id={`${id}-appointment`} className={selectClass} value={appointment} disabled={busy} onChange={(e) => setAppointment(e.target.value)}><option value="">{t("clinic.clinical.notEntered")}</option>{appointments.map((a) => <option key={a.id} value={a.id}>{new Date(a.startsAt).toLocaleString(i18n.language === "ar" ? "ar-EG" : "en-GB")}</option>)}</select></div>
     </>}
-    <GenericFields fields={template.fields} values={values} existing={existing?.values} onChange={setValues} selection={selection} id={id} disabled={busy} status={status} suggestions={suggestions} />
+    {template.id === "vaccination" && <p>{t("clinic.clinical.vaccinationHistoryOnly")}</p>}
+    {template.id === "eye_examination" && <EyeTable values={values} onChange={setValues} id={id} disabled={busy} />}
+    <GenericFields fields={template.id === "eye_examination" ? template.fields.filter((f) => !isEyePair(f.key)) : template.fields} values={values} existing={existing?.values} onChange={setValues} selection={selection} id={id} disabled={busy} status={status} suggestions={suggestions} />
     {!existing && template.measurements.length > 0 && <fieldset className="space-y-3"><legend className="font-medium">{t("clinic.clinical.measurements")}</legend><p>{t("clinic.medical.measurementHint")}</p><div className="grid gap-3 sm:grid-cols-2">{catalogue.measurements.filter((f) => template.measurements.includes(f.key)).map((f) => <div key={f.key}><Label htmlFor={`${id}-m-${f.key}`}>{t(f.label)} ({t(f.unit)})</Label><Input id={`${id}-m-${f.key}`} type="number" dir="ltr" step={.000001} value={measurements[f.key] ?? ""} disabled={busy} onChange={(e) => setMeasurements({ ...measurements, [f.key]: e.target.value })} /></div>)}</div></fieldset>}
     {existing && template.measurements.length > 0 && <p>{t("clinic.clinical.correctMeasurementsSeparately")}</p>}
     <div className="flex justify-end gap-3"><Button type="button" variant="outline" onClick={onClose} disabled={busy}>{t("clinic.actions.cancel")}</Button><Button type="button" disabled={busy} onClick={() => void save()}>{t("clinic.actions.save")}</Button></div>

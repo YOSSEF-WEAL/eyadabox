@@ -575,3 +575,67 @@ fn thirteenth_migration_is_atomic_retryable_and_keeps_real_schema_twelve_rows() 
     assert_eq!(count(&db, "clinical_courses"), 0);
     assert_eq!(count(&db, "clinical_entries"), 0);
 }
+
+#[test]
+fn pregnancy_rules_dates_and_linked_summary_read_values_without_patient_sex_or_rewriting_course() {
+    let (mut db, cache) = setup();
+    select(&mut db, &cache, "obgyn", &[]);
+    for json in [
+        r#"{"riskNotes":"only"}"#,
+        r#"{"lmpDate":"2025-02-29"}"#,
+        r#"{"lmpDate":"2024-01-01","cycleDays":19}"#,
+    ] {
+        assert_eq!(
+            save_course(&mut db, &cache, None, None, course("pregnancy", json)).unwrap_err(),
+            "CLINICAL_INVALID"
+        );
+    }
+    let id = save_course(
+        &mut db,
+        &cache,
+        None,
+        None,
+        course("pregnancy", r#"{"lmpDate":"2024-02-29","cycleDays":28}"#),
+    )
+    .unwrap();
+    let before = record(&db, "course", &id).unwrap();
+    let mut visit = entry("antenatal_visit", r#"{"fetalHeartRate":140}"#);
+    visit.course_id = Some(id.clone());
+    visit.measurement = Some(measurement(&form("antenatal_visit").unwrap().measurements));
+    save_entry(&mut db, &cache, None, None, visit).unwrap();
+    let page = list(&mut db, &cache, "p", "active", 0, 25).unwrap();
+    assert_eq!(page.related_courses.len(), 1);
+    assert_eq!(page.related_courses[0].values["lmpDate"], "2024-02-29");
+    let after = record(&db, "course", &id).unwrap();
+    assert_eq!(before.values, after.values);
+    assert_eq!(before.revision, after.revision);
+    assert_eq!(before.updated_at, after.updated_at);
+}
+#[test]
+fn eye_axis_limits_and_full_patient_iop_trend_keep_right_and_left_separate_after_switch() {
+    let (mut db, cache) = setup();
+    select(&mut db, &cache, "ophthalmology", &[]);
+    for json in [
+        r#"{"cylinderRight":-0.5}"#,
+        r#"{"cylinderRight":0,"axisRight":30}"#,
+        r#"{"sphereLeft":-41}"#,
+        r#"{"cylinderLeft":-0.5,"axisLeft":181}"#,
+    ] {
+        assert_eq!(
+            save_entry(&mut db, &cache, None, None, entry("eye_examination", json)).unwrap_err(),
+            "CLINICAL_INVALID"
+        );
+    }
+    save_entry(&mut db,&cache,None,None,entry("eye_examination",r#"{"sphereRight":1.25,"cylinderRight":-0.5,"axisRight":90,"iopMmHgRight":0,"iopMmHgLeft":15}"#)).unwrap();
+    let mut second = entry("eye_examination", r#"{"iopMmHgRight":12,"iopMmHgLeft":16}"#);
+    second.recorded_at = "2026-01-02T00:00:00.123Z".into();
+    save_entry(&mut db, &cache, None, None, second).unwrap();
+    select(&mut db, &cache, "general", &[]);
+    let page = list(&mut db, &cache, "p", "earlier", 0, 1).unwrap();
+    assert_eq!(page.records.len(), 1);
+    assert_eq!(page.eye_trend.len(), 2);
+    assert_eq!(page.eye_trend[0].right, Some(0.0));
+    assert_eq!(page.eye_trend[0].left, Some(15.0));
+    assert_eq!(page.eye_trend[1].right, Some(12.0));
+    assert!(!page.records[0].editable);
+}

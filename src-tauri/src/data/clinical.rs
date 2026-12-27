@@ -629,6 +629,14 @@ pub struct Page {
     pub next_offset: Option<i64>,
     pub active_forms: Vec<String>,
     pub selection: specialties::Selection,
+    pub related_courses: Vec<Record>,
+    pub eye_trend: Vec<EyePoint>,
+}
+#[derive(Serialize, Debug)]
+pub struct EyePoint {
+    pub at: String,
+    pub right: Option<f64>,
+    pub left: Option<f64>,
 }
 pub fn list(
     db: &mut Connection,
@@ -690,6 +698,15 @@ pub fn list(
         }
     }
     let selection = specialties::current_selection(&tx)?;
+    let course_ids: BTreeSet<_> = records
+        .iter()
+        .filter_map(|r| r.course_id.as_deref())
+        .collect();
+    let related_courses = course_ids
+        .into_iter()
+        .map(|id| record(&tx, "course", id))
+        .collect::<Result<Vec<_>>>()?;
+    let eye_trend=collect(&tx,"SELECT recorded_at,json_extract(values_json,'$.iopMmHgRight'),json_extract(values_json,'$.iopMmHgLeft') FROM clinical_entries WHERE patient_id=?1 AND template_id='eye_examination' ORDER BY recorded_at,id",[patient_id],|r|Ok(EyePoint{at:r.get(0)?,right:r.get(1)?,left:r.get(2)?}))?;
     tx.commit().map_err(unavailable)?;
     Ok(Page {
         records,
@@ -697,6 +714,8 @@ pub fn list(
         next_offset,
         active_forms: active,
         selection,
+        related_courses,
+        eye_trend,
     })
 }
 #[tauri::command]

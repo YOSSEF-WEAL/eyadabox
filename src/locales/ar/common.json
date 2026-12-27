@@ -11,6 +11,32 @@
   },
   "clinic": {
     "clinical": {
+      "checkDates": "راجع التواريخ",
+        "childAge": "العمر في تاريخ السجل: {years} سنة و{months} شهر و{days} يوم",
+        "vaccinationHistoryOnly": "يسجل تاريخ التطعيمات الجرعات التي أُعطيت بالفعل؛ وليس تذكيرًا بمواعيد الجرعات.",
+        "pregnancy": {
+          "summary": "ملخص الحمل",
+          "fromLmp": "محسوب من آخر دورة",
+          "entered": "التاريخ الذي أدخله الطبيب",
+          "edd": "موعد الولادة المتوقع: {date}",
+          "age": "عمر الحمل في {date}: {weeks} أسبوعًا و{days} يومًا"
+        },
+        "eye": {
+          "measurement": "القياس",
+          "right": "العين اليمنى للمريض",
+          "left": "العين اليسرى للمريض",
+          "vaUnaided": "حدة البصر دون تصحيح",
+          "vaCorrected": "حدة البصر بالتصحيح",
+          "vaPinhole": "حدة البصر بالثقب",
+          "sphere": "القوة الكروية",
+          "cylinder": "القوة الأسطوانية",
+          "axis": "المحور",
+          "add": "الإضافة",
+          "iopMmHg": "ضغط العين",
+          "anteriorSegment": "الجزء الأمامي",
+          "lens": "العدسة",
+          "fundus": "قاع العين"
+        },
       "sessionsRecorded": "الجلسات المسجّلة: {count}",
       "sessionsRemaining": "الجلسات المخططة المتبقية: {count}",
       "title": "سجلات التخصص",
