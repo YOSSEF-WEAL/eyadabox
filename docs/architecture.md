@@ -93,3 +93,5 @@ All signed-in roles can print a daily schedule or patient summary using existing
 ## Automatic backups
 
 `auto_backup.rs` runs one background thread. It publishes a staged and validated copy when the newest automatic one is over 4 hours old, then keeps the newest copy per local day for 7 days. `initialize_database` copies an existing older database before migrating it. Schedule and retention come from managed file names, not the database, and only exact automatic/upgrade names are ever removed. Failures are kept in memory and shown to administrators. Copies stay in the local `backups` folder. See [task 15](tasks/15-automatic-backups.md).
+
+`data/billing.rs` keeps prices, invoices and payments as whole piastres. Issued invoices and payments are never edited: cancellation records the refund and the void in one transaction. Doctors have no access, and reception reads only the current day's collection. See `docs/tasks/16-clinic-billing.md`.

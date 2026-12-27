@@ -4,6 +4,7 @@ import PageMeta from "@/components/common/PageMeta";
 import PageBreadCrumb from "@/components/common/PageBreadCrumb";
 import Button from "@/components/ui/button/Button";
 import Label from "@/components/form/Label";
+import { useAuth } from "@/features/auth/AuthProvider";
 import QueueGroup from "@/components/queue/QueueGroup";
 import {
   queueService,
@@ -18,6 +19,8 @@ import {
 import { useLiveQueue } from "@/hooks/useLiveQueue";
 export default function Waiting() {
   const { t, i18n } = useTranslation();
+  const { user } = useAuth();
+  const canBill = !!user && user.role !== "doctor";
   const [filter, setFilter] = useState("");
   const [practitioners, setPractitioners] = useState<Practitioner[]>([]),
     [busy, setBusy] = useState(false),
@@ -37,10 +40,10 @@ export default function Waiting() {
       active = false;
     };
   }, [t]);
-  const groups = useMemo(() => queueGroups(queue.rows, queue.now), [
-    queue.rows,
-    queue.now,
-  ]);
+  const groups = useMemo(
+    () => queueGroups(queue.rows, queue.now),
+    [queue.rows, queue.now],
+  );
   const act = async (
     row: QueueRow,
     action: QueueAction,
@@ -136,6 +139,7 @@ export default function Waiting() {
       )}
       <div className="grid gap-6 lg:grid-cols-2">
         <QueueGroup
+          canBill={canBill}
           kind="waiting"
           rows={groups.waiting}
           now={queue.now}
@@ -143,6 +147,7 @@ export default function Waiting() {
           onAction={(...args) => void act(...args)}
         />
         <QueueGroup
+          canBill={canBill}
           kind="room"
           rows={groups.room}
           now={queue.now}
@@ -152,6 +157,7 @@ export default function Waiting() {
       </div>
       <div className="mt-6">
         <QueueGroup
+          canBill={canBill}
           kind="expected"
           rows={groups.expected}
           now={queue.now}
@@ -166,6 +172,7 @@ export default function Waiting() {
           </summary>
           <div className="mt-4">
             <QueueGroup
+              canBill={canBill}
               kind="leftOpen"
               rows={groups.leftOpen}
               now={queue.now}

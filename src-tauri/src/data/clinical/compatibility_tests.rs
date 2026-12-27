@@ -226,6 +226,9 @@ fn old_database(db: &Connection, version: usize) {
     if version >= 13 {
         db.execute_batch("INSERT INTO clinical_courses(id,patient_id,template_id,template_version,values_json,author_staff_user_id,revision,created_at,updated_at,status,started_on) VALUES ('c','p','therapy_course',1,'{ \"problem\": \"OLD_COURSE\", \"homeProgramme\": \"KEPT\" }','admin',9,'original','unchanged','open','2024-11-03');INSERT INTO clinical_entries(id,patient_id,template_id,template_version,values_json,author_staff_user_id,revision,created_at,updated_at,recorded_at,course_id,appointment_id) VALUES ('e','p','therapy_session',1,'{ \"details\": \"OLD_ENTRY\" }','admin',13,'original','unchanged','2024-11-03T06:30:15.123Z','c','a')").unwrap();
     }
+    if version >= 14 {
+        db.execute_batch("INSERT INTO billing_services(id,name,price_minor,created_at,updated_at) VALUES ('sv','OLD_SERVICE',20005,'original','unchanged');INSERT INTO invoices(number,id,patient_id,appointment_id,practitioner_id,subtotal_minor,discount_minor,issued_by,issued_at,revision) VALUES (41,'inv','p','a','doctor',20005,5,'admin','original',3);INSERT INTO invoice_items VALUES ('inv',0,'sv','OLD_NAME',1,20005);INSERT INTO invoice_payments VALUES (77,'inv','payment',10001,'cash','admin','original')").unwrap();
+    }
 }
 fn old_snapshots(db: &Connection) -> Vec<(String, Vec<Vec<SqlValue>>)> {
     let tables:Vec<String>=db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").unwrap().query_map([],|r|r.get(0)).unwrap().collect::<rusqlite::Result<_>>().unwrap();
@@ -253,13 +256,13 @@ fn old_snapshots(db: &Connection) -> Vec<(String, Vec<Vec<SqlValue>>)> {
         .collect()
 }
 #[test]
-fn full_schema_four_through_thirteen_open_snapshot_restore_matrix_preserves_every_old_column_and_selection(
+fn full_schema_four_through_current_open_snapshot_restore_matrix_preserves_every_old_column_and_selection(
 ) {
     let w = Workspace::new();
     let mut current = Connection::open_in_memory().unwrap();
     crate::database::initialize(&mut current).unwrap();
     let reference = crate::migration_checksums(&crate::read_migration_rows(&current).unwrap());
-    for version in 4..=13 {
+    for version in 4..=14 {
         let path = w.0.join(format!("source-{version}.db"));
         let mut db = Connection::open(&path).unwrap();
         old_database(&db, version);
@@ -300,7 +303,7 @@ fn full_schema_four_through_thirteen_open_snapshot_restore_matrix_preserves_ever
     }
 }
 #[test]
-fn every_version_thirteen_required_table_and_column_is_checked_only_on_current_backups() {
+fn every_clinical_and_billing_required_table_and_column_is_checked_only_on_current_backups() {
     let w = Workspace::new();
     let source = w.0.join("source.db");
     let backup = w.0.join("backup.db");
@@ -310,6 +313,10 @@ fn every_version_thirteen_required_table_and_column_is_checked_only_on_current_b
         ("clinical_courses", "ended_on"),
         ("clinical_entries", "values_json"),
         ("clinical_entries", "appointment_id"),
+        ("billing_services", "price_minor"),
+        ("invoices", "discount_minor"),
+        ("invoice_items", "quantity"),
+        ("invoice_payments", "method"),
     ] {
         crate::snapshot_sqlite_database(&source, &backup).unwrap();
         let bad = Connection::open(&backup).unwrap();
@@ -324,7 +331,7 @@ fn every_version_thirteen_required_table_and_column_is_checked_only_on_current_b
         );
         std::fs::remove_file(&backup).unwrap();
     }
-    for table in ["clinical_entries", "clinical_courses"] {
+    for table in ["clinical_entries", "clinical_courses", "invoice_payments", "invoice_items"] {
         crate::snapshot_sqlite_database(&source, &backup).unwrap();
         let bad = Connection::open(&backup).unwrap();
         bad.execute_batch(&format!("DROP TABLE {table}")).unwrap();

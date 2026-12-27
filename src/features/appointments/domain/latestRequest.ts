@@ -7,15 +7,15 @@ export class LatestRequest {
   async run<T>(
     load: () => Promise<T>,
     success: (value: T) => void,
-    failure: () => void,
+    failure: (error: unknown) => void,
     settled: () => void,
   ) {
     const version = ++this.version;
     try {
       const value = await load();
       if (version === this.version) success(value);
-    } catch {
-      if (version === this.version) failure();
+    } catch (error) {
+      if (version === this.version) failure(error);
     } finally {
       if (version === this.version) settled();
     }

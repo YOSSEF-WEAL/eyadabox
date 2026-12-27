@@ -1,8 +1,10 @@
 import { useTranslation } from "react-i18next";
+import { formatMoney } from "@/features/billing";
 import ReportContent from "@/components/reports/ReportContent";
 import type {
   PrintJob,
   PrintAppointment,
+  PrintReceipt,
 } from "@/features/printing/domain/types";
 
 export default function PrintDocument({
@@ -38,6 +40,7 @@ export default function PrintDocument({
       </header>
       <h2>{t(`clinic.print.${content.kind}Title`)}</h2>
       {content.kind === "report" && <ReportContent report={content.report} />}
+      {content.kind === "receipt" && <Receipt receipt={content.receipt} />}
       {content.kind === "schedule" && (
         <>
           <p>
@@ -90,6 +93,81 @@ export default function PrintDocument({
         </>
       )}
     </article>
+  );
+}
+function Receipt({ receipt }: { receipt: PrintReceipt }) {
+  const { t, i18n } = useTranslation();
+  const money = (minor: number) => formatMoney(minor, i18n.language);
+  const date = new Intl.DateTimeFormat(
+    i18n.language === "ar" ? "ar-EG" : "en-GB",
+    { dateStyle: "medium", timeStyle: "short" },
+  );
+  const totals: [string, number][] = [
+    ["subtotal", receipt.subtotalMinor],
+    ["discount", receipt.discountMinor],
+    ["total", receipt.totalMinor],
+    ["paid", receipt.paidMinor],
+  ];
+  // Nothing remains due on a cancelled invoice.
+  if (!receipt.cancelled)
+    totals.push(["remaining", receipt.totalMinor - receipt.paidMinor]);
+  return (
+    <>
+      <h3>
+        {t("clinic.billing.invoiceNumber", { number: receipt.number })}
+        {receipt.cancelled && ` — ${t("clinic.billing.states.void")}`}
+      </h3>
+      <p>{date.format(new Date(receipt.issuedAt))}</p>
+      <p>
+        {t("clinic.print.columns.patient")}: <bdi>{receipt.patientName}</bdi>
+      </p>
+      {receipt.practitionerName && (
+        <p>
+          {t("clinic.print.columns.practitioner")}:{" "}
+          <bdi>{receipt.practitionerName}</bdi>
+        </p>
+      )}
+      <table>
+        <thead>
+          <tr>
+            {["service", "quantity", "price", "lineTotal"].map((column) => (
+              <th scope="col" key={column}>
+                {t(`clinic.billing.${column}`)}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {receipt.items.map((item, index) => (
+            <tr key={index}>
+              <td className="print-reason">{item.description}</td>
+              <td>{item.quantity}</td>
+              <td>{money(item.unitPriceMinor)}</td>
+              <td>{money(item.quantity * item.unitPriceMinor)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <dl>
+        {totals.map(([key, value]) => (
+          <div key={key} className="flex justify-between">
+            <dt>{t(`clinic.billing.${key}`)}</dt>
+            <dd>{money(value)}</dd>
+          </div>
+        ))}
+      </dl>
+      {receipt.payments.map((payment) => (
+        <p key={payment.receiptNumber}>
+          {t(`clinic.billing.${payment.kind}Line`, {
+            number: payment.receiptNumber,
+            amount: money(payment.amountMinor),
+            method: t(`clinic.billing.methods.${payment.method}`),
+            date: date.format(new Date(payment.paidAt)),
+          })}
+        </p>
+      ))}
+      <p>{t("clinic.billing.notTaxInvoice")}</p>
+    </>
   );
 }
 function AppointmentTable({

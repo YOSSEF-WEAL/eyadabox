@@ -1,5 +1,6 @@
 export interface QueueRow {
   appointmentId: string;
+  patientId: string;
   patientName: string;
   practitionerId: string;
   practitionerName: string;

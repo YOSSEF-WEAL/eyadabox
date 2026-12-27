@@ -1,6 +1,6 @@
 import { useSidebar } from "@/context/SidebarContext";
 import ClinicLogo from "@/components/common/ClinicLogo";
-import { CalenderIcon, ChartAltIcon, DashboardAltIcon, MultiUserIcon, SettingsAltIcon, UserCircleIcon } from "@/icons";
+import { CalenderIcon, ChartAltIcon, DashboardAltIcon, DollarLineIcon, MultiUserIcon, SettingsAltIcon, UserCircleIcon } from "@/icons";
 import { cn } from "@/utils";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
@@ -11,7 +11,7 @@ import { navigationForRole } from "./navigation";
 
 const icons = {
   clinicDashboard: DashboardAltIcon, appointments: CalenderIcon, waiting: MultiUserIcon, patients: UserCircleIcon,
-  practitioners: UserCircleIcon, staff: MultiUserIcon, clinicSettings: SettingsAltIcon, reports: ChartAltIcon,
+  practitioners: UserCircleIcon, staff: MultiUserIcon, clinicSettings: SettingsAltIcon, reports: ChartAltIcon, billing: DollarLineIcon,
 };
 
 export default function AppSidebar() {

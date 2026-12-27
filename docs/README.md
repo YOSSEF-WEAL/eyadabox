@@ -33,6 +33,7 @@ The initial UI languages are English and Arabic. The selected interface language
 | [13](tasks/13-daily-clinic-work.md) | Daily clinic work | Implemented — all five daily-work phases, schema 10, role-checked attachments and native transactional workflows; desktop/manual checklist pending |
 | [14](tasks/14-clinic-specialties.md) | Clinic specialties | Implemented — all six phases, schema 13; doctor review and a check in the running desktop application pending |
 | [15](tasks/15-automatic-backups.md) | Automatic backups | Implemented — background copies every 4 hours, 7-day retention, copy before upgrades, administrator warning; check in the running desktop application pending |
+| [16](tasks/16-clinic-billing.md) | Clinic billing | Implemented — price list, invoices, payments, receipts, daily collection, schema 14; tried in the running desktop application with fake data; printing on a physical printer pending |
 
 Each task contains scope, implementation details, dependencies, and acceptance criteria. A task is not marked complete until its acceptance criteria have been verified without running a build unless the user explicitly asks for one.
 

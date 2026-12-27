@@ -3,6 +3,7 @@ import type {
   AppointmentRange,
   AppointmentRow,
 } from "../../appointments/domain/types";
+import type { Invoice } from "../../billing/domain/types";
 import type { ClinicReport } from "../../reports/domain/types";
 import { buildLocalDays } from "../../reports/domain/dateRange.ts";
 import type {
@@ -68,6 +69,38 @@ export class PrintingService {
     return {
       clinic: clinic(await this.sources.settings.get()),
       content: { kind: "report", report },
+    };
+  }
+  async receipt(invoice: Invoice): Promise<PrintJob> {
+    return {
+      clinic: clinic(await this.sources.settings.get()),
+      content: {
+        kind: "receipt",
+        // Explicit projection: staff names and the cancellation reason stay internal.
+        receipt: {
+          number: invoice.number,
+          patientName: invoice.patientName,
+          practitionerName: invoice.practitionerName,
+          issuedAt: invoice.issuedAt,
+          cancelled: invoice.status === "void",
+          items: invoice.items.map((item) => ({
+            description: item.description,
+            quantity: item.quantity,
+            unitPriceMinor: item.unitPriceMinor,
+          })),
+          subtotalMinor: invoice.subtotalMinor,
+          discountMinor: invoice.discountMinor,
+          totalMinor: invoice.totalMinor,
+          paidMinor: invoice.paidMinor,
+          payments: invoice.payments.map((payment) => ({
+            receiptNumber: payment.receiptNumber,
+            kind: payment.kind,
+            amountMinor: payment.amountMinor,
+            method: payment.method,
+            paidAt: payment.paidAt,
+          })),
+        },
+      },
     };
   }
   async schedule(

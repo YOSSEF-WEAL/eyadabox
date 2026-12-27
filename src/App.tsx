@@ -2,7 +2,7 @@ import { Route, BrowserRouter as Router, Routes } from "react-router";
 import { ScrollToTop } from "./components/common/ScrollToTop";
 import AppLayout from "./layout/AppLayout";
 import ClinicAuth from "./pages/AuthPages/ClinicAuth";
-import { RequireAdmin, RequireAuth } from "./features/auth/RequireAuth";
+import { RequireAdmin, RequireAuth, RequireCashier } from "./features/auth/RequireAuth";
 import Dashboard from "./pages/Clinic/Dashboard";
 import Appointments from "./pages/Clinic/Appointments";
 import Waiting from "./pages/Clinic/Waiting";
@@ -12,6 +12,7 @@ import Practitioners from "./pages/Clinic/Practitioners";
 import PractitionerDetails from "./pages/Clinic/PractitionerDetails";
 import PractitionerEditor from "./pages/Clinic/PractitionerEditor";
 import Settings from "./pages/Clinic/Settings";
+import Billing from "./pages/Clinic/Billing";
 import Reports from "./pages/Clinic/Reports";
 import Staff from "./pages/Clinic/Staff";
 import NotFound from "./pages/OtherPage/NotFound";
@@ -41,6 +42,9 @@ export default function App() {
               path="/practitioners/:practitionerId/edit"
               element={<PractitionerEditor />}
             />
+            <Route element={<RequireCashier />}>
+              <Route path="/billing" element={<Billing />} />
+            </Route>
             <Route element={<RequireAdmin />}>
               <Route path="/settings" element={<Settings />} />
               <Route path="/staff" element={<Staff />} />

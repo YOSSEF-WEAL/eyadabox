@@ -5,6 +5,7 @@ import PageMeta from "@/components/common/PageMeta";
 import PatientFormModal from "@/components/patients/PatientFormModal";
 import PrivateNotesPanel from "@/components/private-notes/PrivateNotesPanel";
 import PatientAttachmentsPanel from "@/components/attachments/PatientAttachmentsPanel";
+import PatientBillingPanel from "@/components/billing/PatientBillingPanel";
 import AllergyBanner from "@/components/medical/AllergyBanner";
 import MedicalProfilePanel from "@/components/medical/MedicalProfilePanel";
 import ClinicalRecordsPanel, { EarlierRecords } from "@/components/clinical/ClinicalRecordsPanel";
@@ -342,6 +343,7 @@ export default function PatientDetails() {
                 patientId={patient.id}
                 appointments={appointments}
               />
+              <PatientBillingPanel patientId={patient.id} archived={patient.archivedAt !== null} appointments={appointments} practitioners={practitionerNames} />
               {clinical.allowed && <EarlierRecords birthDate={patient.dateOfBirth} page={clinical.earlier} offset={clinical.earlierOffset} setOffset={clinical.setEarlierOffset} />}
 
               <div className="mt-8">

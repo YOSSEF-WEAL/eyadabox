@@ -25,7 +25,27 @@ export interface PrintAppointment {
   status: string;
   reason: string | null;
 }
+export interface PrintReceipt {
+  number: number;
+  patientName: string;
+  practitionerName: string | null;
+  issuedAt: string;
+  cancelled: boolean;
+  items: { description: string; quantity: number; unitPriceMinor: number }[];
+  subtotalMinor: number;
+  discountMinor: number;
+  totalMinor: number;
+  paidMinor: number;
+  payments: {
+    receiptNumber: number;
+    kind: "payment" | "refund";
+    amountMinor: number;
+    method: string;
+    paidAt: string;
+  }[];
+}
 export type PrintContent =
+  | { kind: "receipt"; receipt: PrintReceipt }
   | { kind: "report"; report: ClinicReport }
   | {
       kind: "schedule";

@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
 import Button from "@/components/ui/button/Button";
 import type { QueueRow, QueueAction } from "@/features/queue";
 import { elapsedMinutes } from "@/features/queue/domain/queue";
@@ -7,9 +8,10 @@ interface Props {
   rows: QueueRow[];
   now: Date;
   busy: boolean;
+  canBill: boolean;
   onAction: (row: QueueRow, action: QueueAction, neighbor?: QueueRow) => void;
 }
-export default function QueueGroup({ kind, rows, now, busy, onAction }: Props) {
+export default function QueueGroup({ kind, rows, now, busy, canBill, onAction }: Props) {
   const { t, i18n } = useTranslation();
   const locale = i18n.language === "ar" ? "ar-EG" : "en-GB";
   const date = new Intl.DateTimeFormat(locale, {
@@ -144,6 +146,14 @@ export default function QueueGroup({ kind, rows, now, busy, onAction }: Props) {
                   >
                     {t("clinic.queue.actions.no_show")}
                   </Button>
+                  {canBill && (
+                    <Link
+                      to={`/patients/${row.patientId}#billing`}
+                      className="inline-flex items-center px-2 text-theme-sm font-medium text-brand-500 dark:text-brand-400"
+                    >
+                      {t("clinic.billing.account")}
+                    </Link>
+                  )}
                 </div>
               </li>
             );

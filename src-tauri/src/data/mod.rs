@@ -1,6 +1,7 @@
 //! Narrow native clinic operations. Cores accept a connection and resolve the saved caller.
 pub mod appointments;
 pub mod attachments;
+pub mod billing;
 pub mod appointment_reads;
 pub mod patients;
 pub mod practitioners;

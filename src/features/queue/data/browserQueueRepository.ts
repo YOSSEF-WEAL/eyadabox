@@ -84,6 +84,7 @@ export class BrowserQueueRepository implements QueueRepository {
           const q = all.find((q) => q.appointmentId === a.id);
           return {
             appointmentId: a.id,
+            patientId: a.patientId,
             patientName:
               (await patients.findById(a.patientId))?.fullName ?? a.patientId,
             practitionerId: a.practitionerId,

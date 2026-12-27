@@ -39,6 +39,7 @@ pub fn sync(db: &Connection, appointment_id: &str, status: &str) -> Result<bool>
 #[serde(rename_all = "camelCase")]
 pub struct QueueRow {
     appointment_id: String,
+    patient_id: String,
     patient_name: String,
     practitioner_id: String,
     practitioner_name: String,
@@ -76,7 +77,7 @@ pub fn load(
     }
     collect(
         db,
-        "SELECT a.id,p.full_name,a.practitioner_id,r.display_name,a.starts_at,a.status,a.updated_at,q.arrived_at,q.called_at,q.position,q.revision FROM appointments a JOIN patients p ON p.id=a.patient_id JOIN practitioners r ON r.id=a.practitioner_id LEFT JOIN appointment_queue q ON q.appointment_id=a.id WHERE (?3 IS NULL OR a.practitioner_id=?3) AND ((a.status='arrived' AND q.closed_at IS NULL) OR (a.starts_at>=?1 AND a.starts_at<?2 AND a.status IN ('scheduled','confirmed'))) ORDER BY CASE WHEN a.status='arrived' THEN 0 ELSE 1 END,CASE WHEN a.status='arrived' THEN q.position END,a.starts_at,a.id",
+        "SELECT a.id,p.full_name,a.practitioner_id,r.display_name,a.starts_at,a.status,a.updated_at,q.arrived_at,q.called_at,q.position,q.revision,a.patient_id FROM appointments a JOIN patients p ON p.id=a.patient_id JOIN practitioners r ON r.id=a.practitioner_id LEFT JOIN appointment_queue q ON q.appointment_id=a.id WHERE (?3 IS NULL OR a.practitioner_id=?3) AND ((a.status='arrived' AND q.closed_at IS NULL) OR (a.starts_at>=?1 AND a.starts_at<?2 AND a.status IN ('scheduled','confirmed'))) ORDER BY CASE WHEN a.status='arrived' THEN 0 ELSE 1 END,CASE WHEN a.status='arrived' THEN q.position END,a.starts_at,a.id",
         params![from, to, practitioner_id],
         |r| {
             Ok(QueueRow {
@@ -91,6 +92,7 @@ pub fn load(
                 called_at: r.get(8)?,
                 position: r.get(9)?,
                 revision: r.get(10)?,
+                patient_id: r.get(11)?,
             })
         },
     )

@@ -5,6 +5,7 @@ export const navigation = [
   { key: "appointments", path: "/appointments" },
   { key: "waiting", path: "/waiting" },
   { key: "patients", path: "/patients" },
+  { key: "billing", path: "/billing", cashier: true },
   { key: "practitioners", path: "/practitioners" },
   { key: "staff", path: "/staff", admin: true },
   { key: "clinicSettings", path: "/settings", admin: true },
@@ -12,6 +13,9 @@ export const navigation = [
 ] as const;
 export function navigationForRole(role: AuthRole | undefined) {
   return navigation.filter(
-    (item) => role && (!("admin" in item) || role === "admin"),
+    (item) =>
+      role &&
+      (!("admin" in item) || role === "admin") &&
+      (!("cashier" in item) || role !== "doctor"),
   );
 }

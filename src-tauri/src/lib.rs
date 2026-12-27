@@ -14,7 +14,7 @@ use tauri_plugin_dialog::DialogExt;
 
 const MAX_LOGIN_FAILURES: i64 = 5;
 const LOCK_SECONDS: u64 = 15 * 60;
-const CURRENT_SCHEMA_VERSION: i64 = 13;
+const CURRENT_SCHEMA_VERSION: i64 = 14;
 // Oldest schema whose backups can be restored; initialization then applies the later migrations.
 const MIN_RESTORABLE_SCHEMA_VERSION: i64 = 4;
 const PRIVATE_NOTES_TABLES: [&str; 4] = ["private_notes_keyring", "private_notes_recovery", "private_notes_grants", "patient_private_notes"];
@@ -477,6 +477,17 @@ fn validate_restore_candidate(path: &Path, reference: Option<&BTreeMap<i64, Vec<
     for column in ["status","started_on","ended_on"] { if !sqlite_column_exists(&db,"clinical_courses",column)? { return Err("RESTORE_INCOMPATIBLE_SCHEMA".into()); } }
     for column in ["recorded_at","course_id","appointment_id"] { if !sqlite_column_exists(&db,"clinical_entries",column)? { return Err("RESTORE_INCOMPATIBLE_SCHEMA".into()); } }
   }
+  if newest >= 14 {
+    for (table, columns) in [
+      ("billing_services", &["id","name","price_minor","is_active","revision","created_at","updated_at"][..]),
+      ("invoices", &["number","id","patient_id","appointment_id","practitioner_id","subtotal_minor","discount_minor","status","void_reason","voided_by","voided_at","issued_by","issued_at","revision"][..]),
+      ("invoice_items", &["invoice_id","position","service_id","description","quantity","unit_price_minor"][..]),
+      ("invoice_payments", &["receipt_number","invoice_id","kind","amount_minor","method","received_by","paid_at"][..]),
+    ] {
+      if !sqlite_table_exists(&db,table)? { return Err("RESTORE_INCOMPATIBLE_SCHEMA".into()); }
+      for column in columns { if !sqlite_column_exists(&db,table,column)? { return Err("RESTORE_INCOMPATIBLE_SCHEMA".into()); } }
+    }
+  }
   for version in 1..=newest {
     match rows.get(&version) {
       Some((true, _)) => {}
@@ -624,9 +635,9 @@ fn delete_clinic_data_core(db: &mut Connection, cache: &Mutex<Option<SafeUser>>,
   audit_event(&tx,Some(&user.id),&format!("danger.{action}"),"clinic_data","clinic_data",Some("{\"safetyBackupCount\":1}"))?;
   match action {
     "appointments" => { tx.execute("DELETE FROM appointments", []).map_err(|_| "DANGER_ZONE_UNAVAILABLE")?; }
-    "patients" => { tx.execute("DELETE FROM appointments", []).map_err(|_| "DANGER_ZONE_UNAVAILABLE")?; tx.execute("DELETE FROM patients", []).map_err(|_| "DANGER_ZONE_UNAVAILABLE")?; }
+    "patients" => { tx.execute("DELETE FROM appointments", []).map_err(|_| "DANGER_ZONE_UNAVAILABLE")?; tx.execute("DELETE FROM invoices", []).map_err(|_| "DANGER_ZONE_UNAVAILABLE")?; tx.execute("DELETE FROM patients", []).map_err(|_| "DANGER_ZONE_UNAVAILABLE")?; }
     "practitioners" => { tx.execute("DELETE FROM appointments", []).map_err(|_| "DANGER_ZONE_UNAVAILABLE")?; tx.execute("DELETE FROM working_hours", []).map_err(|_| "DANGER_ZONE_UNAVAILABLE")?; tx.execute("DELETE FROM practitioners", []).map_err(|_| "DANGER_ZONE_UNAVAILABLE")?; }
-    "operational" => { tx.execute("DELETE FROM appointments", []).map_err(|_| "DANGER_ZONE_UNAVAILABLE")?; tx.execute("DELETE FROM patients", []).map_err(|_| "DANGER_ZONE_UNAVAILABLE")?; tx.execute("DELETE FROM working_hours", []).map_err(|_| "DANGER_ZONE_UNAVAILABLE")?; tx.execute("DELETE FROM practitioners", []).map_err(|_| "DANGER_ZONE_UNAVAILABLE")?; }
+    "operational" => { tx.execute("DELETE FROM appointments", []).map_err(|_| "DANGER_ZONE_UNAVAILABLE")?; tx.execute("DELETE FROM invoices", []).map_err(|_| "DANGER_ZONE_UNAVAILABLE")?; tx.execute("DELETE FROM patients", []).map_err(|_| "DANGER_ZONE_UNAVAILABLE")?; tx.execute("DELETE FROM working_hours", []).map_err(|_| "DANGER_ZONE_UNAVAILABLE")?; tx.execute("DELETE FROM practitioners", []).map_err(|_| "DANGER_ZONE_UNAVAILABLE")?; }
     _ => return Err("DANGER_ZONE_INVALID_ACTION".into()),
   }
   tx.execute("DELETE FROM appointment_series WHERE NOT EXISTS(SELECT 1 FROM appointments WHERE series_id=appointment_series.id)",[]).map_err(|_|"DANGER_ZONE_UNAVAILABLE")?;
@@ -850,6 +861,14 @@ pub fn run() {
     .manage(data::private_notes::NotesState(Mutex::new(None)))
     .invoke_handler(tauri::generate_handler![
       data::reports::reports_load,
+      data::billing::billing_services_list,
+      data::billing::billing_service_save,
+      data::billing::billing_invoice_create,
+      data::billing::billing_payment_add,
+      data::billing::billing_invoice_void,
+      data::billing::billing_patient,
+      data::billing::billing_outstanding,
+      data::billing::billing_collection,
       data::patients::patients_find,
       data::patients::patients_search,
       data::patients::patients_duplicates,
