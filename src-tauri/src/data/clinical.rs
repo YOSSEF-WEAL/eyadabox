@@ -838,4 +838,6 @@ pub fn clinical_entry_delete(
     )
 }
 #[cfg(test)]
+mod compatibility_tests;
+#[cfg(test)]
 mod tests;

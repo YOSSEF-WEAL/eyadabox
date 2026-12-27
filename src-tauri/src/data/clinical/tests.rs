@@ -1,11 +1,11 @@
 use super::*;
-fn setup() -> (Connection, Cache) {
+pub(super) fn setup() -> (Connection, Cache) {
     let mut db = Connection::open_in_memory().unwrap();
     crate::database::initialize(&mut db).unwrap();
     db.execute_batch("INSERT INTO staff_users(id,username,password_hash,display_name,role,is_active,created_at,updated_at) VALUES ('admin','admin','hash','Admin','admin',1,'0','0'),('a','a','hash','A','doctor',1,'0','0'),('b','b','hash','B','doctor',1,'0','0');INSERT INTO auth_sessions VALUES ('local','admin',9999999999,'0');INSERT INTO patients(id,full_name,created_at,updated_at) VALUES ('p','P','0','0'),('other','Other','0','0');INSERT INTO practitioners(id,display_name,created_at,updated_at) VALUES ('doctor','Doctor','0','0');INSERT INTO appointments(id,patient_id,practitioner_id,starts_at,ends_at,status,created_at,updated_at) VALUES ('visit','p','doctor','2026-01-01T00:00:00.000Z','2026-01-01T00:30:00.000Z','completed','0','0'),('other-visit','other','doctor','2026-01-02T00:00:00.000Z','2026-01-02T00:30:00.000Z','completed','0','0');").unwrap();
     (db, Mutex::new(None))
 }
-fn select(db: &mut Connection, cache: &Cache, primary: &str, additional: &[&str]) {
+pub(super) fn select(db: &mut Connection, cache: &Cache, primary: &str, additional: &[&str]) {
     let revision = specialties::get(db, cache).unwrap().revision;
     specialties::save(
         db,
@@ -18,7 +18,7 @@ fn select(db: &mut Connection, cache: &Cache, primary: &str, additional: &[&str]
     )
     .unwrap();
 }
-fn entry(template: &str, json: &str) -> EntryInput {
+pub(super) fn entry(template: &str, json: &str) -> EntryInput {
     EntryInput {
         patient_id: "p".into(),
         template_id: template.into(),
@@ -29,7 +29,7 @@ fn entry(template: &str, json: &str) -> EntryInput {
         measurement: None,
     }
 }
-fn course(template: &str, json: &str) -> CourseInput {
+pub(super) fn course(template: &str, json: &str) -> CourseInput {
     CourseInput {
         patient_id: "p".into(),
         template_id: template.into(),
@@ -43,7 +43,7 @@ fn count(db: &Connection, table: &str) -> i64 {
     db.query_row(&format!("SELECT count(*) FROM {table}"), [], |r| r.get(0))
         .unwrap()
 }
-fn measurement(keys: &[String]) -> super::super::medical::MeasurementInput {
+pub(super) fn measurement(keys: &[String]) -> super::super::medical::MeasurementInput {
     let mut json = serde_json::json!({"measuredAt":"2026-01-01T00:00:00.123Z","systolic":null,"diastolic":null,"weightKg":null,"heightCm":null,"temperatureC":null,"pulse":null,"glucoseMgDl":null,"extra":{}});
     let first = keys.first().unwrap();
     if first == "systolic" || first == "diastolic" {
@@ -77,7 +77,7 @@ fn valid_field(f: &Field) -> Value {
         _ => "CLINICAL_SECRET".into(),
     }
 }
-fn valid_object(fields: &[Field]) -> Value {
+pub(super) fn valid_object(fields: &[Field]) -> Value {
     let mut values = Map::new();
     for f in fields.iter().filter(|f| f.required) {
         values.insert(f.key.clone(), valid_field(f));
