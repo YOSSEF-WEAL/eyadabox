@@ -356,3 +356,14 @@ There is no phase-1 specification deviation. Bootstrap's session insertion was m
 No running app or screen was opened. Setup navigation, native window interactions, Arabic/RTL/dark appearance, keyboard interactions, restore restart and desktop print preview remain unverified manually. No build, packaging, app launch, real `com.eyadabox.clinicdesk` data access, dependency installation, version change, tag, push, merge or release was performed.
 
 Doctors from each specialty still need to review the catalogue fields, units, choice labels and Arabic terminology before release. The catalogue follows the supplied specification; it is not a clinical recommendation. Future structured records and the current medical data are **not encrypted**; psychiatry conversation content must remain in the existing encrypted confidential notes. No change was made to that encryption or its permissions.
+
+## 16. Review follow-up — phase 1
+
+- Arabic labels corrected: distal tooth surface, tooth mobility, functional ability, reaction, observation, regional anaesthesia, cranial nerves, procedure findings and valgus/varus tests. Family concerns are no longer labelled the same as notes. Laboratory test names have their own label, separate from joint tests, and protein/carbohydrate/fat show "per day". Only labels changed; no ID, field key, limit or form version changed.
+- Settings shows a loading message, and an unchanged selection can no longer be previewed or saved as a new revision.
+- Setup and the Specialty tab were opened in a browser with simulated native commands (Arabic, light and dark): required choice, sent specialty, preview, confirmation and stale refusal behaved as specified. The real desktop application was not opened.
+
+Rules for later phases:
+
+- Adding any specialty, form, field or choice after release requires a schema version increase, even without a table change. Otherwise an older app could restore a backup containing IDs it does not know, and every specialty command would refuse it.
+- Labels may be corrected without raising a form version.

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import ts from "typescript";
-import { catalogue, validSelection, activeForms, offeredMeasurements } from "./catalogue.ts";
+import { catalogue, validSelection, sameSelection, activeForms, offeredMeasurements } from "./catalogue.ts";
 import { SpecialtyService } from "./service.ts";
 import { specialtyError } from "./errors.ts";
 
@@ -45,6 +45,10 @@ test("selection bounds, duplicates and ordered unions exactly follow the catalog
     { primary: "general", additional: ["dental", "ent", "urology", "nutrition", "obgyn", "internal"] },
   ]) assert.equal(validSelection(value), false);
   assert.equal(validSelection({ primary: "general", additional: ["dental", "ent", "urology", "nutrition", "obgyn"] }), true);
+  const saved = { primary: "general", additional: ["dental", "ent"] };
+  assert.equal(sameSelection(saved, { primary: "general", additional: ["ent", "dental"] }), true);
+  assert.equal(sameSelection(saved, { primary: "dental", additional: ["general", "ent"] }), false);
+  assert.equal(sameSelection(saved, { primary: "general", additional: ["dental"] }), false);
   assert.deepEqual(activeForms({ primary: "physiotherapy", additional: ["psychiatry"] }), ["scale_score", "therapy_course", "joint_assessment", "therapy_session"]);
   assert.deepEqual(offeredMeasurements({ primary: "ophthalmology", additional: [] }), ["systolic", "diastolic", "glucoseMgDl"]);
   assert.deepEqual(offeredMeasurements({ primary: "ophthalmology", additional: ["dental"] }), ["systolic", "diastolic", "pulse", "glucoseMgDl"]);

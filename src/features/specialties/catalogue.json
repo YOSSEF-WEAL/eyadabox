@@ -535,7 +535,7 @@
           "fields": [
             {
               "key": "test",
-              "label": "clinic.specialties.fields.test",
+              "label": "clinic.specialties.fields.labTest",
               "type": "text",
               "required": true,
               "retired": false,

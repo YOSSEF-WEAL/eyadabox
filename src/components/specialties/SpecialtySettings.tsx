@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import Button from "@/components/ui/button/Button";
 import Checkbox from "@/components/form/input/Checkbox";
 import { useAuth } from "@/features/auth/AuthProvider";
-import { catalogue, specialtyService, specialtyError, type SpecialtyInput, type SpecialtySelection, type SpecialtyPreview } from "@/features/specialties";
+import { catalogue, sameSelection, specialtyService, specialtyError, type SpecialtyInput, type SpecialtySelection, type SpecialtyPreview } from "@/features/specialties";
 import SpecialtySelect from "./SpecialtySelect";
 
 export default function SpecialtySettings() {
@@ -55,13 +55,14 @@ function SpecialtySettingsContent({ editable }: { editable: boolean }) {
     } catch (failure) { if (mounted.current) { setError(specialtyError(failure, t)); setPreview(null); } }
     finally { if (mounted.current) setBusy(false); }
   }
+  const unchanged = loaded !== null && sameSelection(draft, loaded);
   function formLabel(id: string) { return t(catalogue.forms.find((form) => form.id === id)!.label); }
   function measurementLabel(id: string) { return t(catalogue.measurements.find((field) => field.key === id)!.label); }
   return <section className="max-w-3xl space-y-5 text-theme-sm text-gray-700 dark:text-gray-300">
     <h2 className="text-theme-lg font-semibold text-gray-800 dark:text-white/90">{t("clinic.specialties.ui.title")}</h2>
     <p>{t("clinic.specialties.ui.help")}</p>
     <p>{t("clinic.specialties.ui.addSuggestion")}</p>
-    {!loaded ? <Button type="button" variant="outline" onClick={() => void reload()} disabled={busy}>{t("clinic.specialties.ui.reload")}</Button> : <>
+    {!loaded && !error ? <p role="status">{t("clinic.specialties.ui.loading")}</p> : !loaded ? <Button type="button" variant="outline" onClick={() => void reload()} disabled={busy}>{t("clinic.specialties.ui.reload")}</Button> : <>
       <SpecialtySelect id="settings-specialty" value={draft.primary} disabled={busy || !editable} onChange={(primary) => change({ primary, additional: draft.additional.filter((id) => id !== primary) })} />
       <fieldset disabled={busy || !editable} className="space-y-3">
         <legend className="mb-3 font-medium">{t("clinic.specialties.ui.additional")}</legend>
@@ -70,7 +71,8 @@ function SpecialtySettingsContent({ editable }: { editable: boolean }) {
           return <Checkbox key={item.id} label={t(item.label)} checked={checked} disabled={busy || !editable || (!checked && draft.additional.length >= 5)} onChange={(selected) => change({ ...draft, additional: selected ? [...draft.additional, item.id] : draft.additional.filter((id) => id !== item.id) })} />;
         })}</div>
       </fieldset>
-      {editable && <div className="flex flex-wrap gap-3"><Button type="button" onClick={() => void review()} disabled={busy}>{t("clinic.specialties.ui.preview")}</Button><Button type="button" variant="outline" onClick={() => void reload()} disabled={busy}>{t("clinic.specialties.ui.reload")}</Button></div>}
+      {editable && <div className="flex flex-wrap gap-3"><Button type="button" onClick={() => void review()} disabled={busy || unchanged}>{t("clinic.specialties.ui.preview")}</Button><Button type="button" variant="outline" onClick={() => void reload()} disabled={busy}>{t("clinic.specialties.ui.reload")}</Button></div>}
+      {editable && unchanged && !saved && <p className="text-gray-500 dark:text-gray-400">{t("clinic.specialties.ui.unchanged")}</p>}
       {preview && <div className="space-y-4 rounded-xl border border-gray-200 p-4 dark:border-gray-700">
         <h3 className="font-semibold">{t("clinic.specialties.ui.willAppear")}</h3>
         {preview.added.length ? <ul className="list-inside list-disc">{preview.added.map((id) => <li key={id}>{formLabel(id)}</li>)}</ul> : <p>{t("clinic.specialties.ui.none")}</p>}
