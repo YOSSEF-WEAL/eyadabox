@@ -1,4 +1,5 @@
 import PageMeta from "@/components/common/PageMeta";
+import BackupWarning from "@/components/settings/BackupWarning";
 import {
   appointmentService,
   type DashboardAppointments,
@@ -72,6 +73,7 @@ export default function Dashboard() {
         </p>
       </div>
 
+      <BackupWarning />
       {error && (
         <p className="mb-6 rounded-lg bg-error-50 p-3 text-theme-sm text-error-600 dark:bg-error-500/15 dark:text-error-400">
           {error}

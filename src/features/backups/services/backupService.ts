@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { isTauriRuntime } from "@/lib/runtime/isTauriRuntime";
-import type { BackupInfo } from "../domain/types";
+import type { AutoBackupStatus, BackupInfo } from "../domain/types";
 
 const RESTORE_CONFIRMATION = "DELETE";
 
@@ -17,6 +17,11 @@ export const backupService = {
   async listBackups(): Promise<BackupInfo[]> {
     nativeOnly();
     return invoke<BackupInfo[]>("list_local_backups");
+  },
+  /** Time and outcome of the automatic copies; administrators only. */
+  async autoStatus(): Promise<AutoBackupStatus> {
+    nativeOnly();
+    return invoke<AutoBackupStatus>("auto_backup_status");
   },
   /** Creates a timestamped managed backup of the live database. */
   async createBackup(): Promise<BackupInfo> {

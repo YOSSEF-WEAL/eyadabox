@@ -4,6 +4,7 @@
 
 ### Added
 
+- Automatic backups every 4 hours while the app is open, keeping one per day for 7 days, plus a copy before each database upgrade. Administrators are warned when a backup fails. Backup lists show type, date and size.
 - Clinic specialty selection during first setup and in an administrator Settings tab, with a shared 16-specialty catalogue, change preview, confirmation and stale-edit protection.
 - Specialty records for 16 specialties: 35 forms, open courses such as pregnancies and treatment plans, a tooth chart, a right/left eye table, and pregnancy and child-age calculations. Changing specialty keeps earlier records readable. Records are not encrypted.
 - Specialty measurements such as waist, body fat and head circumference, with a trend chart.

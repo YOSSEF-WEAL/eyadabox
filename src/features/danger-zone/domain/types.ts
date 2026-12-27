@@ -2,4 +2,4 @@ export type DangerAction = "appointments" | "patients" | "practitioners" | "oper
 
 export type ExportKind = "patients" | "appointments";
 
-export type LocalBackup = { name: string };
+export type { BackupInfo as LocalBackup } from "@/features/backups";

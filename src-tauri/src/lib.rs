@@ -1,3 +1,4 @@
+mod auto_backup;
 mod database;
 mod data;
 use std::collections::BTreeMap;
@@ -31,7 +32,7 @@ struct SafeUser { id: String, display_name: String, username: String, role: Stri
 struct AuthStatus { requires_setup: bool, authenticated: bool, user: Option<SafeUser> }
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct BackupInfo { name: String }
+struct BackupInfo { name: String, kind: &'static str, created_at: Option<u64>, size_bytes: Option<u64> }
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct SafeStaff { id: String, display_name: String, username: String, role: String, is_active: bool, has_credentials: bool, created_at: String, updated_at: String }
@@ -304,6 +305,16 @@ fn is_backup_name(name: &str) -> bool {
   Path::new(name).file_name().and_then(|value| value.to_str()) == Some(name)
     && name.starts_with("clinic-desk-") && name.ends_with(".db")
 }
+// The type and time shown to administrators come from the managed file name. An unknown shape is
+// still listed, without a time.
+fn backup_info(directory: &Path, name: String) -> BackupInfo {
+  let body = name.trim_start_matches("clinic-desk-").trim_end_matches(".db");
+  let (kind, stamp) = [("auto-", "auto"), ("before-upgrade-", "upgrade"), ("backup-", "manual"), ("safety-", "safety"), ("before-restore-", "safety"), ("before-factory-reset-", "safety")]
+    .into_iter().find_map(|(prefix, kind)| body.strip_prefix(prefix).map(|rest| (kind, rest))).unwrap_or(("other", body));
+  let created_at = stamp.split('-').next().and_then(|value| value.parse().ok());
+  let size_bytes = std::fs::metadata(directory.join(&name)).ok().map(|data| data.len());
+  BackupInfo { kind, created_at, size_bytes, name }
+}
 // True when no managed backup (and no orphaned `-wal`/`-shm` sidecar) already occupies `name`.
 // SQLite attaches sidecars by file name, so a name whose `-wal`/`-shm` exist without a `.db` must be
 // treated as taken: publishing a new `.db` there would make SQLite associate the stale sidecars with
@@ -535,13 +546,13 @@ fn apply_pending_restore(app: &AppHandle) -> Result<(), String> {
 fn list_local_backups(app: AppHandle, state: State<AuthState>) -> Result<Vec<BackupInfo>, String> {
   require_admin(&app, &state)?;
   let directory = backup_directory(&app)?;
-  let mut backups = std::fs::read_dir(directory).map_err(|_| "BACKUP_UNAVAILABLE")?
+  let mut backups = std::fs::read_dir(&directory).map_err(|_| "BACKUP_UNAVAILABLE")?
     .filter_map(Result::ok)
     .filter_map(|entry| entry.file_name().into_string().ok())
     .filter(|name| is_backup_name(name))
-    .map(|name| BackupInfo { name })
+    .map(|name| backup_info(&directory, name))
     .collect::<Vec<_>>();
-  backups.sort_by(|a, b| b.name.cmp(&a.name));
+  backups.sort_by(|a, b| b.created_at.cmp(&a.created_at).then_with(|| b.name.cmp(&a.name)));
   Ok(backups)
 }
 #[tauri::command]
@@ -556,7 +567,7 @@ fn create_local_backup_worker(app: AppHandle, state: State<AuthState>) -> Result
   let db = open_db(&app).map_err(|_| "BACKUP_UNAVAILABLE")?;
   db.execute("VACUUM INTO ?1", [destination.to_string_lossy().to_string()]).map_err(|_| "BACKUP_UNAVAILABLE")?;
   audit_event(&db, Some(&user.id), "backup.create", "local_backup", "local_database", Some("{\"backupCount\":1}"))?;
-  Ok(BackupInfo { name })
+  Ok(backup_info(&directory, name))
 }
 #[tauri::command]
 async fn schedule_local_restore(app: AppHandle, backup_name: String, confirmation: String) -> Result<(), String> {
@@ -728,8 +739,11 @@ fn write_backup_snapshot(source: &Path, destination: &Path) -> Result<(), String
 // overwritten; on a name clash the next candidate (`-1`, `-2`, …) is tried. `base` is the millisecond
 // stamp, passed in so tests can force two imports to share a candidate name.
 fn publish_staged_backup(staged: &Path, directory: &Path, base: u128) -> Result<String, String> {
+  publish_staged_backup_as(staged, directory, "clinic-desk-", base)
+}
+fn publish_staged_backup_as(staged: &Path, directory: &Path, prefix: &str, base: u128) -> Result<String, String> {
   for attempt in 0..1000u32 {
-    let name = if attempt == 0 { format!("clinic-desk-{base}.db") } else { format!("clinic-desk-{base}-{attempt}.db") };
+    let name = if attempt == 0 { format!("{prefix}{base}.db") } else { format!("{prefix}{base}-{attempt}.db") };
     if !backup_name_is_free(directory, &name) { continue; }
     match std::fs::hard_link(staged, &directory.join(&name)) {
       Ok(()) => return Ok(name),
@@ -824,7 +838,7 @@ fn import_local_backup_worker(app: AppHandle) -> Result<Option<BackupInfo>, Stri
   let reference = migration_reference_from_path(&local_db_path(&app)?);
   let name = publish_imported_backup(&source, &directory, reference.as_ref())?;
   record_audit_lossy(&db, &user.id, "backup.import");
-  Ok(Some(BackupInfo { name }))
+  Ok(Some(backup_info(&directory, name)))
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -832,6 +846,7 @@ pub fn run() {
   tauri::Builder::default()
     .manage(AuthState(Mutex::new(None)))
     .manage(database::Ready(Mutex::new(false)))
+    .manage(auto_backup::AutoBackup(Mutex::new(auto_backup::Failures::default())))
     .manage(data::private_notes::NotesState(Mutex::new(None)))
     .invoke_handler(tauri::generate_handler![
       data::reports::reports_load,
@@ -910,6 +925,7 @@ pub fn run() {
       data::staff::admin_set_staff_access,
       reset_local_database,
       list_local_backups,
+      auto_backup::auto_backup_status,
       create_local_backup,
       schedule_local_restore,
       danger_zone_action,
@@ -927,6 +943,7 @@ pub fn run() {
       if cfg!(debug_assertions) {
         app.handle().plugin(tauri_plugin_log::Builder::default().level(log::LevelFilter::Info).build())?;
       }
+      auto_backup::start(app.handle().clone());
       Ok(())
     })
     .run(tauri::generate_context!())
@@ -1313,6 +1330,20 @@ mod tests {
     assert_eq!(recovery_error("RESTORE_ROLLBACK_FAILED".to_string()), "DATABASE_RECOVERY_ROLLBACK_INCOMPLETE");
     assert_eq!(recovery_error("RESTORE_UNAVAILABLE".to_string()), "DATABASE_RECOVERY_UNAVAILABLE");
     assert_eq!(recovery_error("something-else".to_string()), "DATABASE_RECOVERY_UNAVAILABLE");
+  }
+
+  #[test]
+  fn backup_list_details_come_from_the_managed_name() {
+    let dir = std::env::temp_dir();
+    for (name, kind, created) in [
+      ("clinic-desk-auto-12.db", "auto", Some(12)), ("clinic-desk-before-upgrade-13-1.db", "upgrade", Some(13)),
+      ("clinic-desk-backup-14.db", "manual", Some(14)), ("clinic-desk-safety-15.db", "safety", Some(15)),
+      ("clinic-desk-before-restore-16.db", "safety", Some(16)), ("clinic-desk-before-factory-reset-17.db", "safety", Some(17)),
+      ("clinic-desk-18.db", "other", Some(18)), ("clinic-desk-mine.db", "other", None),
+    ] {
+      let info = backup_info(&dir, name.into());
+      assert_eq!((info.name.as_str(), info.kind, info.created_at), (name, kind, created));
+    }
   }
 
   #[test]

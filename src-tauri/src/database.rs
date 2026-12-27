@@ -203,14 +203,26 @@ pub fn open_existing(path: &Path) -> Result<Connection, String> {
 }
 
 #[tauri::command]
-pub fn initialize_database(app: AppHandle, seed_demo: bool) -> Result<(), String> {
+pub async fn initialize_database(app: AppHandle, seed_demo: bool) -> Result<(), String> {
+    // The copy made before an upgrade can take seconds with large attachments.
+    tauri::async_runtime::spawn_blocking(move || initialize_database_worker(&app, seed_demo))
+        .await
+        .map_err(|_| "DATABASE_UNAVAILABLE".to_string())?
+}
+fn initialize_database_worker(app: &AppHandle, seed_demo: bool) -> Result<(), String> {
     app.state::<Startup>().0.clone()?;
     let ready = app.state::<Ready>();
     let mut initialized = ready.0.lock().map_err(|_| "DATABASE_UNAVAILABLE")?;
     if *initialized {
         return Ok(());
     }
-    let mut db = initialize_path(&crate::local_db_path(&app)?)?;
+    let path = crate::local_db_path(app)?;
+    refuse_marker(&path)?;
+    // Each migration is atomic, so a failed copy is reported to the administrator rather than
+    // blocking the clinic behind the recovery screen.
+    let copied = crate::auto_backup::before_upgrade(&path, crate::timestamp_millis());
+    crate::auto_backup::record_upgrade(app, copied.is_err());
+    let mut db = initialize_path(&path)?;
     seed_demo_data(&mut db, seed_demo)?;
     *initialized = true;
     Ok(())

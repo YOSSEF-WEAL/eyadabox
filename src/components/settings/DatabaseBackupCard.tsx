@@ -1,6 +1,6 @@
 import { attachmentService } from "@/features/attachments";
 import DangerConfirmDialog from "@/components/settings/DangerConfirmDialog";
-import { backupService, type BackupInfo } from "@/features/backups";
+import { backupLabel, backupService, backupTime, type AutoBackupStatus, type BackupInfo } from "@/features/backups";
 import { isTauriRuntime } from "@/lib/runtime/isTauriRuntime";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -32,6 +32,7 @@ export default function DatabaseBackupCard() {
   const { t, i18n } = useTranslation();
   const [backups, setBackups] = useState<BackupInfo[]>([]);
   const [attachmentBytes, setAttachmentBytes] = useState<number | null>(null);
+  const [auto, setAuto] = useState<AutoBackupStatus | null>(null);
   const [selected, setSelected] = useState("");
   const [busy, setBusy] = useState<Busy>("loading");
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -58,11 +59,12 @@ export default function DatabaseBackupCard() {
 
   const load = useCallback((keepNotice = false) => {
     const requestId = ++loadRequestIdRef.current;
-    return Promise.all([backupService.listBackups(), attachmentService.total()])
-      .then(([items, bytes]) => {
+    return Promise.all([backupService.listBackups(), attachmentService.total(), backupService.autoStatus()])
+      .then(([items, bytes, status]) => {
         if (requestId !== loadRequestIdRef.current) return;
         setBackups(items);
         setAttachmentBytes(bytes);
+        setAuto(status);
         setSelected((current) =>
           items.some((item) => item.name === current)
             ? current
@@ -153,7 +155,7 @@ export default function DatabaseBackupCard() {
         setSelected(backup.name);
         setNotice({
           tone: "success",
-          text: t("clinic.backups.imported", { name: backup.name }),
+          text: t("clinic.backups.imported", { name: backupLabel(backup, t, i18n.language) }),
         });
       }
     } catch (error) {
@@ -181,6 +183,10 @@ export default function DatabaseBackupCard() {
   if (!isTauriRuntime()) return null;
 
   const disabled = busy !== null;
+  const selectedBackup = backups.find((backup) => backup.name === selected);
+  const selectedLabel = selectedBackup ? backupLabel(selectedBackup, t, i18n.language) : "";
+  const locale = i18n.language === "ar" ? "ar-EG" : "en-GB";
+  const number = new Intl.NumberFormat(locale);
   const messageClass =
     notice?.tone === "error"
       ? "text-error-600 dark:text-error-400"
@@ -200,6 +206,15 @@ export default function DatabaseBackupCard() {
       >
         {notice ? notice.text : t("clinic.backups.description")}
       </p>
+      {auto && (
+        <div className="mt-4 rounded-lg border border-gray-200 p-4 text-theme-sm text-gray-600 dark:border-gray-700 dark:text-gray-300">
+          <h3 className="font-semibold text-gray-800 dark:text-white/90">{t("clinic.backups.autoTitle")}</h3>
+          <p className="mt-1">{t("clinic.backups.autoDescription", { hours: number.format(auto.intervalHours), days: number.format(auto.keepDays) })}</p>
+          <p className="mt-1">{auto.lastBackupAt === null ? t("clinic.backups.autoNone") : t("clinic.backups.autoLast", { date: backupTime(auto.lastBackupAt, locale) })}</p>
+          <p className="mt-1">{t("clinic.backups.sameDevice")}</p>
+          {(auto.failed || auto.upgradeFailed) && <p role="alert" className="mt-2 text-error-600 dark:text-error-400">{t(auto.failed ? "clinic.backups.autoFailed" : "clinic.backups.upgradeFailed")}</p>}
+        </div>
+      )}
       <p className="mt-2 text-theme-sm text-gray-600 dark:text-gray-300">
         {attachmentBytes === null
           ? t("clinic.attachments.backupSizeUnavailable")
@@ -224,7 +239,7 @@ export default function DatabaseBackupCard() {
             ) : (
               backups.map((backup) => (
                 <option key={backup.name} value={backup.name}>
-                  {backup.name}
+                  {backupLabel(backup, t, i18n.language)}
                 </option>
               ))
             )}
@@ -269,7 +284,7 @@ export default function DatabaseBackupCard() {
         isOpen={isConfirmOpen}
         title={t("clinic.backups.restore")}
         description={t("clinic.backups.restoreDescription")}
-        sentence={t("clinic.backups.restoreSentence", { name: selected })}
+        sentence={t("clinic.backups.restoreSentence", { name: selectedLabel })}
         confirmAction={t("clinic.backups.restore")}
         busy={busy === "restoring"}
         onCancel={() => {

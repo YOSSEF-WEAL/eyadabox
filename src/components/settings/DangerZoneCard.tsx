@@ -1,6 +1,7 @@
 import DangerActionCard, { type DangerRisk } from "@/components/settings/DangerActionCard";
 import DangerConfirmDialog from "@/components/settings/DangerConfirmDialog";
 import DangerExportCard from "@/components/settings/DangerExportCard";
+import { backupLabel } from "@/features/backups";
 import { dangerZoneService, type DangerAction, type ExportKind, type LocalBackup } from "@/features/danger-zone";
 import { isTauriRuntime } from "@/lib/runtime/isTauriRuntime";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -21,7 +22,7 @@ const CRITICAL_ACTIONS: Array<{ action: Action; risk: DangerRisk }> = [
 ];
 
 export default function DangerZoneCard() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [backups, setBackups] = useState<Backup[]>([]);
   const [backupsState, setBackupsState] = useState<"loading" | "ready" | "error">("loading");
   const [backupName, setBackupName] = useState("");
@@ -100,9 +101,11 @@ export default function DangerZoneCard() {
   };
 
   const disabled = busy || exportKind !== null;
+  const deleting = backups.find((backup) => backup.name === backupName);
+  const backupText = deleting ? backupLabel(deleting, t, i18n.language) : backupName;
   const dialogTitle = dialog?.kind === "action" ? t(`clinic.danger.actions.${dialog.action}.title`) : t("clinic.danger.deleteBackup");
   const dialogDescription = dialog?.kind === "action" ? t(`clinic.danger.actions.${dialog.action}.description`) : t("clinic.danger.backupDescription");
-  const dialogSentence = t("clinic.danger.confirmDescription", { action: dialog?.kind === "backup" ? backupName : dialogTitle });
+  const dialogSentence = t("clinic.danger.confirmDescription", { action: dialog?.kind === "backup" ? backupText : dialogTitle });
   const dialogConfirm = dialog?.kind === "backup" ? t("clinic.danger.deleteBackup") : t("clinic.danger.confirmAction");
 
   return (
@@ -156,7 +159,7 @@ export default function DangerZoneCard() {
                 <label className="min-w-0 flex-1 text-theme-sm font-medium text-gray-700 dark:text-gray-300">
                   <span className="mb-2 block">{t("clinic.danger.selectBackup")}</span>
                   <select value={backupName} onChange={(event) => setBackupName(event.target.value)} disabled={backupsState === "loading" || backups.length === 0 || disabled} className="h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 text-theme-sm text-gray-800 shadow-theme-xs dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 disabled:opacity-50">
-                    {backups.length === 0 ? <option value="">{t("clinic.danger.noBackups")}</option> : backups.map((backup) => <option key={backup.name} value={backup.name}>{backup.name}</option>)}
+                    {backups.length === 0 ? <option value="">{t("clinic.danger.noBackups")}</option> : backups.map((backup) => <option key={backup.name} value={backup.name}>{backupLabel(backup, t, i18n.language)}</option>)}
                   </select>
                 </label>
                 <button type="button" onClick={() => openDialog({ kind: "backup" })} disabled={!backupName || backupsState !== "ready" || disabled} className="rounded-lg border border-error-300 px-4 py-3 text-theme-sm font-medium text-error-600 transition hover:bg-error-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-error-500/50 dark:text-error-400 dark:hover:bg-error-500/10">{t("clinic.danger.deleteBackup")}</button>

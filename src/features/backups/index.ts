@@ -1,2 +1,3 @@
 export { backupService } from "./services/backupService";
-export type { BackupInfo } from "./domain/types";
+export { backupLabel, backupTime } from "./domain/label";
+export type { AutoBackupStatus, BackupInfo } from "./domain/types";
