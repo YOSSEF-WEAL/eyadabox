@@ -8,7 +8,7 @@ Every backup was manual. A clinic that forgot to make one lost everything if the
 
 | Item | Rule |
 | --- | --- |
-| Regular copy | About one minute after the app opens, then whenever the newest automatic copy is more than 4 hours old. Runs in the background, including on the sign-in screen |
+| Regular copy | About one minute after the app opens (a new clinic: within about 10 minutes of setup), then whenever the newest automatic copy is more than 4 hours old. Runs in the background, including on the sign-in screen |
 | Retention | The newest copy of each local day, for the 7 most recent days that have one |
 | Before an upgrade | One copy before a new version changes an existing database; the newest 3 are kept |
 | Content | The whole database, including attachments and the encrypted confidential notes |
@@ -45,4 +45,6 @@ Every backup was manual. A clinic that forgot to make one lost everything if the
 
 Rust: 194 passed, 0 failed, 1 ignored benchmark (8 new tests for checks 1–4 and list details). Frontend: 124 passed. Type checking passed; lint 0 errors and the 5 known warnings. Check 5 relies on the same administrator check as the other backup commands and has no test of its own. The dashboard warning and the Backups tab were opened in Arabic in a browser with simulated native commands.
 
-Not tried: the background timer and an upgrade in the real desktop application, a full disk, and a large real database.
+Then tried in the real desktop application (isolated identifier, invented data): the timer made a copy about a minute after opening; restoring it from Settings returned the earlier records and kept a safety copy; a database built from the v0.2.0 migrations was copied at schema 5, then upgraded to 13 with its patient intact; a database with a broken reference was refused, no existing copy was removed, and the dashboard warning appeared.
+
+Not tried: a full disk, a large real database, and the packaged installer.

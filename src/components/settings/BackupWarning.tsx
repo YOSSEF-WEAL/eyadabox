@@ -17,7 +17,7 @@ export default function BackupWarning() {
     const load = () => { void backupService.autoStatus().then((next) => { if (current) setStatus(next); }).catch(() => {}); };
     load();
     // The first attempt happens after the dashboard opens; later attempts are minutes apart.
-    const timer = window.setInterval(load, 120_000);
+    const timer = window.setInterval(load, 30_000);
     return () => { current = false; window.clearInterval(timer); };
   }, [isAdmin]);
   if (!isAdmin || !status || (!status.failed && !status.upgradeFailed)) return null;

@@ -452,3 +452,11 @@ Phase 5 is `54577a8`. The proof tests are committed as `4874e08`; the review fix
 Rust: 186 passed, 0 failed, 1 ignored benchmark. Frontend: 122 passed. Type checking passed; lint 0 errors and the 5 known warnings. The patient page was opened in a browser with simulated native commands, in Arabic, for dentistry, obstetrics, ophthalmology and nutrition (nutrition also in dark mode), including saving and a refused save.
 
 Not tried: the real desktop application with a real database, the other twelve specialties' screens, small windows, and review by doctors (section 14).
+
+## Trial in the desktop application
+
+All 16 specialties were selected in Settings in the real application with an isolated identifier and invented data. Every form was opened and saved, and the earlier dental records stayed visible after each switch. The trial led to these changes:
+
+- A refused form names each field and its limit, next to the Save button. The native validation is unchanged and stays the authority.
+- A required list, such as laboratory results, opens with one row.
+- The end date appears only for a closed plan or one that already has an end date.

@@ -5,6 +5,7 @@ import { catalogue } from "../specialties/catalogue.ts";
 import { ClinicalService } from "./service.ts";
 import { draftValues, encodedValues, meaningful, fieldOffered, formLabel, formSuggestions, orderedValues, sessionProgress } from "./values.ts";
 import { clinicalError } from "./errors.ts";
+import { formIssues, issueText, startingRows } from "./issues.ts";
 test("generic values preserve stored numeric precision, zero, multiline text and all nested row keys", () => {
   const template = catalogue.forms.find((f) => f.id === "laser_session");
   const values = { device: "A\nB", areas: [{ area: "arm", fluenceJcm2: 12.125, passes: 0 }] };
@@ -57,4 +58,26 @@ test("history follows form order and several specialties keep all their suggesti
 test("an eye record passes only shared fields to the generic list below its right/left table", () => {
   const card = readFileSync(new URL("../../components/clinical/ClinicalRecordCard.tsx", import.meta.url), "utf8");
   assert.match(card, /Object\.entries\(record\.values\)\.filter\(\(\[key\]\) => !isEyePair\(key\)\)/);
+});
+test("refused fields are named with the native limits", () => {
+  const form = (id) => catalogue.forms.find((f) => f.id === id), on = (primary) => ({ primary, additional: [], revision: 0 });
+  const kinds = (id, values, primary, ...rest) => formIssues(form(id), values, on(primary), ...rest).map((i) => i.kind);
+  assert.deepEqual(kinds("gynecology_visit", { cycleDays: "1" }, "obgyn"), ["range"]);
+  assert.deepEqual(kinds("gynecology_visit", { cycleDays: "28.5" }, "obgyn"), ["whole"]);
+  assert.deepEqual(kinds("gynecology_visit", { cycleDays: "28" }, "obgyn"), []);
+  assert.deepEqual(kinds("gynecology_visit", { notes: "x" }, "obgyn"), ["empty"]);
+  assert.deepEqual(kinds("gynecology_visit", {}, "obgyn", undefined, true), []);
+  assert.deepEqual(kinds("pregnancy", { gravida: "1" }, "obgyn", "open"), ["lmpOrEdd"]);
+  assert.deepEqual(kinds("eye_examination", { cylinderRight: "-1", axisLeft: "0" }, "ophthalmology"), ["axis", "axis"]);
+  assert.deepEqual(kinds("eye_examination", { cylinderRight: "-1", axisRight: "0" }, "ophthalmology"), []);
+  assert.deepEqual(kinds("vaccination", { vaccine: "x".repeat(201), givenOn: "2026-01-01" }, "pediatrics"), ["long"]);
+  assert.deepEqual(startingRows(form("lab_results").fields), { results: [{}] });
+  assert.deepEqual(kinds("lab_results", startingRows(form("lab_results").fields), "general"), ["required"]);
+  const [issue] = formIssues(form("lab_results"), { results: [{ value: "5" }] }, on("general"));
+  assert.deepEqual([issue.kind, issue.row, issue.labels.length], ["required", 1, 2]);
+  for (const locale of ["ar", "en"]) {
+    const dictionary = JSON.parse(readFileSync(new URL(`../../locales/${locale}/common.json`, import.meta.url), "utf8"));
+    const t = (key, values = {}) => { const text = key.split(".").reduce((n, p) => n?.[p], dictionary); assert.ok(text, key); return text.replace(/\{(\w+)\}/g, (_, n) => values[n]); };
+    for (const kind of ["required", "range", "above", "whole", "long", "lmpOrEdd", "axis", "empty"]) assert.ok(!issueText({ labels: [issue.labels[0]], kind, min: 1, max: 9 }, t).includes("undefined"));
+  }
 });
