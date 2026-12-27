@@ -8,6 +8,7 @@ import PatientAttachmentsPanel from "@/components/attachments/PatientAttachments
 import PatientBillingPanel from "@/components/billing/PatientBillingPanel";
 import AllergyBanner from "@/components/medical/AllergyBanner";
 import MedicalProfilePanel from "@/components/medical/MedicalProfilePanel";
+import VisitsPanel from "@/components/visits/VisitsPanel";
 import ClinicalRecordsPanel, { EarlierRecords } from "@/components/clinical/ClinicalRecordsPanel";
 import { useClinicalRecords } from "@/hooks/useClinicalRecords";
 import { useMedicalRecord } from "@/hooks/useMedicalRecord";
@@ -326,6 +327,7 @@ export default function PatientDetails() {
                 patientId={patient.id}
                 isArchived={patient.archivedAt !== null}
               /></div>
+              {clinical.allowed && <VisitsPanel key={`visits:${clinical.sessionKey}`} patientId={patient.id} appointments={appointments} practitioners={practitioners} allergies={{ profile: medical.data?.profile, loading: medical.loading, failed: medical.failed }} />}
               {clinical.allowed && <ClinicalRecordsPanel key={clinical.sessionKey} patientId={patient.id} birthDate={patient.dateOfBirth} page={clinical.active} failed={clinical.failed} appointments={appointments} offset={clinical.offset} setOffset={clinical.setOffset} reload={clinical.reload} onSaved={() => { void medical.reload(); }} />}
               {medical.allowed && (
                 <MedicalProfilePanel

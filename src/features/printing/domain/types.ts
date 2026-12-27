@@ -44,7 +44,25 @@ export interface PrintReceipt {
     paidAt: string;
   }[];
 }
+export interface PrintPrescription {
+  patientName: string;
+  age: { years: number; months: number; days: number } | null;
+  practitionerName: string;
+  practitionerSpecialty: string | null;
+  visitedAt: string;
+  diagnosis: string | null;
+  medicines: {
+    medicine: string;
+    dose: string;
+    frequency: string;
+    duration: string;
+    instructions: string;
+  }[];
+  advice: string;
+  followUpOn: string | null;
+}
 export type PrintContent =
+  | { kind: "prescription"; prescription: PrintPrescription }
   | { kind: "receipt"; receipt: PrintReceipt }
   | { kind: "report"; report: ClinicReport }
   | {

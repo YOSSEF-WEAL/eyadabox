@@ -11,6 +11,7 @@ pub mod series;
 pub mod settings;
 pub mod staff;
 pub mod time_off;
+pub mod visits;
 pub mod queue;
 pub mod medical;
 pub mod specialties;

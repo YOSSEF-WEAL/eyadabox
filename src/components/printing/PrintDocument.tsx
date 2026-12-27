@@ -5,6 +5,7 @@ import type {
   PrintJob,
   PrintAppointment,
   PrintReceipt,
+  PrintPrescription,
 } from "@/features/printing/domain/types";
 
 export default function PrintDocument({
@@ -41,6 +42,9 @@ export default function PrintDocument({
       <h2>{t(`clinic.print.${content.kind}Title`)}</h2>
       {content.kind === "report" && <ReportContent report={content.report} />}
       {content.kind === "receipt" && <Receipt receipt={content.receipt} />}
+      {content.kind === "prescription" && (
+        <Prescription prescription={content.prescription} />
+      )}
       {content.kind === "schedule" && (
         <>
           <p>
@@ -93,6 +97,98 @@ export default function PrintDocument({
         </>
       )}
     </article>
+  );
+}
+function Prescription({ prescription }: { prescription: PrintPrescription }) {
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language === "ar" ? "ar-EG" : "en-GB";
+  const date = new Intl.DateTimeFormat(locale, { dateStyle: "long" });
+  const { age } = prescription;
+  // Children under two are described in months, newborns in days.
+  const ageText = !age
+    ? null
+    : age.years >= 2
+      ? t("clinic.visits.ageYears", { value: age.years })
+      : age.years * 12 + age.months > 0
+        ? t("clinic.visits.ageMonths", { value: age.years * 12 + age.months })
+        : t("clinic.visits.ageDays", { value: age.days });
+  return (
+    <>
+      <p>
+        {t("clinic.print.columns.practitioner")}:{" "}
+        <bdi className="font-bold">{prescription.practitionerName}</bdi>
+        {prescription.practitionerSpecialty && (
+          <>
+            {" — "}
+            <bdi>{prescription.practitionerSpecialty}</bdi>
+          </>
+        )}
+      </p>
+      <p>
+        {t("clinic.print.columns.patient")}:{" "}
+        <bdi className="font-bold">{prescription.patientName}</bdi>
+        {ageText && ` — ${t("clinic.visits.age")}: ${ageText}`}
+      </p>
+      <p>
+        {t("clinic.visits.date")}:{" "}
+        {date.format(new Date(prescription.visitedAt))}
+      </p>
+      {prescription.diagnosis && (
+        <p className="whitespace-pre-line">
+          {t("clinic.visits.diagnosis")}: <bdi>{prescription.diagnosis}</bdi>
+        </p>
+      )}
+      {prescription.medicines.length > 0 && (
+        <>
+          <h3>{t("clinic.visits.medicines")}</h3>
+          <ol className="list-decimal space-y-3 ps-6">
+            {prescription.medicines.map((item, index) => (
+              <li key={index} className="break-inside-avoid wrap-anywhere">
+                <bdi className="font-bold">{item.medicine}</bdi>
+                {item.dose && (
+                  <>
+                    {" — "}
+                    <bdi>{item.dose}</bdi>
+                  </>
+                )}
+                {(item.frequency || item.duration) && (
+                  <p>
+                    {[item.frequency, item.duration]
+                      .filter(Boolean)
+                      .map((part, position) => (
+                        <span key={position}>
+                          {position > 0 && " — "}
+                          <bdi>{part}</bdi>
+                        </span>
+                      ))}
+                  </p>
+                )}
+                {item.instructions && (
+                  <p>
+                    <bdi>{item.instructions}</bdi>
+                  </p>
+                )}
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+      {prescription.advice && (
+        <>
+          <h3>{t("clinic.visits.adviceTitle")}</h3>
+          <p className="whitespace-pre-line">{prescription.advice}</p>
+        </>
+      )}
+      {prescription.followUpOn && (
+        <p className="mt-4">
+          {t("clinic.visits.followUp")}:{" "}
+          {date.format(new Date(`${prescription.followUpOn}T12:00:00`))}
+        </p>
+      )}
+      <p className="mt-12">
+        {t("clinic.visits.signature")}: ..............................
+      </p>
+    </>
   );
 }
 function Receipt({ receipt }: { receipt: PrintReceipt }) {

@@ -14,7 +14,7 @@ use tauri_plugin_dialog::DialogExt;
 
 const MAX_LOGIN_FAILURES: i64 = 5;
 const LOCK_SECONDS: u64 = 15 * 60;
-const CURRENT_SCHEMA_VERSION: i64 = 14;
+const CURRENT_SCHEMA_VERSION: i64 = 15;
 // Oldest schema whose backups can be restored; initialization then applies the later migrations.
 const MIN_RESTORABLE_SCHEMA_VERSION: i64 = 4;
 const PRIVATE_NOTES_TABLES: [&str; 4] = ["private_notes_keyring", "private_notes_recovery", "private_notes_grants", "patient_private_notes"];
@@ -488,6 +488,15 @@ fn validate_restore_candidate(path: &Path, reference: Option<&BTreeMap<i64, Vec<
       for column in columns { if !sqlite_column_exists(&db,table,column)? { return Err("RESTORE_INCOMPATIBLE_SCHEMA".into()); } }
     }
   }
+  if newest >= 15 {
+    for (table, columns) in [
+      ("visits", &["id","patient_id","appointment_id","practitioner_id","practitioner_name","complaint","diagnosis","advice","notes","follow_up_on","author_staff_user_id","visited_at","updated_at","revision"][..]),
+      ("prescription_items", &["visit_id","position","medicine","dose","frequency","duration","instructions"][..]),
+    ] {
+      if !sqlite_table_exists(&db,table)? { return Err("RESTORE_INCOMPATIBLE_SCHEMA".into()); }
+      for column in columns { if !sqlite_column_exists(&db,table,column)? { return Err("RESTORE_INCOMPATIBLE_SCHEMA".into()); } }
+    }
+  }
   for version in 1..=newest {
     match rows.get(&version) {
       Some((true, _)) => {}
@@ -861,6 +870,10 @@ pub fn run() {
     .manage(data::private_notes::NotesState(Mutex::new(None)))
     .invoke_handler(tauri::generate_handler![
       data::reports::reports_load,
+      data::visits::visits_list,
+      data::visits::visit_suggestions,
+      data::visits::visit_save,
+      data::visits::visit_delete,
       data::billing::billing_services_list,
       data::billing::billing_service_save,
       data::billing::billing_invoice_create,

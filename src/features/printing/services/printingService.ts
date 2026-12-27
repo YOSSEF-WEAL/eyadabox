@@ -3,6 +3,8 @@ import type {
   AppointmentRange,
   AppointmentRow,
 } from "../../appointments/domain/types";
+import type { Visit } from "../../visits/types";
+import { ageOn, localCivilDate } from "../../clinical/calculations.ts";
 import type { Invoice } from "../../billing/domain/types";
 import type { ClinicReport } from "../../reports/domain/types";
 import { buildLocalDays } from "../../reports/domain/dateRange.ts";
@@ -99,6 +101,37 @@ export class PrintingService {
             method: payment.method,
             paidAt: payment.paidAt,
           })),
+        },
+      },
+    };
+  }
+  async prescription(visit: Visit, withDiagnosis: boolean): Promise<PrintJob> {
+    const [subject, settings] = await Promise.all([
+      this.sources.patients.findById(visit.patientId),
+      this.sources.settings.get(),
+    ]);
+    if (!subject) throw new Error("PRINT_INCOMPLETE");
+    return {
+      clinic: clinic(settings),
+      content: {
+        kind: "prescription",
+        // Explicit projection: internal notes, complaint, author and allergies are never printed.
+        prescription: {
+          patientName: subject.fullName,
+          age: ageOn(subject.dateOfBirth, localCivilDate(visit.visitedAt)),
+          practitionerName: visit.practitionerName,
+          practitionerSpecialty: visit.practitionerSpecialty,
+          visitedAt: visit.visitedAt,
+          diagnosis: withDiagnosis ? visit.diagnosis || null : null,
+          medicines: visit.medicines.map((item) => ({
+            medicine: item.medicine,
+            dose: item.dose,
+            frequency: item.frequency,
+            duration: item.duration,
+            instructions: item.instructions,
+          })),
+          advice: visit.advice,
+          followUpOn: visit.followUpOn,
         },
       },
     };

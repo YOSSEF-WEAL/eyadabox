@@ -229,6 +229,9 @@ fn old_database(db: &Connection, version: usize) {
     if version >= 14 {
         db.execute_batch("INSERT INTO billing_services(id,name,price_minor,created_at,updated_at) VALUES ('sv','OLD_SERVICE',20005,'original','unchanged');INSERT INTO invoices(number,id,patient_id,appointment_id,practitioner_id,subtotal_minor,discount_minor,issued_by,issued_at,revision) VALUES (41,'inv','p','a','doctor',20005,5,'admin','original',3);INSERT INTO invoice_items VALUES ('inv',0,'sv','OLD_NAME',1,20005);INSERT INTO invoice_payments VALUES (77,'inv','payment',10001,'cash','admin','original')").unwrap();
     }
+    if version >= 15 {
+        db.execute_batch("INSERT INTO visits(id,patient_id,appointment_id,practitioner_id,practitioner_name,diagnosis,author_staff_user_id,visited_at,updated_at,revision) VALUES ('vi','p','a','doctor','OLD_DOCTOR','OLD_DIAGNOSIS','admin','original','unchanged',4);INSERT INTO prescription_items VALUES ('vi',0,'OLD_MEDICINE','d','f','u','i')").unwrap();
+    }
 }
 fn old_snapshots(db: &Connection) -> Vec<(String, Vec<Vec<SqlValue>>)> {
     let tables:Vec<String>=db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").unwrap().query_map([],|r|r.get(0)).unwrap().collect::<rusqlite::Result<_>>().unwrap();
@@ -262,7 +265,7 @@ fn full_schema_four_through_current_open_snapshot_restore_matrix_preserves_every
     let mut current = Connection::open_in_memory().unwrap();
     crate::database::initialize(&mut current).unwrap();
     let reference = crate::migration_checksums(&crate::read_migration_rows(&current).unwrap());
-    for version in 4..=14 {
+    for version in 4..=15 {
         let path = w.0.join(format!("source-{version}.db"));
         let mut db = Connection::open(&path).unwrap();
         old_database(&db, version);
@@ -317,6 +320,8 @@ fn every_clinical_and_billing_required_table_and_column_is_checked_only_on_curre
         ("invoices", "discount_minor"),
         ("invoice_items", "quantity"),
         ("invoice_payments", "method"),
+        ("visits", "practitioner_name"),
+        ("prescription_items", "medicine"),
     ] {
         crate::snapshot_sqlite_database(&source, &backup).unwrap();
         let bad = Connection::open(&backup).unwrap();
@@ -331,7 +336,7 @@ fn every_clinical_and_billing_required_table_and_column_is_checked_only_on_curre
         );
         std::fs::remove_file(&backup).unwrap();
     }
-    for table in ["clinical_entries", "clinical_courses", "invoice_payments", "invoice_items"] {
+    for table in ["clinical_entries", "clinical_courses", "invoice_payments", "invoice_items", "prescription_items"] {
         crate::snapshot_sqlite_database(&source, &backup).unwrap();
         let bad = Connection::open(&backup).unwrap();
         bad.execute_batch(&format!("DROP TABLE {table}")).unwrap();

@@ -20,6 +20,7 @@ import { useLiveQueue } from "@/hooks/useLiveQueue";
 export default function Waiting() {
   const { t, i18n } = useTranslation();
   const { user } = useAuth();
+  const canRecord = user?.role === "admin" || user?.role === "doctor";
   const canBill = !!user && user.role !== "doctor";
   const [filter, setFilter] = useState("");
   const [practitioners, setPractitioners] = useState<Practitioner[]>([]),
@@ -140,6 +141,7 @@ export default function Waiting() {
       <div className="grid gap-6 lg:grid-cols-2">
         <QueueGroup
           canBill={canBill}
+          canRecord={canRecord}
           kind="waiting"
           rows={groups.waiting}
           now={queue.now}
@@ -148,6 +150,7 @@ export default function Waiting() {
         />
         <QueueGroup
           canBill={canBill}
+          canRecord={canRecord}
           kind="room"
           rows={groups.room}
           now={queue.now}
@@ -158,6 +161,7 @@ export default function Waiting() {
       <div className="mt-6">
         <QueueGroup
           canBill={canBill}
+          canRecord={canRecord}
           kind="expected"
           rows={groups.expected}
           now={queue.now}
@@ -173,6 +177,7 @@ export default function Waiting() {
           <div className="mt-4">
             <QueueGroup
               canBill={canBill}
+              canRecord={canRecord}
               kind="leftOpen"
               rows={groups.leftOpen}
               now={queue.now}

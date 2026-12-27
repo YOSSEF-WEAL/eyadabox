@@ -4,6 +4,7 @@
 
 ### Added
 
+- Visit records with prescriptions for doctors and administrators: complaint, diagnosis, advice, follow-up date, up to 30 medicines, repeat from an earlier visit, and prescription printing. Recorded allergies are shown while writing; the program does not check doses, interactions or allergies. Reception has no access and the data is not encrypted.
 - Clinic billing for administrators and reception: price list, invoices with discount and part payments, cancellation with a recorded refund, printable receipts, daily collection by method and doctor, and amounts owed. Doctors have no access. Receipts are internal, not tax invoices.
 - Automatic backups every 4 hours while the app is open, keeping one per day for 7 days, plus a copy before each database upgrade. Administrators are warned when a backup fails. Backup lists show type, date and size.
 - Clinic specialty selection during first setup and in an administrator Settings tab, with a shared 16-specialty catalogue, change preview, confirmation and stale-edit protection.
@@ -19,6 +20,7 @@
 
 ### Changed
 
+- Schema 15 adds visits and prescriptions; supported schema-4 and later backups still restore and upgrade.
 - Schema 14 adds billing tables; supported schema-4 and later backups still restore and upgrade. Deleting all patients also deletes their invoices.
 - Schemas 12 and 13 add specialty measurements and records; supported schema-4 and later backups still restore and upgrade.
 - Schema 11 stores clinic specialty choices and their revision; older supported databases become general practice without changing existing records. First setup now commits the specialty, administrator and session atomically.

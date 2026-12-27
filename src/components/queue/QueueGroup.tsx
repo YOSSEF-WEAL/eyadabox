@@ -9,9 +9,10 @@ interface Props {
   now: Date;
   busy: boolean;
   canBill: boolean;
+  canRecord: boolean;
   onAction: (row: QueueRow, action: QueueAction, neighbor?: QueueRow) => void;
 }
-export default function QueueGroup({ kind, rows, now, busy, canBill, onAction }: Props) {
+export default function QueueGroup({ kind, rows, now, busy, canBill, canRecord, onAction }: Props) {
   const { t, i18n } = useTranslation();
   const locale = i18n.language === "ar" ? "ar-EG" : "en-GB";
   const date = new Intl.DateTimeFormat(locale, {
@@ -146,6 +147,14 @@ export default function QueueGroup({ kind, rows, now, busy, canBill, onAction }:
                   >
                     {t("clinic.queue.actions.no_show")}
                   </Button>
+                  {canRecord && kind !== "expected" && (
+                    <Link
+                      to={`/patients/${row.patientId}#visits`}
+                      className="inline-flex items-center px-2 text-theme-sm font-medium text-brand-500 dark:text-brand-400"
+                    >
+                      {t("clinic.visits.open")}
+                    </Link>
+                  )}
                   {canBill && (
                     <Link
                       to={`/patients/${row.patientId}#billing`}
