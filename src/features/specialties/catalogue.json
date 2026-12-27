@@ -1,0 +1,5586 @@
+{
+  "version": 1,
+  "specialties": [
+    {
+      "id": "general",
+      "label": "clinic.specialties.names.general",
+      "forms": [
+        "examination",
+        "lab_results"
+      ],
+      "measurements": [
+        "systolic",
+        "diastolic",
+        "weightKg",
+        "heightCm",
+        "temperatureC",
+        "pulse",
+        "glucoseMgDl",
+        "spo2Percent",
+        "respiratoryRate"
+      ]
+    },
+    {
+      "id": "internal",
+      "label": "clinic.specialties.names.internal",
+      "forms": [
+        "examination",
+        "lab_results",
+        "diabetes_followup"
+      ],
+      "measurements": [
+        "systolic",
+        "diastolic",
+        "weightKg",
+        "heightCm",
+        "temperatureC",
+        "pulse",
+        "glucoseMgDl",
+        "spo2Percent",
+        "respiratoryRate",
+        "waistCm"
+      ]
+    },
+    {
+      "id": "nutrition",
+      "label": "clinic.specialties.names.nutrition",
+      "forms": [
+        "nutrition_plan",
+        "nutrition_followup",
+        "lab_results"
+      ],
+      "measurements": [
+        "weightKg",
+        "heightCm",
+        "systolic",
+        "diastolic",
+        "glucoseMgDl",
+        "waistCm",
+        "hipCm",
+        "chestCm",
+        "neckCm",
+        "armCm",
+        "thighCm",
+        "bodyFatPercent",
+        "muscleMassKg",
+        "bodyWaterL",
+        "visceralFatLevel"
+      ]
+    },
+    {
+      "id": "dental",
+      "label": "clinic.specialties.names.dental",
+      "forms": [
+        "tooth_record",
+        "dental_plan",
+        "dental_session"
+      ],
+      "measurements": [
+        "systolic",
+        "diastolic",
+        "pulse",
+        "glucoseMgDl"
+      ]
+    },
+    {
+      "id": "obgyn",
+      "label": "clinic.specialties.names.obgyn",
+      "forms": [
+        "pregnancy",
+        "antenatal_visit",
+        "obstetric_ultrasound",
+        "gynecology_visit",
+        "infertility_cycle",
+        "lab_results"
+      ],
+      "measurements": [
+        "systolic",
+        "diastolic",
+        "weightKg",
+        "heightCm",
+        "pulse",
+        "temperatureC",
+        "glucoseMgDl"
+      ]
+    },
+    {
+      "id": "pediatrics",
+      "label": "clinic.specialties.names.pediatrics",
+      "forms": [
+        "growth_visit",
+        "vaccination",
+        "development_note",
+        "examination",
+        "lab_results"
+      ],
+      "measurements": [
+        "weightKg",
+        "heightCm",
+        "headCircumferenceCm",
+        "temperatureC",
+        "pulse",
+        "spo2Percent",
+        "respiratoryRate",
+        "systolic",
+        "diastolic"
+      ]
+    },
+    {
+      "id": "dermatology",
+      "label": "clinic.specialties.names.dermatology",
+      "forms": [
+        "skin_examination",
+        "laser_course",
+        "laser_session",
+        "injection_session"
+      ],
+      "measurements": [
+        "weightKg",
+        "heightCm"
+      ]
+    },
+    {
+      "id": "physiotherapy",
+      "label": "clinic.specialties.names.physiotherapy",
+      "forms": [
+        "therapy_course",
+        "joint_assessment",
+        "therapy_session"
+      ],
+      "measurements": [
+        "systolic",
+        "diastolic",
+        "pulse",
+        "weightKg",
+        "heightCm",
+        "spo2Percent"
+      ]
+    },
+    {
+      "id": "orthopedics",
+      "label": "clinic.specialties.names.orthopedics",
+      "forms": [
+        "joint_assessment",
+        "injury_record",
+        "procedure_record",
+        "examination"
+      ],
+      "measurements": [
+        "weightKg",
+        "heightCm",
+        "systolic",
+        "diastolic"
+      ]
+    },
+    {
+      "id": "ophthalmology",
+      "label": "clinic.specialties.names.ophthalmology",
+      "forms": [
+        "eye_examination",
+        "procedure_record"
+      ],
+      "measurements": [
+        "systolic",
+        "diastolic",
+        "glucoseMgDl"
+      ]
+    },
+    {
+      "id": "cardiology",
+      "label": "clinic.specialties.names.cardiology",
+      "forms": [
+        "cardiac_investigation",
+        "lab_results",
+        "examination"
+      ],
+      "measurements": [
+        "systolic",
+        "diastolic",
+        "pulse",
+        "weightKg",
+        "heightCm",
+        "spo2Percent",
+        "glucoseMgDl",
+        "waistCm"
+      ]
+    },
+    {
+      "id": "ent",
+      "label": "clinic.specialties.names.ent",
+      "forms": [
+        "ent_examination",
+        "hearing_test",
+        "procedure_record"
+      ],
+      "measurements": [
+        "temperatureC",
+        "systolic",
+        "diastolic",
+        "weightKg"
+      ]
+    },
+    {
+      "id": "urology",
+      "label": "clinic.specialties.names.urology",
+      "forms": [
+        "urology_visit",
+        "semen_analysis",
+        "lab_results",
+        "procedure_record"
+      ],
+      "measurements": [
+        "systolic",
+        "diastolic",
+        "temperatureC",
+        "weightKg",
+        "glucoseMgDl"
+      ]
+    },
+    {
+      "id": "neurology",
+      "label": "clinic.specialties.names.neurology",
+      "forms": [
+        "neurology_examination",
+        "attack_log",
+        "scale_score"
+      ],
+      "measurements": [
+        "systolic",
+        "diastolic",
+        "pulse",
+        "weightKg",
+        "heightCm",
+        "temperatureC",
+        "glucoseMgDl"
+      ]
+    },
+    {
+      "id": "psychiatry",
+      "label": "clinic.specialties.names.psychiatry",
+      "forms": [
+        "therapy_course",
+        "scale_score"
+      ],
+      "measurements": [
+        "systolic",
+        "diastolic",
+        "pulse",
+        "weightKg",
+        "heightCm"
+      ]
+    },
+    {
+      "id": "general_surgery",
+      "label": "clinic.specialties.names.general_surgery",
+      "forms": [
+        "procedure_record",
+        "wound_followup",
+        "examination",
+        "lab_results"
+      ],
+      "measurements": [
+        "systolic",
+        "diastolic",
+        "weightKg",
+        "heightCm",
+        "temperatureC",
+        "pulse",
+        "glucoseMgDl",
+        "spo2Percent",
+        "respiratoryRate"
+      ]
+    }
+  ],
+  "measurements": [
+    {
+      "key": "systolic",
+      "label": "clinic.specialties.measurements.systolic",
+      "unit": "clinic.specialties.units.mmHg",
+      "min": 0,
+      "max": 1000,
+      "exclusiveMin": false
+    },
+    {
+      "key": "diastolic",
+      "label": "clinic.specialties.measurements.diastolic",
+      "unit": "clinic.specialties.units.mmHg",
+      "min": 0,
+      "max": 1000,
+      "exclusiveMin": false
+    },
+    {
+      "key": "weightKg",
+      "label": "clinic.specialties.measurements.weightKg",
+      "unit": "clinic.specialties.units.kg",
+      "min": 0,
+      "max": 2000,
+      "exclusiveMin": true
+    },
+    {
+      "key": "heightCm",
+      "label": "clinic.specialties.measurements.heightCm",
+      "unit": "clinic.specialties.units.cm",
+      "min": 0,
+      "max": 400,
+      "exclusiveMin": true
+    },
+    {
+      "key": "temperatureC",
+      "label": "clinic.specialties.measurements.temperatureC",
+      "unit": "clinic.specialties.units.celsius",
+      "min": 0,
+      "max": 60,
+      "exclusiveMin": false
+    },
+    {
+      "key": "pulse",
+      "label": "clinic.specialties.measurements.pulse",
+      "unit": "clinic.specialties.units.perMinute",
+      "min": 0,
+      "max": 1000,
+      "exclusiveMin": false
+    },
+    {
+      "key": "glucoseMgDl",
+      "label": "clinic.specialties.measurements.glucoseMgDl",
+      "unit": "clinic.specialties.units.mgDl",
+      "min": 0,
+      "max": 10000,
+      "exclusiveMin": false
+    },
+    {
+      "key": "spo2Percent",
+      "label": "clinic.specialties.measurements.spo2Percent",
+      "unit": "clinic.specialties.units.percent",
+      "min": 0,
+      "max": 100,
+      "exclusiveMin": false
+    },
+    {
+      "key": "respiratoryRate",
+      "label": "clinic.specialties.measurements.respiratoryRate",
+      "unit": "clinic.specialties.units.perMinute",
+      "min": 0,
+      "max": 200,
+      "exclusiveMin": false
+    },
+    {
+      "key": "waistCm",
+      "label": "clinic.specialties.measurements.waistCm",
+      "unit": "clinic.specialties.units.cm",
+      "min": 0,
+      "max": 400,
+      "exclusiveMin": true
+    },
+    {
+      "key": "hipCm",
+      "label": "clinic.specialties.measurements.hipCm",
+      "unit": "clinic.specialties.units.cm",
+      "min": 0,
+      "max": 400,
+      "exclusiveMin": true
+    },
+    {
+      "key": "chestCm",
+      "label": "clinic.specialties.measurements.chestCm",
+      "unit": "clinic.specialties.units.cm",
+      "min": 0,
+      "max": 400,
+      "exclusiveMin": true
+    },
+    {
+      "key": "neckCm",
+      "label": "clinic.specialties.measurements.neckCm",
+      "unit": "clinic.specialties.units.cm",
+      "min": 0,
+      "max": 200,
+      "exclusiveMin": true
+    },
+    {
+      "key": "armCm",
+      "label": "clinic.specialties.measurements.armCm",
+      "unit": "clinic.specialties.units.cm",
+      "min": 0,
+      "max": 200,
+      "exclusiveMin": true
+    },
+    {
+      "key": "thighCm",
+      "label": "clinic.specialties.measurements.thighCm",
+      "unit": "clinic.specialties.units.cm",
+      "min": 0,
+      "max": 200,
+      "exclusiveMin": true
+    },
+    {
+      "key": "headCircumferenceCm",
+      "label": "clinic.specialties.measurements.headCircumferenceCm",
+      "unit": "clinic.specialties.units.cm",
+      "min": 0,
+      "max": 200,
+      "exclusiveMin": true
+    },
+    {
+      "key": "bodyFatPercent",
+      "label": "clinic.specialties.measurements.bodyFatPercent",
+      "unit": "clinic.specialties.units.percent",
+      "min": 0,
+      "max": 100,
+      "exclusiveMin": false
+    },
+    {
+      "key": "muscleMassKg",
+      "label": "clinic.specialties.measurements.muscleMassKg",
+      "unit": "clinic.specialties.units.kg",
+      "min": 0,
+      "max": 500,
+      "exclusiveMin": false
+    },
+    {
+      "key": "bodyWaterL",
+      "label": "clinic.specialties.measurements.bodyWaterL",
+      "unit": "clinic.specialties.units.litre",
+      "min": 0,
+      "max": 500,
+      "exclusiveMin": false
+    },
+    {
+      "key": "visceralFatLevel",
+      "label": "clinic.specialties.measurements.visceralFatLevel",
+      "unit": "clinic.specialties.units.deviceLevel",
+      "min": 0,
+      "max": 100,
+      "exclusiveMin": false
+    }
+  ],
+  "forms": [
+    {
+      "id": "examination",
+      "label": "clinic.specialties.forms.examination",
+      "version": 1,
+      "kind": "entry",
+      "fields": [
+        {
+          "key": "complaint",
+          "label": "clinic.specialties.fields.complaint",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "examination",
+          "label": "clinic.specialties.fields.examination",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "assessment",
+          "label": "clinic.specialties.fields.assessment",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "plan",
+          "label": "clinic.specialties.fields.plan",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "notes",
+          "label": "clinic.specialties.fields.notes",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        }
+      ],
+      "measurements": [],
+      "rules": []
+    },
+    {
+      "id": "lab_results",
+      "label": "clinic.specialties.forms.lab_results",
+      "version": 1,
+      "kind": "entry",
+      "fields": [
+        {
+          "key": "sampleDate",
+          "label": "clinic.specialties.fields.sampleDate",
+          "type": "date",
+          "required": false,
+          "retired": false
+        },
+        {
+          "key": "laboratory",
+          "label": "clinic.specialties.fields.laboratory",
+          "type": "text",
+          "required": false,
+          "retired": false,
+          "maxLength": 200
+        },
+        {
+          "key": "results",
+          "label": "clinic.specialties.fields.results",
+          "type": "rows",
+          "required": true,
+          "retired": false,
+          "maxRows": 40,
+          "fields": [
+            {
+              "key": "test",
+              "label": "clinic.specialties.fields.test",
+              "type": "text",
+              "required": true,
+              "retired": false,
+              "maxLength": 200
+            },
+            {
+              "key": "value",
+              "label": "clinic.specialties.fields.value",
+              "type": "text",
+              "required": true,
+              "retired": false,
+              "maxLength": 200
+            },
+            {
+              "key": "unit",
+              "label": "clinic.specialties.fields.unit",
+              "type": "text",
+              "required": false,
+              "retired": false,
+              "maxLength": 200
+            },
+            {
+              "key": "laboratoryReference",
+              "label": "clinic.specialties.fields.laboratoryReference",
+              "type": "text",
+              "required": false,
+              "retired": false,
+              "maxLength": 200
+            }
+          ]
+        },
+        {
+          "key": "notes",
+          "label": "clinic.specialties.fields.notes",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        }
+      ],
+      "measurements": [],
+      "rules": [],
+      "suggestions": {
+        "internal": {
+          "results.test": [
+            "clinic.specialties.suggestions.HbA1c",
+            "clinic.specialties.suggestions.creatinine",
+            "clinic.specialties.suggestions.urea",
+            "clinic.specialties.suggestions.ALT",
+            "clinic.specialties.suggestions.AST",
+            "clinic.specialties.suggestions.cholesterol",
+            "clinic.specialties.suggestions.LDL",
+            "clinic.specialties.suggestions.HDL",
+            "clinic.specialties.suggestions.triglycerides",
+            "clinic.specialties.suggestions.TSH",
+            "clinic.specialties.suggestions.Fasting_glucose",
+            "clinic.specialties.suggestions.2_hour_glucose"
+          ]
+        },
+        "urology": {
+          "results.test": [
+            "clinic.specialties.suggestions.PSA",
+            "clinic.specialties.suggestions.Urine_culture"
+          ]
+        },
+        "obgyn": {
+          "results.test": [
+            "clinic.specialties.suggestions.Hb",
+            "clinic.specialties.suggestions.TSH",
+            "clinic.specialties.suggestions.AMH",
+            "clinic.specialties.suggestions.FSH",
+            "clinic.specialties.suggestions.LH",
+            "clinic.specialties.suggestions.E2",
+            "clinic.specialties.suggestions.prolactin",
+            "clinic.specialties.suggestions.Blood_group"
+          ]
+        }
+      }
+    },
+    {
+      "id": "procedure_record",
+      "label": "clinic.specialties.forms.procedure_record",
+      "version": 1,
+      "kind": "entry",
+      "fields": [
+        {
+          "key": "procedure",
+          "label": "clinic.specialties.fields.procedure",
+          "type": "text",
+          "required": true,
+          "retired": false,
+          "maxLength": 200
+        },
+        {
+          "key": "side",
+          "label": "clinic.specialties.fields.side",
+          "type": "choice",
+          "required": false,
+          "retired": false,
+          "choices": [
+            {
+              "value": "right",
+              "label": "clinic.specialties.options.right"
+            },
+            {
+              "value": "left",
+              "label": "clinic.specialties.options.left"
+            },
+            {
+              "value": "both",
+              "label": "clinic.specialties.options.both"
+            },
+            {
+              "value": "not_applicable",
+              "label": "clinic.specialties.options.not_applicable"
+            }
+          ]
+        },
+        {
+          "key": "surgeon",
+          "label": "clinic.specialties.fields.surgeon",
+          "type": "text",
+          "required": false,
+          "retired": false,
+          "maxLength": 200
+        },
+        {
+          "key": "place",
+          "label": "clinic.specialties.fields.place",
+          "type": "text",
+          "required": false,
+          "retired": false,
+          "maxLength": 200
+        },
+        {
+          "key": "anaesthesia",
+          "label": "clinic.specialties.fields.anaesthesia",
+          "type": "choice",
+          "required": false,
+          "retired": false,
+          "choices": [
+            {
+              "value": "none",
+              "label": "clinic.specialties.options.none"
+            },
+            {
+              "value": "local",
+              "label": "clinic.specialties.options.local"
+            },
+            {
+              "value": "regional",
+              "label": "clinic.specialties.options.regional"
+            },
+            {
+              "value": "sedation",
+              "label": "clinic.specialties.options.sedation"
+            },
+            {
+              "value": "general",
+              "label": "clinic.specialties.options.general"
+            }
+          ]
+        },
+        {
+          "key": "findings",
+          "label": "clinic.specialties.fields.findings",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "implantDetails",
+          "label": "clinic.specialties.fields.implantDetails",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "complications",
+          "label": "clinic.specialties.fields.complications",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "followUpDate",
+          "label": "clinic.specialties.fields.followUpDate",
+          "type": "date",
+          "required": false,
+          "retired": false
+        },
+        {
+          "key": "notes",
+          "label": "clinic.specialties.fields.notes",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        }
+      ],
+      "measurements": [],
+      "rules": []
+    },
+    {
+      "id": "scale_score",
+      "label": "clinic.specialties.forms.scale_score",
+      "version": 1,
+      "kind": "entry",
+      "fields": [
+        {
+          "key": "scaleName",
+          "label": "clinic.specialties.fields.scaleName",
+          "type": "text",
+          "required": true,
+          "retired": false,
+          "maxLength": 200
+        },
+        {
+          "key": "total",
+          "label": "clinic.specialties.fields.total",
+          "type": "number",
+          "required": true,
+          "retired": false,
+          "min": 0,
+          "max": 1000,
+          "exclusiveMin": false
+        },
+        {
+          "key": "maximum",
+          "label": "clinic.specialties.fields.maximum",
+          "type": "number",
+          "required": false,
+          "retired": false,
+          "min": 0,
+          "max": 1000,
+          "exclusiveMin": false
+        },
+        {
+          "key": "notes",
+          "label": "clinic.specialties.fields.notes",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        }
+      ],
+      "measurements": [],
+      "rules": [],
+      "suggestions": {
+        "psychiatry": {
+          "scaleName": [
+            "clinic.specialties.suggestions.PHQ_9",
+            "clinic.specialties.suggestions.GAD_7",
+            "clinic.specialties.suggestions.Y_BOCS"
+          ]
+        },
+        "neurology": {
+          "scaleName": [
+            "clinic.specialties.suggestions.GCS",
+            "clinic.specialties.suggestions.NIHSS"
+          ]
+        }
+      }
+    },
+    {
+      "id": "nutrition_plan",
+      "label": "clinic.specialties.forms.nutrition_plan",
+      "version": 1,
+      "kind": "course",
+      "fields": [
+        {
+          "key": "goal",
+          "label": "clinic.specialties.fields.goal",
+          "type": "text",
+          "required": false,
+          "retired": false,
+          "maxLength": 200
+        },
+        {
+          "key": "targetWeightKg",
+          "label": "clinic.specialties.fields.targetWeightKg",
+          "type": "number",
+          "required": false,
+          "retired": false,
+          "min": 0,
+          "max": 500,
+          "exclusiveMin": true,
+          "unit": "clinic.specialties.units.kg"
+        },
+        {
+          "key": "targetDate",
+          "label": "clinic.specialties.fields.targetDate",
+          "type": "date",
+          "required": false,
+          "retired": false
+        },
+        {
+          "key": "dailyKcal",
+          "label": "clinic.specialties.fields.dailyKcal",
+          "type": "int",
+          "required": false,
+          "retired": false,
+          "min": 0,
+          "max": 20000,
+          "exclusiveMin": false,
+          "unit": "clinic.specialties.units.kcal"
+        },
+        {
+          "key": "proteinG",
+          "label": "clinic.specialties.fields.proteinG",
+          "type": "number",
+          "required": false,
+          "retired": false,
+          "min": 0,
+          "max": 2000,
+          "exclusiveMin": false,
+          "unit": "clinic.specialties.units.gDaily"
+        },
+        {
+          "key": "carbohydrateG",
+          "label": "clinic.specialties.fields.carbohydrateG",
+          "type": "number",
+          "required": false,
+          "retired": false,
+          "min": 0,
+          "max": 2000,
+          "exclusiveMin": false,
+          "unit": "clinic.specialties.units.gDaily"
+        },
+        {
+          "key": "fatG",
+          "label": "clinic.specialties.fields.fatG",
+          "type": "number",
+          "required": false,
+          "retired": false,
+          "min": 0,
+          "max": 2000,
+          "exclusiveMin": false,
+          "unit": "clinic.specialties.units.gDaily"
+        },
+        {
+          "key": "mealPlan",
+          "label": "clinic.specialties.fields.mealPlan",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "foodAllergiesAndDislikes",
+          "label": "clinic.specialties.fields.foodAllergiesAndDislikes",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "activityPlan",
+          "label": "clinic.specialties.fields.activityPlan",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "notes",
+          "label": "clinic.specialties.fields.notes",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        }
+      ],
+      "measurements": [],
+      "rules": []
+    },
+    {
+      "id": "nutrition_followup",
+      "label": "clinic.specialties.forms.nutrition_followup",
+      "version": 1,
+      "kind": "entry",
+      "fields": [
+        {
+          "key": "adherence",
+          "label": "clinic.specialties.fields.adherence",
+          "type": "int",
+          "required": false,
+          "retired": false,
+          "min": 0,
+          "max": 10,
+          "exclusiveMin": false
+        },
+        {
+          "key": "hunger",
+          "label": "clinic.specialties.fields.hunger",
+          "type": "int",
+          "required": false,
+          "retired": false,
+          "min": 0,
+          "max": 10,
+          "exclusiveMin": false
+        },
+        {
+          "key": "sleepHours",
+          "label": "clinic.specialties.fields.sleepHours",
+          "type": "number",
+          "required": false,
+          "retired": false,
+          "min": 0,
+          "max": 24,
+          "exclusiveMin": false,
+          "unit": "clinic.specialties.units.hours"
+        },
+        {
+          "key": "waterL",
+          "label": "clinic.specialties.fields.waterL",
+          "type": "number",
+          "required": false,
+          "retired": false,
+          "min": 0,
+          "max": 20,
+          "exclusiveMin": false,
+          "unit": "clinic.specialties.units.litre"
+        },
+        {
+          "key": "difficulties",
+          "label": "clinic.specialties.fields.difficulties",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "planChange",
+          "label": "clinic.specialties.fields.planChange",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "notes",
+          "label": "clinic.specialties.fields.notes",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        }
+      ],
+      "measurements": [
+        "weightKg",
+        "heightCm",
+        "systolic",
+        "diastolic",
+        "glucoseMgDl",
+        "waistCm",
+        "hipCm",
+        "chestCm",
+        "neckCm",
+        "armCm",
+        "thighCm",
+        "bodyFatPercent",
+        "muscleMassKg",
+        "bodyWaterL",
+        "visceralFatLevel"
+      ],
+      "rules": []
+    },
+    {
+      "id": "tooth_record",
+      "label": "clinic.specialties.forms.tooth_record",
+      "version": 1,
+      "kind": "entry",
+      "fields": [
+        {
+          "key": "tooth",
+          "label": "clinic.specialties.fields.tooth",
+          "type": "choice",
+          "required": true,
+          "retired": false,
+          "choices": [
+            {
+              "value": "11",
+              "label": "clinic.specialties.options.11"
+            },
+            {
+              "value": "12",
+              "label": "clinic.specialties.options.12"
+            },
+            {
+              "value": "13",
+              "label": "clinic.specialties.options.13"
+            },
+            {
+              "value": "14",
+              "label": "clinic.specialties.options.14"
+            },
+            {
+              "value": "15",
+              "label": "clinic.specialties.options.15"
+            },
+            {
+              "value": "16",
+              "label": "clinic.specialties.options.16"
+            },
+            {
+              "value": "17",
+              "label": "clinic.specialties.options.17"
+            },
+            {
+              "value": "18",
+              "label": "clinic.specialties.options.18"
+            },
+            {
+              "value": "21",
+              "label": "clinic.specialties.options.21"
+            },
+            {
+              "value": "22",
+              "label": "clinic.specialties.options.22"
+            },
+            {
+              "value": "23",
+              "label": "clinic.specialties.options.23"
+            },
+            {
+              "value": "24",
+              "label": "clinic.specialties.options.24"
+            },
+            {
+              "value": "25",
+              "label": "clinic.specialties.options.25"
+            },
+            {
+              "value": "26",
+              "label": "clinic.specialties.options.26"
+            },
+            {
+              "value": "27",
+              "label": "clinic.specialties.options.27"
+            },
+            {
+              "value": "28",
+              "label": "clinic.specialties.options.28"
+            },
+            {
+              "value": "31",
+              "label": "clinic.specialties.options.31"
+            },
+            {
+              "value": "32",
+              "label": "clinic.specialties.options.32"
+            },
+            {
+              "value": "33",
+              "label": "clinic.specialties.options.33"
+            },
+            {
+              "value": "34",
+              "label": "clinic.specialties.options.34"
+            },
+            {
+              "value": "35",
+              "label": "clinic.specialties.options.35"
+            },
+            {
+              "value": "36",
+              "label": "clinic.specialties.options.36"
+            },
+            {
+              "value": "37",
+              "label": "clinic.specialties.options.37"
+            },
+            {
+              "value": "38",
+              "label": "clinic.specialties.options.38"
+            },
+            {
+              "value": "41",
+              "label": "clinic.specialties.options.41"
+            },
+            {
+              "value": "42",
+              "label": "clinic.specialties.options.42"
+            },
+            {
+              "value": "43",
+              "label": "clinic.specialties.options.43"
+            },
+            {
+              "value": "44",
+              "label": "clinic.specialties.options.44"
+            },
+            {
+              "value": "45",
+              "label": "clinic.specialties.options.45"
+            },
+            {
+              "value": "46",
+              "label": "clinic.specialties.options.46"
+            },
+            {
+              "value": "47",
+              "label": "clinic.specialties.options.47"
+            },
+            {
+              "value": "48",
+              "label": "clinic.specialties.options.48"
+            },
+            {
+              "value": "51",
+              "label": "clinic.specialties.options.51"
+            },
+            {
+              "value": "52",
+              "label": "clinic.specialties.options.52"
+            },
+            {
+              "value": "53",
+              "label": "clinic.specialties.options.53"
+            },
+            {
+              "value": "54",
+              "label": "clinic.specialties.options.54"
+            },
+            {
+              "value": "55",
+              "label": "clinic.specialties.options.55"
+            },
+            {
+              "value": "61",
+              "label": "clinic.specialties.options.61"
+            },
+            {
+              "value": "62",
+              "label": "clinic.specialties.options.62"
+            },
+            {
+              "value": "63",
+              "label": "clinic.specialties.options.63"
+            },
+            {
+              "value": "64",
+              "label": "clinic.specialties.options.64"
+            },
+            {
+              "value": "65",
+              "label": "clinic.specialties.options.65"
+            },
+            {
+              "value": "71",
+              "label": "clinic.specialties.options.71"
+            },
+            {
+              "value": "72",
+              "label": "clinic.specialties.options.72"
+            },
+            {
+              "value": "73",
+              "label": "clinic.specialties.options.73"
+            },
+            {
+              "value": "74",
+              "label": "clinic.specialties.options.74"
+            },
+            {
+              "value": "75",
+              "label": "clinic.specialties.options.75"
+            },
+            {
+              "value": "81",
+              "label": "clinic.specialties.options.81"
+            },
+            {
+              "value": "82",
+              "label": "clinic.specialties.options.82"
+            },
+            {
+              "value": "83",
+              "label": "clinic.specialties.options.83"
+            },
+            {
+              "value": "84",
+              "label": "clinic.specialties.options.84"
+            },
+            {
+              "value": "85",
+              "label": "clinic.specialties.options.85"
+            }
+          ]
+        },
+        {
+          "key": "surfaces",
+          "label": "clinic.specialties.fields.surfaces",
+          "type": "multi",
+          "required": false,
+          "retired": false,
+          "choices": [
+            {
+              "value": "mesial",
+              "label": "clinic.specialties.options.mesial"
+            },
+            {
+              "value": "occlusal_incisal",
+              "label": "clinic.specialties.options.occlusal_incisal"
+            },
+            {
+              "value": "distal",
+              "label": "clinic.specialties.options.distal"
+            },
+            {
+              "value": "buccal_labial",
+              "label": "clinic.specialties.options.buccal_labial"
+            },
+            {
+              "value": "lingual_palatal",
+              "label": "clinic.specialties.options.lingual_palatal"
+            }
+          ]
+        },
+        {
+          "key": "status",
+          "label": "clinic.specialties.fields.status",
+          "type": "choice",
+          "required": true,
+          "retired": false,
+          "choices": [
+            {
+              "value": "finding",
+              "label": "clinic.specialties.options.finding"
+            },
+            {
+              "value": "planned",
+              "label": "clinic.specialties.options.planned"
+            },
+            {
+              "value": "done",
+              "label": "clinic.specialties.options.done"
+            }
+          ]
+        },
+        {
+          "key": "condition",
+          "label": "clinic.specialties.fields.condition",
+          "type": "choice",
+          "required": true,
+          "retired": false,
+          "choices": [
+            {
+              "value": "caries",
+              "label": "clinic.specialties.options.caries"
+            },
+            {
+              "value": "filling",
+              "label": "clinic.specialties.options.filling"
+            },
+            {
+              "value": "root_canal",
+              "label": "clinic.specialties.options.root_canal"
+            },
+            {
+              "value": "crown",
+              "label": "clinic.specialties.options.crown"
+            },
+            {
+              "value": "bridge",
+              "label": "clinic.specialties.options.bridge"
+            },
+            {
+              "value": "implant",
+              "label": "clinic.specialties.options.implant"
+            },
+            {
+              "value": "extraction",
+              "label": "clinic.specialties.options.extraction"
+            },
+            {
+              "value": "missing",
+              "label": "clinic.specialties.options.missing"
+            },
+            {
+              "value": "fracture",
+              "label": "clinic.specialties.options.fracture"
+            },
+            {
+              "value": "mobility",
+              "label": "clinic.specialties.options.mobility"
+            },
+            {
+              "value": "impacted",
+              "label": "clinic.specialties.options.impacted"
+            },
+            {
+              "value": "orthodontic",
+              "label": "clinic.specialties.options.orthodontic"
+            },
+            {
+              "value": "other",
+              "label": "clinic.specialties.options.other"
+            }
+          ]
+        },
+        {
+          "key": "description",
+          "label": "clinic.specialties.fields.description",
+          "type": "text",
+          "required": false,
+          "retired": false,
+          "maxLength": 200
+        },
+        {
+          "key": "notes",
+          "label": "clinic.specialties.fields.notes",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        }
+      ],
+      "measurements": [],
+      "rules": []
+    },
+    {
+      "id": "dental_plan",
+      "label": "clinic.specialties.forms.dental_plan",
+      "version": 1,
+      "kind": "course",
+      "fields": [
+        {
+          "key": "type",
+          "label": "clinic.specialties.fields.type",
+          "type": "choice",
+          "required": true,
+          "retired": false,
+          "choices": [
+            {
+              "value": "general",
+              "label": "clinic.specialties.options.general"
+            },
+            {
+              "value": "orthodontic",
+              "label": "clinic.specialties.options.orthodontic"
+            },
+            {
+              "value": "implant",
+              "label": "clinic.specialties.options.implant"
+            },
+            {
+              "value": "prosthetic",
+              "label": "clinic.specialties.options.prosthetic"
+            },
+            {
+              "value": "periodontal",
+              "label": "clinic.specialties.options.periodontal"
+            },
+            {
+              "value": "other",
+              "label": "clinic.specialties.options.other"
+            }
+          ]
+        },
+        {
+          "key": "stages",
+          "label": "clinic.specialties.fields.stages",
+          "type": "rows",
+          "required": false,
+          "retired": false,
+          "maxRows": 40,
+          "fields": [
+            {
+              "key": "stage",
+              "label": "clinic.specialties.fields.stage",
+              "type": "text",
+              "required": true,
+              "retired": false,
+              "maxLength": 200
+            },
+            {
+              "key": "plannedDate",
+              "label": "clinic.specialties.fields.plannedDate",
+              "type": "date",
+              "required": false,
+              "retired": false
+            },
+            {
+              "key": "done",
+              "label": "clinic.specialties.fields.done",
+              "type": "choice",
+              "required": false,
+              "retired": false,
+              "choices": [
+                {
+                  "value": "yes",
+                  "label": "clinic.specialties.options.yes"
+                },
+                {
+                  "value": "no",
+                  "label": "clinic.specialties.options.no"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "plannedSessions",
+          "label": "clinic.specialties.fields.plannedSessions",
+          "type": "int",
+          "required": false,
+          "retired": false,
+          "min": 1,
+          "max": 200,
+          "exclusiveMin": false
+        },
+        {
+          "key": "notes",
+          "label": "clinic.specialties.fields.notes",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        }
+      ],
+      "measurements": [],
+      "rules": []
+    },
+    {
+      "id": "dental_session",
+      "label": "clinic.specialties.forms.dental_session",
+      "version": 1,
+      "kind": "entry",
+      "fields": [
+        {
+          "key": "teeth",
+          "label": "clinic.specialties.fields.teeth",
+          "type": "multi",
+          "required": false,
+          "retired": false,
+          "choices": [
+            {
+              "value": "11",
+              "label": "clinic.specialties.options.11"
+            },
+            {
+              "value": "12",
+              "label": "clinic.specialties.options.12"
+            },
+            {
+              "value": "13",
+              "label": "clinic.specialties.options.13"
+            },
+            {
+              "value": "14",
+              "label": "clinic.specialties.options.14"
+            },
+            {
+              "value": "15",
+              "label": "clinic.specialties.options.15"
+            },
+            {
+              "value": "16",
+              "label": "clinic.specialties.options.16"
+            },
+            {
+              "value": "17",
+              "label": "clinic.specialties.options.17"
+            },
+            {
+              "value": "18",
+              "label": "clinic.specialties.options.18"
+            },
+            {
+              "value": "21",
+              "label": "clinic.specialties.options.21"
+            },
+            {
+              "value": "22",
+              "label": "clinic.specialties.options.22"
+            },
+            {
+              "value": "23",
+              "label": "clinic.specialties.options.23"
+            },
+            {
+              "value": "24",
+              "label": "clinic.specialties.options.24"
+            },
+            {
+              "value": "25",
+              "label": "clinic.specialties.options.25"
+            },
+            {
+              "value": "26",
+              "label": "clinic.specialties.options.26"
+            },
+            {
+              "value": "27",
+              "label": "clinic.specialties.options.27"
+            },
+            {
+              "value": "28",
+              "label": "clinic.specialties.options.28"
+            },
+            {
+              "value": "31",
+              "label": "clinic.specialties.options.31"
+            },
+            {
+              "value": "32",
+              "label": "clinic.specialties.options.32"
+            },
+            {
+              "value": "33",
+              "label": "clinic.specialties.options.33"
+            },
+            {
+              "value": "34",
+              "label": "clinic.specialties.options.34"
+            },
+            {
+              "value": "35",
+              "label": "clinic.specialties.options.35"
+            },
+            {
+              "value": "36",
+              "label": "clinic.specialties.options.36"
+            },
+            {
+              "value": "37",
+              "label": "clinic.specialties.options.37"
+            },
+            {
+              "value": "38",
+              "label": "clinic.specialties.options.38"
+            },
+            {
+              "value": "41",
+              "label": "clinic.specialties.options.41"
+            },
+            {
+              "value": "42",
+              "label": "clinic.specialties.options.42"
+            },
+            {
+              "value": "43",
+              "label": "clinic.specialties.options.43"
+            },
+            {
+              "value": "44",
+              "label": "clinic.specialties.options.44"
+            },
+            {
+              "value": "45",
+              "label": "clinic.specialties.options.45"
+            },
+            {
+              "value": "46",
+              "label": "clinic.specialties.options.46"
+            },
+            {
+              "value": "47",
+              "label": "clinic.specialties.options.47"
+            },
+            {
+              "value": "48",
+              "label": "clinic.specialties.options.48"
+            },
+            {
+              "value": "51",
+              "label": "clinic.specialties.options.51"
+            },
+            {
+              "value": "52",
+              "label": "clinic.specialties.options.52"
+            },
+            {
+              "value": "53",
+              "label": "clinic.specialties.options.53"
+            },
+            {
+              "value": "54",
+              "label": "clinic.specialties.options.54"
+            },
+            {
+              "value": "55",
+              "label": "clinic.specialties.options.55"
+            },
+            {
+              "value": "61",
+              "label": "clinic.specialties.options.61"
+            },
+            {
+              "value": "62",
+              "label": "clinic.specialties.options.62"
+            },
+            {
+              "value": "63",
+              "label": "clinic.specialties.options.63"
+            },
+            {
+              "value": "64",
+              "label": "clinic.specialties.options.64"
+            },
+            {
+              "value": "65",
+              "label": "clinic.specialties.options.65"
+            },
+            {
+              "value": "71",
+              "label": "clinic.specialties.options.71"
+            },
+            {
+              "value": "72",
+              "label": "clinic.specialties.options.72"
+            },
+            {
+              "value": "73",
+              "label": "clinic.specialties.options.73"
+            },
+            {
+              "value": "74",
+              "label": "clinic.specialties.options.74"
+            },
+            {
+              "value": "75",
+              "label": "clinic.specialties.options.75"
+            },
+            {
+              "value": "81",
+              "label": "clinic.specialties.options.81"
+            },
+            {
+              "value": "82",
+              "label": "clinic.specialties.options.82"
+            },
+            {
+              "value": "83",
+              "label": "clinic.specialties.options.83"
+            },
+            {
+              "value": "84",
+              "label": "clinic.specialties.options.84"
+            },
+            {
+              "value": "85",
+              "label": "clinic.specialties.options.85"
+            }
+          ]
+        },
+        {
+          "key": "workDone",
+          "label": "clinic.specialties.fields.workDone",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "labWork",
+          "label": "clinic.specialties.fields.labWork",
+          "type": "rows",
+          "required": false,
+          "retired": false,
+          "maxRows": 40,
+          "fields": [
+            {
+              "key": "item",
+              "label": "clinic.specialties.fields.item",
+              "type": "text",
+              "required": true,
+              "retired": false,
+              "maxLength": 200
+            },
+            {
+              "key": "laboratory",
+              "label": "clinic.specialties.fields.laboratory",
+              "type": "text",
+              "required": false,
+              "retired": false,
+              "maxLength": 200
+            },
+            {
+              "key": "shade",
+              "label": "clinic.specialties.fields.shade",
+              "type": "text",
+              "required": false,
+              "retired": false,
+              "maxLength": 200
+            },
+            {
+              "key": "sentDate",
+              "label": "clinic.specialties.fields.sentDate",
+              "type": "date",
+              "required": false,
+              "retired": false
+            },
+            {
+              "key": "receivedDate",
+              "label": "clinic.specialties.fields.receivedDate",
+              "type": "date",
+              "required": false,
+              "retired": false
+            }
+          ]
+        },
+        {
+          "key": "nextStep",
+          "label": "clinic.specialties.fields.nextStep",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "notes",
+          "label": "clinic.specialties.fields.notes",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        }
+      ],
+      "measurements": [],
+      "rules": [],
+      "course": {
+        "forms": [
+          "dental_plan"
+        ],
+        "required": false
+      }
+    },
+    {
+      "id": "pregnancy",
+      "label": "clinic.specialties.forms.pregnancy",
+      "version": 1,
+      "kind": "course",
+      "fields": [
+        {
+          "key": "lmpDate",
+          "label": "clinic.specialties.fields.lmpDate",
+          "type": "date",
+          "required": false,
+          "retired": false
+        },
+        {
+          "key": "cycleDays",
+          "label": "clinic.specialties.fields.cycleDays",
+          "type": "int",
+          "required": false,
+          "retired": false,
+          "min": 20,
+          "max": 45,
+          "exclusiveMin": false,
+          "default": 28,
+          "unit": "clinic.specialties.units.days"
+        },
+        {
+          "key": "eddOverride",
+          "label": "clinic.specialties.fields.eddOverride",
+          "type": "date",
+          "required": false,
+          "retired": false
+        },
+        {
+          "key": "eddBasis",
+          "label": "clinic.specialties.fields.eddBasis",
+          "type": "choice",
+          "required": false,
+          "retired": false,
+          "choices": [
+            {
+              "value": "lmp",
+              "label": "clinic.specialties.options.lmp"
+            },
+            {
+              "value": "ultrasound",
+              "label": "clinic.specialties.options.ultrasound"
+            },
+            {
+              "value": "ivf",
+              "label": "clinic.specialties.options.ivf"
+            }
+          ]
+        },
+        {
+          "key": "gravida",
+          "label": "clinic.specialties.fields.gravida",
+          "type": "int",
+          "required": false,
+          "retired": false,
+          "min": 0,
+          "max": 30,
+          "exclusiveMin": false
+        },
+        {
+          "key": "para",
+          "label": "clinic.specialties.fields.para",
+          "type": "int",
+          "required": false,
+          "retired": false,
+          "min": 0,
+          "max": 30,
+          "exclusiveMin": false
+        },
+        {
+          "key": "abortions",
+          "label": "clinic.specialties.fields.abortions",
+          "type": "int",
+          "required": false,
+          "retired": false,
+          "min": 0,
+          "max": 30,
+          "exclusiveMin": false
+        },
+        {
+          "key": "previousCaesareans",
+          "label": "clinic.specialties.fields.previousCaesareans",
+          "type": "int",
+          "required": false,
+          "retired": false,
+          "min": 0,
+          "max": 20,
+          "exclusiveMin": false
+        },
+        {
+          "key": "bloodGroup",
+          "label": "clinic.specialties.fields.bloodGroup",
+          "type": "choice",
+          "required": false,
+          "retired": false,
+          "choices": [
+            {
+              "value": "A",
+              "label": "clinic.specialties.options.A"
+            },
+            {
+              "value": "B",
+              "label": "clinic.specialties.options.B"
+            },
+            {
+              "value": "AB",
+              "label": "clinic.specialties.options.AB"
+            },
+            {
+              "value": "O",
+              "label": "clinic.specialties.options.O"
+            }
+          ]
+        },
+        {
+          "key": "rhesus",
+          "label": "clinic.specialties.fields.rhesus",
+          "type": "choice",
+          "required": false,
+          "retired": false,
+          "choices": [
+            {
+              "value": "positive",
+              "label": "clinic.specialties.options.positive"
+            },
+            {
+              "value": "negative",
+              "label": "clinic.specialties.options.negative"
+            }
+          ]
+        },
+        {
+          "key": "riskNotes",
+          "label": "clinic.specialties.fields.riskNotes",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "outcome",
+          "label": "clinic.specialties.fields.outcome",
+          "type": "choice",
+          "required": false,
+          "retired": false,
+          "choices": [
+            {
+              "value": "vaginal_birth",
+              "label": "clinic.specialties.options.vaginal_birth"
+            },
+            {
+              "value": "caesarean",
+              "label": "clinic.specialties.options.caesarean"
+            },
+            {
+              "value": "miscarriage",
+              "label": "clinic.specialties.options.miscarriage"
+            },
+            {
+              "value": "ectopic",
+              "label": "clinic.specialties.options.ectopic"
+            },
+            {
+              "value": "other",
+              "label": "clinic.specialties.options.other"
+            }
+          ],
+          "whenClosed": true
+        },
+        {
+          "key": "outcomeDate",
+          "label": "clinic.specialties.fields.outcomeDate",
+          "type": "date",
+          "required": false,
+          "retired": false,
+          "whenClosed": true
+        },
+        {
+          "key": "babies",
+          "label": "clinic.specialties.fields.babies",
+          "type": "rows",
+          "required": false,
+          "retired": false,
+          "maxRows": 40,
+          "fields": [
+            {
+              "key": "sex",
+              "label": "clinic.specialties.fields.sex",
+              "type": "choice",
+              "required": false,
+              "retired": false,
+              "choices": [
+                {
+                  "value": "female",
+                  "label": "clinic.specialties.options.female"
+                },
+                {
+                  "value": "male",
+                  "label": "clinic.specialties.options.male"
+                }
+              ]
+            },
+            {
+              "key": "weightG",
+              "label": "clinic.specialties.fields.weightG",
+              "type": "int",
+              "required": false,
+              "retired": false,
+              "min": 100,
+              "max": 10000,
+              "exclusiveMin": false,
+              "unit": "clinic.specialties.units.g"
+            }
+          ],
+          "whenClosed": true
+        },
+        {
+          "key": "notes",
+          "label": "clinic.specialties.fields.notes",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        }
+      ],
+      "measurements": [],
+      "rules": [
+        "lmp_or_edd"
+      ]
+    },
+    {
+      "id": "antenatal_visit",
+      "label": "clinic.specialties.forms.antenatal_visit",
+      "version": 1,
+      "kind": "entry",
+      "fields": [
+        {
+          "key": "fetalHeartRate",
+          "label": "clinic.specialties.fields.fetalHeartRate",
+          "type": "int",
+          "required": false,
+          "retired": false,
+          "min": 0,
+          "max": 300,
+          "exclusiveMin": false,
+          "unit": "clinic.specialties.units.perMinute"
+        },
+        {
+          "key": "presentation",
+          "label": "clinic.specialties.fields.presentation",
+          "type": "choice",
+          "required": false,
+          "retired": false,
+          "choices": [
+            {
+              "value": "cephalic",
+              "label": "clinic.specialties.options.cephalic"
+            },
+            {
+              "value": "breech",
+              "label": "clinic.specialties.options.breech"
+            },
+            {
+              "value": "transverse",
+              "label": "clinic.specialties.options.transverse"
+            },
+            {
+              "value": "oblique",
+              "label": "clinic.specialties.options.oblique"
+            },
+            {
+              "value": "not_determined",
+              "label": "clinic.specialties.options.not_determined"
+            }
+          ]
+        },
+        {
+          "key": "fundalHeightCm",
+          "label": "clinic.specialties.fields.fundalHeightCm",
+          "type": "number",
+          "required": false,
+          "retired": false,
+          "min": 0,
+          "max": 60,
+          "exclusiveMin": false,
+          "unit": "clinic.specialties.units.cm"
+        },
+        {
+          "key": "oedema",
+          "label": "clinic.specialties.fields.oedema",
+          "type": "choice",
+          "required": false,
+          "retired": false,
+          "choices": [
+            {
+              "value": "yes",
+              "label": "clinic.specialties.options.yes"
+            },
+            {
+              "value": "no",
+              "label": "clinic.specialties.options.no"
+            }
+          ]
+        },
+        {
+          "key": "urineProtein",
+          "label": "clinic.specialties.fields.urineProtein",
+          "type": "choice",
+          "required": false,
+          "retired": false,
+          "choices": [
+            {
+              "value": "not_done",
+              "label": "clinic.specialties.options.not_done"
+            },
+            {
+              "value": "negative",
+              "label": "clinic.specialties.options.negative"
+            },
+            {
+              "value": "trace",
+              "label": "clinic.specialties.options.trace"
+            },
+            {
+              "value": "plus",
+              "label": "clinic.specialties.options.plus"
+            },
+            {
+              "value": "plus2",
+              "label": "clinic.specialties.options.plus2"
+            },
+            {
+              "value": "plus3",
+              "label": "clinic.specialties.options.plus3"
+            }
+          ]
+        },
+        {
+          "key": "fetalMovement",
+          "label": "clinic.specialties.fields.fetalMovement",
+          "type": "choice",
+          "required": false,
+          "retired": false,
+          "choices": [
+            {
+              "value": "present",
+              "label": "clinic.specialties.options.present"
+            },
+            {
+              "value": "reduced",
+              "label": "clinic.specialties.options.reduced"
+            },
+            {
+              "value": "absent",
+              "label": "clinic.specialties.options.absent"
+            },
+            {
+              "value": "not_assessed",
+              "label": "clinic.specialties.options.not_assessed"
+            }
+          ]
+        },
+        {
+          "key": "nextVisitPlan",
+          "label": "clinic.specialties.fields.nextVisitPlan",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "notes",
+          "label": "clinic.specialties.fields.notes",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        }
+      ],
+      "measurements": [
+        "systolic",
+        "diastolic",
+        "weightKg"
+      ],
+      "rules": [],
+      "course": {
+        "forms": [
+          "pregnancy"
+        ],
+        "required": true
+      }
+    },
+    {
+      "id": "obstetric_ultrasound",
+      "label": "clinic.specialties.forms.obstetric_ultrasound",
+      "version": 1,
+      "kind": "entry",
+      "fields": [
+        {
+          "key": "fetuses",
+          "label": "clinic.specialties.fields.fetuses",
+          "type": "rows",
+          "required": false,
+          "retired": false,
+          "maxRows": 6,
+          "fields": [
+            {
+              "key": "label",
+              "label": "clinic.specialties.fields.label",
+              "type": "text",
+              "required": true,
+              "retired": false,
+              "maxLength": 200
+            },
+            {
+              "key": "crlMm",
+              "label": "clinic.specialties.fields.crlMm",
+              "type": "number",
+              "required": false,
+              "retired": false,
+              "min": 0,
+              "max": 600,
+              "exclusiveMin": false,
+              "unit": "clinic.specialties.units.mm"
+            },
+            {
+              "key": "bpdMm",
+              "label": "clinic.specialties.fields.bpdMm",
+              "type": "number",
+              "required": false,
+              "retired": false,
+              "min": 0,
+              "max": 600,
+              "exclusiveMin": false,
+              "unit": "clinic.specialties.units.mm"
+            },
+            {
+              "key": "hcMm",
+              "label": "clinic.specialties.fields.hcMm",
+              "type": "number",
+              "required": false,
+              "retired": false,
+              "min": 0,
+              "max": 600,
+              "exclusiveMin": false,
+              "unit": "clinic.specialties.units.mm"
+            },
+            {
+              "key": "acMm",
+              "label": "clinic.specialties.fields.acMm",
+              "type": "number",
+              "required": false,
+              "retired": false,
+              "min": 0,
+              "max": 600,
+              "exclusiveMin": false,
+              "unit": "clinic.specialties.units.mm"
+            },
+            {
+              "key": "flMm",
+              "label": "clinic.specialties.fields.flMm",
+              "type": "number",
+              "required": false,
+              "retired": false,
+              "min": 0,
+              "max": 600,
+              "exclusiveMin": false,
+              "unit": "clinic.specialties.units.mm"
+            },
+            {
+              "key": "estimatedWeightG",
+              "label": "clinic.specialties.fields.estimatedWeightG",
+              "type": "int",
+              "required": false,
+              "retired": false,
+              "min": 0,
+              "max": 10000,
+              "exclusiveMin": false,
+              "unit": "clinic.specialties.units.g"
+            },
+            {
+              "key": "heartActivity",
+              "label": "clinic.specialties.fields.heartActivity",
+              "type": "choice",
+              "required": false,
+              "retired": false,
+              "choices": [
+                {
+                  "value": "seen",
+                  "label": "clinic.specialties.options.seen"
+                },
+                {
+                  "value": "not_seen",
+                  "label": "clinic.specialties.options.not_seen"
+                }
+              ]
+            },
+            {
+              "key": "presentation",
+              "label": "clinic.specialties.fields.presentation",
+              "type": "choice",
+              "required": false,
+              "retired": false,
+              "choices": [
+                {
+                  "value": "cephalic",
+                  "label": "clinic.specialties.options.cephalic"
+                },
+                {
+                  "value": "breech",
+                  "label": "clinic.specialties.options.breech"
+                },
+                {
+                  "value": "transverse",
+                  "label": "clinic.specialties.options.transverse"
+                },
+                {
+                  "value": "oblique",
+                  "label": "clinic.specialties.options.oblique"
+                },
+                {
+                  "value": "not_determined",
+                  "label": "clinic.specialties.options.not_determined"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "placenta",
+          "label": "clinic.specialties.fields.placenta",
+          "type": "text",
+          "required": false,
+          "retired": false,
+          "maxLength": 200
+        },
+        {
+          "key": "amnioticFluidIndexCm",
+          "label": "clinic.specialties.fields.amnioticFluidIndexCm",
+          "type": "number",
+          "required": false,
+          "retired": false,
+          "min": 0,
+          "max": 60,
+          "exclusiveMin": false,
+          "unit": "clinic.specialties.units.cm"
+        },
+        {
+          "key": "report",
+          "label": "clinic.specialties.fields.report",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "notes",
+          "label": "clinic.specialties.fields.notes",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        }
+      ],
+      "measurements": [],
+      "rules": [],
+      "course": {
+        "forms": [
+          "pregnancy"
+        ],
+        "required": true
+      }
+    },
+    {
+      "id": "gynecology_visit",
+      "label": "clinic.specialties.forms.gynecology_visit",
+      "version": 1,
+      "kind": "entry",
+      "fields": [
+        {
+          "key": "lmpDate",
+          "label": "clinic.specialties.fields.lmpDate",
+          "type": "date",
+          "required": false,
+          "retired": false
+        },
+        {
+          "key": "cycleDays",
+          "label": "clinic.specialties.fields.cycleDays",
+          "type": "int",
+          "required": false,
+          "retired": false,
+          "min": 10,
+          "max": 120,
+          "exclusiveMin": false,
+          "unit": "clinic.specialties.units.days"
+        },
+        {
+          "key": "bleeding",
+          "label": "clinic.specialties.fields.bleeding",
+          "type": "choice",
+          "required": false,
+          "retired": false,
+          "choices": [
+            {
+              "value": "none",
+              "label": "clinic.specialties.options.none"
+            },
+            {
+              "value": "light",
+              "label": "clinic.specialties.options.light"
+            },
+            {
+              "value": "moderate",
+              "label": "clinic.specialties.options.moderate"
+            },
+            {
+              "value": "heavy",
+              "label": "clinic.specialties.options.heavy"
+            }
+          ]
+        },
+        {
+          "key": "pain",
+          "label": "clinic.specialties.fields.pain",
+          "type": "int",
+          "required": false,
+          "retired": false,
+          "min": 0,
+          "max": 10,
+          "exclusiveMin": false
+        },
+        {
+          "key": "contraception",
+          "label": "clinic.specialties.fields.contraception",
+          "type": "text",
+          "required": false,
+          "retired": false,
+          "maxLength": 200
+        },
+        {
+          "key": "examination",
+          "label": "clinic.specialties.fields.examination",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "ultrasoundReport",
+          "label": "clinic.specialties.fields.ultrasoundReport",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "plan",
+          "label": "clinic.specialties.fields.plan",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "notes",
+          "label": "clinic.specialties.fields.notes",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        }
+      ],
+      "measurements": [],
+      "rules": []
+    },
+    {
+      "id": "infertility_cycle",
+      "label": "clinic.specialties.forms.infertility_cycle",
+      "version": 1,
+      "kind": "course",
+      "fields": [
+        {
+          "key": "cycleStart",
+          "label": "clinic.specialties.fields.cycleStart",
+          "type": "date",
+          "required": true,
+          "retired": false
+        },
+        {
+          "key": "treatment",
+          "label": "clinic.specialties.fields.treatment",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "follicles",
+          "label": "clinic.specialties.fields.follicles",
+          "type": "rows",
+          "required": false,
+          "retired": false,
+          "maxRows": 40,
+          "fields": [
+            {
+              "key": "date",
+              "label": "clinic.specialties.fields.date",
+              "type": "date",
+              "required": true,
+              "retired": false
+            },
+            {
+              "key": "side",
+              "label": "clinic.specialties.fields.side",
+              "type": "choice",
+              "required": false,
+              "retired": false,
+              "choices": [
+                {
+                  "value": "right",
+                  "label": "clinic.specialties.options.right"
+                },
+                {
+                  "value": "left",
+                  "label": "clinic.specialties.options.left"
+                }
+              ]
+            },
+            {
+              "key": "sizeMm",
+              "label": "clinic.specialties.fields.sizeMm",
+              "type": "number",
+              "required": false,
+              "retired": false,
+              "min": 0,
+              "max": 100,
+              "exclusiveMin": false,
+              "unit": "clinic.specialties.units.mm"
+            },
+            {
+              "key": "endometriumMm",
+              "label": "clinic.specialties.fields.endometriumMm",
+              "type": "number",
+              "required": false,
+              "retired": false,
+              "min": 0,
+              "max": 50,
+              "exclusiveMin": false,
+              "unit": "clinic.specialties.units.mm"
+            }
+          ]
+        },
+        {
+          "key": "triggerDate",
+          "label": "clinic.specialties.fields.triggerDate",
+          "type": "date",
+          "required": false,
+          "retired": false
+        },
+        {
+          "key": "procedureDate",
+          "label": "clinic.specialties.fields.procedureDate",
+          "type": "date",
+          "required": false,
+          "retired": false
+        },
+        {
+          "key": "result",
+          "label": "clinic.specialties.fields.result",
+          "type": "choice",
+          "required": false,
+          "retired": false,
+          "choices": [
+            {
+              "value": "pending",
+              "label": "clinic.specialties.options.pending"
+            },
+            {
+              "value": "positive",
+              "label": "clinic.specialties.options.positive"
+            },
+            {
+              "value": "negative",
+              "label": "clinic.specialties.options.negative"
+            },
+            {
+              "value": "cancelled",
+              "label": "clinic.specialties.options.cancelled"
+            }
+          ]
+        },
+        {
+          "key": "notes",
+          "label": "clinic.specialties.fields.notes",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        }
+      ],
+      "measurements": [],
+      "rules": []
+    },
+    {
+      "id": "growth_visit",
+      "label": "clinic.specialties.forms.growth_visit",
+      "version": 1,
+      "kind": "entry",
+      "fields": [
+        {
+          "key": "feeding",
+          "label": "clinic.specialties.fields.feeding",
+          "type": "choice",
+          "required": false,
+          "retired": false,
+          "choices": [
+            {
+              "value": "breast",
+              "label": "clinic.specialties.options.breast"
+            },
+            {
+              "value": "formula",
+              "label": "clinic.specialties.options.formula"
+            },
+            {
+              "value": "mixed",
+              "label": "clinic.specialties.options.mixed"
+            },
+            {
+              "value": "solid",
+              "label": "clinic.specialties.options.solid"
+            },
+            {
+              "value": "not_applicable",
+              "label": "clinic.specialties.options.not_applicable"
+            }
+          ]
+        },
+        {
+          "key": "birthWeightG",
+          "label": "clinic.specialties.fields.birthWeightG",
+          "type": "int",
+          "required": false,
+          "retired": false,
+          "min": 200,
+          "max": 10000,
+          "exclusiveMin": false,
+          "unit": "clinic.specialties.units.g"
+        },
+        {
+          "key": "gestationWeeksAtBirth",
+          "label": "clinic.specialties.fields.gestationWeeksAtBirth",
+          "type": "int",
+          "required": false,
+          "retired": false,
+          "min": 20,
+          "max": 45,
+          "exclusiveMin": false,
+          "unit": "clinic.specialties.units.weeks"
+        },
+        {
+          "key": "concerns",
+          "label": "clinic.specialties.fields.concerns",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "examination",
+          "label": "clinic.specialties.fields.examination",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "notes",
+          "label": "clinic.specialties.fields.notes",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        }
+      ],
+      "measurements": [
+        "weightKg",
+        "heightCm",
+        "headCircumferenceCm",
+        "temperatureC"
+      ],
+      "rules": []
+    },
+    {
+      "id": "vaccination",
+      "label": "clinic.specialties.forms.vaccination",
+      "version": 1,
+      "kind": "entry",
+      "fields": [
+        {
+          "key": "vaccine",
+          "label": "clinic.specialties.fields.vaccine",
+          "type": "text",
+          "required": true,
+          "retired": false,
+          "maxLength": 200
+        },
+        {
+          "key": "doseLabel",
+          "label": "clinic.specialties.fields.doseLabel",
+          "type": "text",
+          "required": false,
+          "retired": false,
+          "maxLength": 200
+        },
+        {
+          "key": "givenOn",
+          "label": "clinic.specialties.fields.givenOn",
+          "type": "date",
+          "required": true,
+          "retired": false
+        },
+        {
+          "key": "site",
+          "label": "clinic.specialties.fields.site",
+          "type": "text",
+          "required": false,
+          "retired": false,
+          "maxLength": 200
+        },
+        {
+          "key": "batch",
+          "label": "clinic.specialties.fields.batch",
+          "type": "text",
+          "required": false,
+          "retired": false,
+          "maxLength": 200
+        },
+        {
+          "key": "source",
+          "label": "clinic.specialties.fields.source",
+          "type": "choice",
+          "required": false,
+          "retired": false,
+          "choices": [
+            {
+              "value": "given_here",
+              "label": "clinic.specialties.options.given_here"
+            },
+            {
+              "value": "from_card",
+              "label": "clinic.specialties.options.from_card"
+            },
+            {
+              "value": "told_by_family",
+              "label": "clinic.specialties.options.told_by_family"
+            }
+          ]
+        },
+        {
+          "key": "reaction",
+          "label": "clinic.specialties.fields.reaction",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "notes",
+          "label": "clinic.specialties.fields.notes",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        }
+      ],
+      "measurements": [],
+      "rules": [],
+      "suggestions": {
+        "pediatrics": {
+          "vaccine": [
+            "clinic.specialties.suggestions.BCG",
+            "clinic.specialties.suggestions.Hepatitis_B",
+            "clinic.specialties.suggestions.OPV",
+            "clinic.specialties.suggestions.IPV",
+            "clinic.specialties.suggestions.Pentavalent",
+            "clinic.specialties.suggestions.MMR",
+            "clinic.specialties.suggestions.DPT",
+            "clinic.specialties.suggestions.Rotavirus",
+            "clinic.specialties.suggestions.Pneumococcal",
+            "clinic.specialties.suggestions.Meningococcal",
+            "clinic.specialties.suggestions.Varicella",
+            "clinic.specialties.suggestions.Influenza",
+            "clinic.specialties.suggestions.Hepatitis_A"
+          ]
+        }
+      }
+    },
+    {
+      "id": "development_note",
+      "label": "clinic.specialties.forms.development_note",
+      "version": 1,
+      "kind": "entry",
+      "fields": [
+        {
+          "key": "grossMotor",
+          "label": "clinic.specialties.fields.grossMotor",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "fineMotor",
+          "label": "clinic.specialties.fields.fineMotor",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "language",
+          "label": "clinic.specialties.fields.language",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "social",
+          "label": "clinic.specialties.fields.social",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "notes",
+          "label": "clinic.specialties.fields.notes",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        }
+      ],
+      "measurements": [],
+      "rules": []
+    },
+    {
+      "id": "skin_examination",
+      "label": "clinic.specialties.forms.skin_examination",
+      "version": 1,
+      "kind": "entry",
+      "fields": [
+        {
+          "key": "sites",
+          "label": "clinic.specialties.fields.sites",
+          "type": "text",
+          "required": false,
+          "retired": false,
+          "maxLength": 200
+        },
+        {
+          "key": "primaryLesion",
+          "label": "clinic.specialties.fields.primaryLesion",
+          "type": "multi",
+          "required": false,
+          "retired": false,
+          "choices": [
+            {
+              "value": "macule",
+              "label": "clinic.specialties.options.macule"
+            },
+            {
+              "value": "patch",
+              "label": "clinic.specialties.options.patch"
+            },
+            {
+              "value": "papule",
+              "label": "clinic.specialties.options.papule"
+            },
+            {
+              "value": "plaque",
+              "label": "clinic.specialties.options.plaque"
+            },
+            {
+              "value": "nodule",
+              "label": "clinic.specialties.options.nodule"
+            },
+            {
+              "value": "vesicle",
+              "label": "clinic.specialties.options.vesicle"
+            },
+            {
+              "value": "bulla",
+              "label": "clinic.specialties.options.bulla"
+            },
+            {
+              "value": "pustule",
+              "label": "clinic.specialties.options.pustule"
+            },
+            {
+              "value": "wheal",
+              "label": "clinic.specialties.options.wheal"
+            },
+            {
+              "value": "other",
+              "label": "clinic.specialties.options.other"
+            }
+          ]
+        },
+        {
+          "key": "secondaryChange",
+          "label": "clinic.specialties.fields.secondaryChange",
+          "type": "multi",
+          "required": false,
+          "retired": false,
+          "choices": [
+            {
+              "value": "scale",
+              "label": "clinic.specialties.options.scale"
+            },
+            {
+              "value": "crust",
+              "label": "clinic.specialties.options.crust"
+            },
+            {
+              "value": "erosion",
+              "label": "clinic.specialties.options.erosion"
+            },
+            {
+              "value": "ulcer",
+              "label": "clinic.specialties.options.ulcer"
+            },
+            {
+              "value": "fissure",
+              "label": "clinic.specialties.options.fissure"
+            },
+            {
+              "value": "scar",
+              "label": "clinic.specialties.options.scar"
+            },
+            {
+              "value": "atrophy",
+              "label": "clinic.specialties.options.atrophy"
+            },
+            {
+              "value": "lichenification",
+              "label": "clinic.specialties.options.lichenification"
+            },
+            {
+              "value": "none",
+              "label": "clinic.specialties.options.none"
+            }
+          ]
+        },
+        {
+          "key": "colour",
+          "label": "clinic.specialties.fields.colour",
+          "type": "text",
+          "required": false,
+          "retired": false,
+          "maxLength": 200
+        },
+        {
+          "key": "border",
+          "label": "clinic.specialties.fields.border",
+          "type": "text",
+          "required": false,
+          "retired": false,
+          "maxLength": 200
+        },
+        {
+          "key": "arrangement",
+          "label": "clinic.specialties.fields.arrangement",
+          "type": "text",
+          "required": false,
+          "retired": false,
+          "maxLength": 200
+        },
+        {
+          "key": "description",
+          "label": "clinic.specialties.fields.description",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "assessment",
+          "label": "clinic.specialties.fields.assessment",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "plan",
+          "label": "clinic.specialties.fields.plan",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "notes",
+          "label": "clinic.specialties.fields.notes",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        }
+      ],
+      "measurements": [],
+      "rules": []
+    },
+    {
+      "id": "laser_course",
+      "label": "clinic.specialties.forms.laser_course",
+      "version": 1,
+      "kind": "course",
+      "fields": [
+        {
+          "key": "purpose",
+          "label": "clinic.specialties.fields.purpose",
+          "type": "text",
+          "required": true,
+          "retired": false,
+          "maxLength": 200
+        },
+        {
+          "key": "areas",
+          "label": "clinic.specialties.fields.areas",
+          "type": "text",
+          "required": false,
+          "retired": false,
+          "maxLength": 200
+        },
+        {
+          "key": "skinType",
+          "label": "clinic.specialties.fields.skinType",
+          "type": "choice",
+          "required": false,
+          "retired": false,
+          "choices": [
+            {
+              "value": "I",
+              "label": "clinic.specialties.options.I"
+            },
+            {
+              "value": "II",
+              "label": "clinic.specialties.options.II"
+            },
+            {
+              "value": "III",
+              "label": "clinic.specialties.options.III"
+            },
+            {
+              "value": "IV",
+              "label": "clinic.specialties.options.IV"
+            },
+            {
+              "value": "V",
+              "label": "clinic.specialties.options.V"
+            },
+            {
+              "value": "VI",
+              "label": "clinic.specialties.options.VI"
+            }
+          ]
+        },
+        {
+          "key": "plannedSessions",
+          "label": "clinic.specialties.fields.plannedSessions",
+          "type": "int",
+          "required": false,
+          "retired": false,
+          "min": 1,
+          "max": 100,
+          "exclusiveMin": false
+        },
+        {
+          "key": "cautions",
+          "label": "clinic.specialties.fields.cautions",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "notes",
+          "label": "clinic.specialties.fields.notes",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        }
+      ],
+      "measurements": [],
+      "rules": []
+    },
+    {
+      "id": "laser_session",
+      "label": "clinic.specialties.forms.laser_session",
+      "version": 1,
+      "kind": "entry",
+      "fields": [
+        {
+          "key": "device",
+          "label": "clinic.specialties.fields.device",
+          "type": "text",
+          "required": true,
+          "retired": false,
+          "maxLength": 200
+        },
+        {
+          "key": "wavelengthNm",
+          "label": "clinic.specialties.fields.wavelengthNm",
+          "type": "int",
+          "required": false,
+          "retired": false,
+          "min": 100,
+          "max": 20000,
+          "exclusiveMin": false,
+          "unit": "clinic.specialties.units.nm"
+        },
+        {
+          "key": "areas",
+          "label": "clinic.specialties.fields.areas",
+          "type": "rows",
+          "required": false,
+          "retired": false,
+          "maxRows": 40,
+          "fields": [
+            {
+              "key": "area",
+              "label": "clinic.specialties.fields.area",
+              "type": "text",
+              "required": true,
+              "retired": false,
+              "maxLength": 200
+            },
+            {
+              "key": "spotMm",
+              "label": "clinic.specialties.fields.spotMm",
+              "type": "number",
+              "required": false,
+              "retired": false,
+              "min": 0,
+              "max": 100,
+              "exclusiveMin": false,
+              "unit": "clinic.specialties.units.mm"
+            },
+            {
+              "key": "fluenceJcm2",
+              "label": "clinic.specialties.fields.fluenceJcm2",
+              "type": "number",
+              "required": false,
+              "retired": false,
+              "min": 0,
+              "max": 1000,
+              "exclusiveMin": false,
+              "unit": "clinic.specialties.units.jCm2"
+            },
+            {
+              "key": "pulseMs",
+              "label": "clinic.specialties.fields.pulseMs",
+              "type": "number",
+              "required": false,
+              "retired": false,
+              "min": 0,
+              "max": 10000,
+              "exclusiveMin": false,
+              "unit": "clinic.specialties.units.ms"
+            },
+            {
+              "key": "passes",
+              "label": "clinic.specialties.fields.passes",
+              "type": "int",
+              "required": false,
+              "retired": false,
+              "min": 0,
+              "max": 100,
+              "exclusiveMin": false
+            },
+            {
+              "key": "pulses",
+              "label": "clinic.specialties.fields.pulses",
+              "type": "int",
+              "required": false,
+              "retired": false,
+              "min": 0,
+              "max": 1000000,
+              "exclusiveMin": false
+            }
+          ]
+        },
+        {
+          "key": "cooling",
+          "label": "clinic.specialties.fields.cooling",
+          "type": "text",
+          "required": false,
+          "retired": false,
+          "maxLength": 200
+        },
+        {
+          "key": "reaction",
+          "label": "clinic.specialties.fields.reaction",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "aftercare",
+          "label": "clinic.specialties.fields.aftercare",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "notes",
+          "label": "clinic.specialties.fields.notes",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        }
+      ],
+      "measurements": [],
+      "rules": [],
+      "course": {
+        "forms": [
+          "laser_course"
+        ],
+        "required": false
+      }
+    },
+    {
+      "id": "injection_session",
+      "label": "clinic.specialties.forms.injection_session",
+      "version": 1,
+      "kind": "entry",
+      "fields": [
+        {
+          "key": "items",
+          "label": "clinic.specialties.fields.items",
+          "type": "rows",
+          "required": false,
+          "retired": false,
+          "maxRows": 40,
+          "fields": [
+            {
+              "key": "product",
+              "label": "clinic.specialties.fields.product",
+              "type": "text",
+              "required": true,
+              "retired": false,
+              "maxLength": 200
+            },
+            {
+              "key": "area",
+              "label": "clinic.specialties.fields.area",
+              "type": "text",
+              "required": true,
+              "retired": false,
+              "maxLength": 200
+            },
+            {
+              "key": "amount",
+              "label": "clinic.specialties.fields.amount",
+              "type": "number",
+              "required": false,
+              "retired": false,
+              "min": 0,
+              "max": 10000,
+              "exclusiveMin": false
+            },
+            {
+              "key": "unit",
+              "label": "clinic.specialties.fields.unit",
+              "type": "choice",
+              "required": false,
+              "retired": false,
+              "choices": [
+                {
+                  "value": "ml",
+                  "label": "clinic.specialties.options.ml"
+                },
+                {
+                  "value": "units",
+                  "label": "clinic.specialties.options.units"
+                },
+                {
+                  "value": "mg",
+                  "label": "clinic.specialties.options.mg"
+                }
+              ]
+            },
+            {
+              "key": "batch",
+              "label": "clinic.specialties.fields.batch",
+              "type": "text",
+              "required": false,
+              "retired": false,
+              "maxLength": 200
+            },
+            {
+              "key": "expiry",
+              "label": "clinic.specialties.fields.expiry",
+              "type": "date",
+              "required": false,
+              "retired": false
+            }
+          ]
+        },
+        {
+          "key": "reaction",
+          "label": "clinic.specialties.fields.reaction",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "notes",
+          "label": "clinic.specialties.fields.notes",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        }
+      ],
+      "measurements": [],
+      "rules": []
+    },
+    {
+      "id": "therapy_course",
+      "label": "clinic.specialties.forms.therapy_course",
+      "version": 1,
+      "kind": "course",
+      "fields": [
+        {
+          "key": "problem",
+          "label": "clinic.specialties.fields.problem",
+          "type": "text",
+          "required": true,
+          "retired": false,
+          "maxLength": 200
+        },
+        {
+          "key": "goals",
+          "label": "clinic.specialties.fields.goals",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "plannedSessions",
+          "label": "clinic.specialties.fields.plannedSessions",
+          "type": "int",
+          "required": false,
+          "retired": false,
+          "min": 1,
+          "max": 300,
+          "exclusiveMin": false
+        },
+        {
+          "key": "precautions",
+          "label": "clinic.specialties.fields.precautions",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "homeProgramme",
+          "label": "clinic.specialties.fields.homeProgramme",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000,
+          "specialties": [
+            "physiotherapy"
+          ]
+        },
+        {
+          "key": "notes",
+          "label": "clinic.specialties.fields.notes",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        }
+      ],
+      "measurements": [],
+      "rules": [],
+      "specialtyLabels": {
+        "psychiatry": "clinic.specialties.forms.psychiatryTreatmentPlan"
+      }
+    },
+    {
+      "id": "joint_assessment",
+      "label": "clinic.specialties.forms.joint_assessment",
+      "version": 1,
+      "kind": "entry",
+      "fields": [
+        {
+          "key": "painRest",
+          "label": "clinic.specialties.fields.painRest",
+          "type": "int",
+          "required": false,
+          "retired": false,
+          "min": 0,
+          "max": 10,
+          "exclusiveMin": false
+        },
+        {
+          "key": "painEffort",
+          "label": "clinic.specialties.fields.painEffort",
+          "type": "int",
+          "required": false,
+          "retired": false,
+          "min": 0,
+          "max": 10,
+          "exclusiveMin": false
+        },
+        {
+          "key": "movements",
+          "label": "clinic.specialties.fields.movements",
+          "type": "rows",
+          "required": false,
+          "retired": false,
+          "maxRows": 40,
+          "fields": [
+            {
+              "key": "region",
+              "label": "clinic.specialties.fields.region",
+              "type": "choice",
+              "required": true,
+              "retired": false,
+              "choices": [
+                {
+                  "value": "neck",
+                  "label": "clinic.specialties.options.neck"
+                },
+                {
+                  "value": "shoulder",
+                  "label": "clinic.specialties.options.shoulder"
+                },
+                {
+                  "value": "elbow",
+                  "label": "clinic.specialties.options.elbow"
+                },
+                {
+                  "value": "wrist",
+                  "label": "clinic.specialties.options.wrist"
+                },
+                {
+                  "value": "hand",
+                  "label": "clinic.specialties.options.hand"
+                },
+                {
+                  "value": "upper_back",
+                  "label": "clinic.specialties.options.upper_back"
+                },
+                {
+                  "value": "lower_back",
+                  "label": "clinic.specialties.options.lower_back"
+                },
+                {
+                  "value": "hip",
+                  "label": "clinic.specialties.options.hip"
+                },
+                {
+                  "value": "knee",
+                  "label": "clinic.specialties.options.knee"
+                },
+                {
+                  "value": "ankle",
+                  "label": "clinic.specialties.options.ankle"
+                },
+                {
+                  "value": "foot",
+                  "label": "clinic.specialties.options.foot"
+                },
+                {
+                  "value": "other",
+                  "label": "clinic.specialties.options.other"
+                }
+              ]
+            },
+            {
+              "key": "movement",
+              "label": "clinic.specialties.fields.movement",
+              "type": "text",
+              "required": true,
+              "retired": false,
+              "maxLength": 200
+            },
+            {
+              "key": "side",
+              "label": "clinic.specialties.fields.side",
+              "type": "choice",
+              "required": false,
+              "retired": false,
+              "choices": [
+                {
+                  "value": "right",
+                  "label": "clinic.specialties.options.right"
+                },
+                {
+                  "value": "left",
+                  "label": "clinic.specialties.options.left"
+                },
+                {
+                  "value": "midline",
+                  "label": "clinic.specialties.options.midline"
+                }
+              ]
+            },
+            {
+              "key": "activeDeg",
+              "label": "clinic.specialties.fields.activeDeg",
+              "type": "number",
+              "required": false,
+              "retired": false,
+              "min": -180,
+              "max": 360,
+              "exclusiveMin": false,
+              "unit": "clinic.specialties.units.degrees"
+            },
+            {
+              "key": "passiveDeg",
+              "label": "clinic.specialties.fields.passiveDeg",
+              "type": "number",
+              "required": false,
+              "retired": false,
+              "min": -180,
+              "max": 360,
+              "exclusiveMin": false,
+              "unit": "clinic.specialties.units.degrees"
+            },
+            {
+              "key": "strength",
+              "label": "clinic.specialties.fields.strength",
+              "type": "choice",
+              "required": false,
+              "retired": false,
+              "choices": [
+                {
+                  "value": "0",
+                  "label": "clinic.specialties.options.0"
+                },
+                {
+                  "value": "1",
+                  "label": "clinic.specialties.options.1"
+                },
+                {
+                  "value": "2",
+                  "label": "clinic.specialties.options.2"
+                },
+                {
+                  "value": "3",
+                  "label": "clinic.specialties.options.3"
+                },
+                {
+                  "value": "4",
+                  "label": "clinic.specialties.options.4"
+                },
+                {
+                  "value": "5",
+                  "label": "clinic.specialties.options.5"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "tests",
+          "label": "clinic.specialties.fields.tests",
+          "type": "rows",
+          "required": false,
+          "retired": false,
+          "maxRows": 40,
+          "fields": [
+            {
+              "key": "test",
+              "label": "clinic.specialties.fields.test",
+              "type": "text",
+              "required": true,
+              "retired": false,
+              "maxLength": 200
+            },
+            {
+              "key": "side",
+              "label": "clinic.specialties.fields.side",
+              "type": "choice",
+              "required": false,
+              "retired": false,
+              "choices": [
+                {
+                  "value": "right",
+                  "label": "clinic.specialties.options.right"
+                },
+                {
+                  "value": "left",
+                  "label": "clinic.specialties.options.left"
+                },
+                {
+                  "value": "midline",
+                  "label": "clinic.specialties.options.midline"
+                }
+              ]
+            },
+            {
+              "key": "result",
+              "label": "clinic.specialties.fields.result",
+              "type": "choice",
+              "required": false,
+              "retired": false,
+              "choices": [
+                {
+                  "value": "positive",
+                  "label": "clinic.specialties.options.positive"
+                },
+                {
+                  "value": "negative",
+                  "label": "clinic.specialties.options.negative"
+                },
+                {
+                  "value": "not_done",
+                  "label": "clinic.specialties.options.not_done"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "function",
+          "label": "clinic.specialties.fields.function",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "notes",
+          "label": "clinic.specialties.fields.notes",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        }
+      ],
+      "measurements": [],
+      "rules": [],
+      "course": {
+        "forms": [
+          "therapy_course"
+        ],
+        "required": false
+      },
+      "suggestions": {
+        "physiotherapy": {
+          "tests.test": [
+            "clinic.specialties.suggestions.Lachman",
+            "clinic.specialties.suggestions.anterior_drawer",
+            "clinic.specialties.suggestions.McMurray",
+            "clinic.specialties.suggestions.Apley",
+            "clinic.specialties.suggestions.Thessaly",
+            "clinic.specialties.suggestions.valgus_stress",
+            "clinic.specialties.suggestions.varus_stress"
+          ]
+        },
+        "orthopedics": {
+          "tests.test": [
+            "clinic.specialties.suggestions.Lachman",
+            "clinic.specialties.suggestions.anterior_drawer",
+            "clinic.specialties.suggestions.McMurray",
+            "clinic.specialties.suggestions.Apley",
+            "clinic.specialties.suggestions.Thessaly",
+            "clinic.specialties.suggestions.valgus_stress",
+            "clinic.specialties.suggestions.varus_stress"
+          ]
+        }
+      }
+    },
+    {
+      "id": "therapy_session",
+      "label": "clinic.specialties.forms.therapy_session",
+      "version": 1,
+      "kind": "entry",
+      "fields": [
+        {
+          "key": "painBefore",
+          "label": "clinic.specialties.fields.painBefore",
+          "type": "int",
+          "required": false,
+          "retired": false,
+          "min": 0,
+          "max": 10,
+          "exclusiveMin": false
+        },
+        {
+          "key": "painAfter",
+          "label": "clinic.specialties.fields.painAfter",
+          "type": "int",
+          "required": false,
+          "retired": false,
+          "min": 0,
+          "max": 10,
+          "exclusiveMin": false
+        },
+        {
+          "key": "treatments",
+          "label": "clinic.specialties.fields.treatments",
+          "type": "multi",
+          "required": false,
+          "retired": false,
+          "choices": [
+            {
+              "value": "exercise",
+              "label": "clinic.specialties.options.exercise"
+            },
+            {
+              "value": "manual_therapy",
+              "label": "clinic.specialties.options.manual_therapy"
+            },
+            {
+              "value": "electrotherapy",
+              "label": "clinic.specialties.options.electrotherapy"
+            },
+            {
+              "value": "ultrasound",
+              "label": "clinic.specialties.options.ultrasound"
+            },
+            {
+              "value": "heat",
+              "label": "clinic.specialties.options.heat"
+            },
+            {
+              "value": "cold",
+              "label": "clinic.specialties.options.cold"
+            },
+            {
+              "value": "laser",
+              "label": "clinic.specialties.options.laser"
+            },
+            {
+              "value": "shockwave",
+              "label": "clinic.specialties.options.shockwave"
+            },
+            {
+              "value": "traction",
+              "label": "clinic.specialties.options.traction"
+            },
+            {
+              "value": "taping",
+              "label": "clinic.specialties.options.taping"
+            },
+            {
+              "value": "other",
+              "label": "clinic.specialties.options.other"
+            }
+          ]
+        },
+        {
+          "key": "details",
+          "label": "clinic.specialties.fields.details",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "tolerance",
+          "label": "clinic.specialties.fields.tolerance",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "homeExercises",
+          "label": "clinic.specialties.fields.homeExercises",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "notes",
+          "label": "clinic.specialties.fields.notes",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        }
+      ],
+      "measurements": [],
+      "rules": [],
+      "course": {
+        "forms": [
+          "therapy_course"
+        ],
+        "required": true
+      }
+    },
+    {
+      "id": "injury_record",
+      "label": "clinic.specialties.forms.injury_record",
+      "version": 1,
+      "kind": "entry",
+      "fields": [
+        {
+          "key": "site",
+          "label": "clinic.specialties.fields.site",
+          "type": "text",
+          "required": true,
+          "retired": false,
+          "maxLength": 200
+        },
+        {
+          "key": "side",
+          "label": "clinic.specialties.fields.side",
+          "type": "choice",
+          "required": false,
+          "retired": false,
+          "choices": [
+            {
+              "value": "right",
+              "label": "clinic.specialties.options.right"
+            },
+            {
+              "value": "left",
+              "label": "clinic.specialties.options.left"
+            },
+            {
+              "value": "midline",
+              "label": "clinic.specialties.options.midline"
+            }
+          ]
+        },
+        {
+          "key": "injuryDate",
+          "label": "clinic.specialties.fields.injuryDate",
+          "type": "date",
+          "required": false,
+          "retired": false
+        },
+        {
+          "key": "type",
+          "label": "clinic.specialties.fields.type",
+          "type": "choice",
+          "required": false,
+          "retired": false,
+          "choices": [
+            {
+              "value": "fracture",
+              "label": "clinic.specialties.options.fracture"
+            },
+            {
+              "value": "dislocation",
+              "label": "clinic.specialties.options.dislocation"
+            },
+            {
+              "value": "sprain",
+              "label": "clinic.specialties.options.sprain"
+            },
+            {
+              "value": "tear",
+              "label": "clinic.specialties.options.tear"
+            },
+            {
+              "value": "other",
+              "label": "clinic.specialties.options.other"
+            }
+          ]
+        },
+        {
+          "key": "openInjury",
+          "label": "clinic.specialties.fields.openInjury",
+          "type": "choice",
+          "required": false,
+          "retired": false,
+          "choices": [
+            {
+              "value": "yes",
+              "label": "clinic.specialties.options.yes"
+            },
+            {
+              "value": "no",
+              "label": "clinic.specialties.options.no"
+            },
+            {
+              "value": "not_assessed",
+              "label": "clinic.specialties.options.not_assessed"
+            }
+          ]
+        },
+        {
+          "key": "treatment",
+          "label": "clinic.specialties.fields.treatment",
+          "type": "choice",
+          "required": false,
+          "retired": false,
+          "choices": [
+            {
+              "value": "observation",
+              "label": "clinic.specialties.options.observation"
+            },
+            {
+              "value": "splint",
+              "label": "clinic.specialties.options.splint"
+            },
+            {
+              "value": "cast",
+              "label": "clinic.specialties.options.cast"
+            },
+            {
+              "value": "operation",
+              "label": "clinic.specialties.options.operation"
+            },
+            {
+              "value": "other",
+              "label": "clinic.specialties.options.other"
+            }
+          ]
+        },
+        {
+          "key": "castAppliedOn",
+          "label": "clinic.specialties.fields.castAppliedOn",
+          "type": "date",
+          "required": false,
+          "retired": false
+        },
+        {
+          "key": "castDueOffOn",
+          "label": "clinic.specialties.fields.castDueOffOn",
+          "type": "date",
+          "required": false,
+          "retired": false
+        },
+        {
+          "key": "description",
+          "label": "clinic.specialties.fields.description",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "notes",
+          "label": "clinic.specialties.fields.notes",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        }
+      ],
+      "measurements": [],
+      "rules": []
+    },
+    {
+      "id": "eye_examination",
+      "label": "clinic.specialties.forms.eye_examination",
+      "version": 1,
+      "kind": "entry",
+      "fields": [
+        {
+          "key": "vaUnaidedRight",
+          "label": "clinic.specialties.fields.vaUnaidedRight",
+          "type": "choice",
+          "required": false,
+          "retired": false,
+          "choices": [
+            {
+              "value": "6/60",
+              "label": "clinic.specialties.options.6/60"
+            },
+            {
+              "value": "6/36",
+              "label": "clinic.specialties.options.6/36"
+            },
+            {
+              "value": "6/24",
+              "label": "clinic.specialties.options.6/24"
+            },
+            {
+              "value": "6/18",
+              "label": "clinic.specialties.options.6/18"
+            },
+            {
+              "value": "6/12",
+              "label": "clinic.specialties.options.6/12"
+            },
+            {
+              "value": "6/9",
+              "label": "clinic.specialties.options.6/9"
+            },
+            {
+              "value": "6/6",
+              "label": "clinic.specialties.options.6/6"
+            },
+            {
+              "value": "6/5",
+              "label": "clinic.specialties.options.6/5"
+            },
+            {
+              "value": "5/60",
+              "label": "clinic.specialties.options.5/60"
+            },
+            {
+              "value": "4/60",
+              "label": "clinic.specialties.options.4/60"
+            },
+            {
+              "value": "3/60",
+              "label": "clinic.specialties.options.3/60"
+            },
+            {
+              "value": "2/60",
+              "label": "clinic.specialties.options.2/60"
+            },
+            {
+              "value": "1/60",
+              "label": "clinic.specialties.options.1/60"
+            },
+            {
+              "value": "CF",
+              "label": "clinic.specialties.options.CF"
+            },
+            {
+              "value": "HM",
+              "label": "clinic.specialties.options.HM"
+            },
+            {
+              "value": "PL",
+              "label": "clinic.specialties.options.PL"
+            },
+            {
+              "value": "NPL",
+              "label": "clinic.specialties.options.NPL"
+            }
+          ]
+        },
+        {
+          "key": "vaCorrectedRight",
+          "label": "clinic.specialties.fields.vaCorrectedRight",
+          "type": "choice",
+          "required": false,
+          "retired": false,
+          "choices": [
+            {
+              "value": "6/60",
+              "label": "clinic.specialties.options.6/60"
+            },
+            {
+              "value": "6/36",
+              "label": "clinic.specialties.options.6/36"
+            },
+            {
+              "value": "6/24",
+              "label": "clinic.specialties.options.6/24"
+            },
+            {
+              "value": "6/18",
+              "label": "clinic.specialties.options.6/18"
+            },
+            {
+              "value": "6/12",
+              "label": "clinic.specialties.options.6/12"
+            },
+            {
+              "value": "6/9",
+              "label": "clinic.specialties.options.6/9"
+            },
+            {
+              "value": "6/6",
+              "label": "clinic.specialties.options.6/6"
+            },
+            {
+              "value": "6/5",
+              "label": "clinic.specialties.options.6/5"
+            },
+            {
+              "value": "5/60",
+              "label": "clinic.specialties.options.5/60"
+            },
+            {
+              "value": "4/60",
+              "label": "clinic.specialties.options.4/60"
+            },
+            {
+              "value": "3/60",
+              "label": "clinic.specialties.options.3/60"
+            },
+            {
+              "value": "2/60",
+              "label": "clinic.specialties.options.2/60"
+            },
+            {
+              "value": "1/60",
+              "label": "clinic.specialties.options.1/60"
+            },
+            {
+              "value": "CF",
+              "label": "clinic.specialties.options.CF"
+            },
+            {
+              "value": "HM",
+              "label": "clinic.specialties.options.HM"
+            },
+            {
+              "value": "PL",
+              "label": "clinic.specialties.options.PL"
+            },
+            {
+              "value": "NPL",
+              "label": "clinic.specialties.options.NPL"
+            }
+          ]
+        },
+        {
+          "key": "vaPinholeRight",
+          "label": "clinic.specialties.fields.vaPinholeRight",
+          "type": "choice",
+          "required": false,
+          "retired": false,
+          "choices": [
+            {
+              "value": "6/60",
+              "label": "clinic.specialties.options.6/60"
+            },
+            {
+              "value": "6/36",
+              "label": "clinic.specialties.options.6/36"
+            },
+            {
+              "value": "6/24",
+              "label": "clinic.specialties.options.6/24"
+            },
+            {
+              "value": "6/18",
+              "label": "clinic.specialties.options.6/18"
+            },
+            {
+              "value": "6/12",
+              "label": "clinic.specialties.options.6/12"
+            },
+            {
+              "value": "6/9",
+              "label": "clinic.specialties.options.6/9"
+            },
+            {
+              "value": "6/6",
+              "label": "clinic.specialties.options.6/6"
+            },
+            {
+              "value": "6/5",
+              "label": "clinic.specialties.options.6/5"
+            },
+            {
+              "value": "5/60",
+              "label": "clinic.specialties.options.5/60"
+            },
+            {
+              "value": "4/60",
+              "label": "clinic.specialties.options.4/60"
+            },
+            {
+              "value": "3/60",
+              "label": "clinic.specialties.options.3/60"
+            },
+            {
+              "value": "2/60",
+              "label": "clinic.specialties.options.2/60"
+            },
+            {
+              "value": "1/60",
+              "label": "clinic.specialties.options.1/60"
+            },
+            {
+              "value": "CF",
+              "label": "clinic.specialties.options.CF"
+            },
+            {
+              "value": "HM",
+              "label": "clinic.specialties.options.HM"
+            },
+            {
+              "value": "PL",
+              "label": "clinic.specialties.options.PL"
+            },
+            {
+              "value": "NPL",
+              "label": "clinic.specialties.options.NPL"
+            }
+          ]
+        },
+        {
+          "key": "sphereRight",
+          "label": "clinic.specialties.fields.sphereRight",
+          "type": "number",
+          "required": false,
+          "retired": false,
+          "min": -40,
+          "max": 40,
+          "exclusiveMin": false,
+          "unit": "clinic.specialties.units.dioptre"
+        },
+        {
+          "key": "cylinderRight",
+          "label": "clinic.specialties.fields.cylinderRight",
+          "type": "number",
+          "required": false,
+          "retired": false,
+          "min": -20,
+          "max": 20,
+          "exclusiveMin": false,
+          "unit": "clinic.specialties.units.dioptre"
+        },
+        {
+          "key": "axisRight",
+          "label": "clinic.specialties.fields.axisRight",
+          "type": "int",
+          "required": false,
+          "retired": false,
+          "min": 0,
+          "max": 180,
+          "exclusiveMin": false,
+          "unit": "clinic.specialties.units.degrees"
+        },
+        {
+          "key": "addRight",
+          "label": "clinic.specialties.fields.addRight",
+          "type": "number",
+          "required": false,
+          "retired": false,
+          "min": 0,
+          "max": 10,
+          "exclusiveMin": false,
+          "unit": "clinic.specialties.units.dioptre"
+        },
+        {
+          "key": "iopMmHgRight",
+          "label": "clinic.specialties.fields.iopMmHgRight",
+          "type": "number",
+          "required": false,
+          "retired": false,
+          "min": 0,
+          "max": 100,
+          "exclusiveMin": false,
+          "unit": "clinic.specialties.units.mmHg"
+        },
+        {
+          "key": "anteriorSegmentRight",
+          "label": "clinic.specialties.fields.anteriorSegmentRight",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "lensRight",
+          "label": "clinic.specialties.fields.lensRight",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "fundusRight",
+          "label": "clinic.specialties.fields.fundusRight",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "vaUnaidedLeft",
+          "label": "clinic.specialties.fields.vaUnaidedLeft",
+          "type": "choice",
+          "required": false,
+          "retired": false,
+          "choices": [
+            {
+              "value": "6/60",
+              "label": "clinic.specialties.options.6/60"
+            },
+            {
+              "value": "6/36",
+              "label": "clinic.specialties.options.6/36"
+            },
+            {
+              "value": "6/24",
+              "label": "clinic.specialties.options.6/24"
+            },
+            {
+              "value": "6/18",
+              "label": "clinic.specialties.options.6/18"
+            },
+            {
+              "value": "6/12",
+              "label": "clinic.specialties.options.6/12"
+            },
+            {
+              "value": "6/9",
+              "label": "clinic.specialties.options.6/9"
+            },
+            {
+              "value": "6/6",
+              "label": "clinic.specialties.options.6/6"
+            },
+            {
+              "value": "6/5",
+              "label": "clinic.specialties.options.6/5"
+            },
+            {
+              "value": "5/60",
+              "label": "clinic.specialties.options.5/60"
+            },
+            {
+              "value": "4/60",
+              "label": "clinic.specialties.options.4/60"
+            },
+            {
+              "value": "3/60",
+              "label": "clinic.specialties.options.3/60"
+            },
+            {
+              "value": "2/60",
+              "label": "clinic.specialties.options.2/60"
+            },
+            {
+              "value": "1/60",
+              "label": "clinic.specialties.options.1/60"
+            },
+            {
+              "value": "CF",
+              "label": "clinic.specialties.options.CF"
+            },
+            {
+              "value": "HM",
+              "label": "clinic.specialties.options.HM"
+            },
+            {
+              "value": "PL",
+              "label": "clinic.specialties.options.PL"
+            },
+            {
+              "value": "NPL",
+              "label": "clinic.specialties.options.NPL"
+            }
+          ]
+        },
+        {
+          "key": "vaCorrectedLeft",
+          "label": "clinic.specialties.fields.vaCorrectedLeft",
+          "type": "choice",
+          "required": false,
+          "retired": false,
+          "choices": [
+            {
+              "value": "6/60",
+              "label": "clinic.specialties.options.6/60"
+            },
+            {
+              "value": "6/36",
+              "label": "clinic.specialties.options.6/36"
+            },
+            {
+              "value": "6/24",
+              "label": "clinic.specialties.options.6/24"
+            },
+            {
+              "value": "6/18",
+              "label": "clinic.specialties.options.6/18"
+            },
+            {
+              "value": "6/12",
+              "label": "clinic.specialties.options.6/12"
+            },
+            {
+              "value": "6/9",
+              "label": "clinic.specialties.options.6/9"
+            },
+            {
+              "value": "6/6",
+              "label": "clinic.specialties.options.6/6"
+            },
+            {
+              "value": "6/5",
+              "label": "clinic.specialties.options.6/5"
+            },
+            {
+              "value": "5/60",
+              "label": "clinic.specialties.options.5/60"
+            },
+            {
+              "value": "4/60",
+              "label": "clinic.specialties.options.4/60"
+            },
+            {
+              "value": "3/60",
+              "label": "clinic.specialties.options.3/60"
+            },
+            {
+              "value": "2/60",
+              "label": "clinic.specialties.options.2/60"
+            },
+            {
+              "value": "1/60",
+              "label": "clinic.specialties.options.1/60"
+            },
+            {
+              "value": "CF",
+              "label": "clinic.specialties.options.CF"
+            },
+            {
+              "value": "HM",
+              "label": "clinic.specialties.options.HM"
+            },
+            {
+              "value": "PL",
+              "label": "clinic.specialties.options.PL"
+            },
+            {
+              "value": "NPL",
+              "label": "clinic.specialties.options.NPL"
+            }
+          ]
+        },
+        {
+          "key": "vaPinholeLeft",
+          "label": "clinic.specialties.fields.vaPinholeLeft",
+          "type": "choice",
+          "required": false,
+          "retired": false,
+          "choices": [
+            {
+              "value": "6/60",
+              "label": "clinic.specialties.options.6/60"
+            },
+            {
+              "value": "6/36",
+              "label": "clinic.specialties.options.6/36"
+            },
+            {
+              "value": "6/24",
+              "label": "clinic.specialties.options.6/24"
+            },
+            {
+              "value": "6/18",
+              "label": "clinic.specialties.options.6/18"
+            },
+            {
+              "value": "6/12",
+              "label": "clinic.specialties.options.6/12"
+            },
+            {
+              "value": "6/9",
+              "label": "clinic.specialties.options.6/9"
+            },
+            {
+              "value": "6/6",
+              "label": "clinic.specialties.options.6/6"
+            },
+            {
+              "value": "6/5",
+              "label": "clinic.specialties.options.6/5"
+            },
+            {
+              "value": "5/60",
+              "label": "clinic.specialties.options.5/60"
+            },
+            {
+              "value": "4/60",
+              "label": "clinic.specialties.options.4/60"
+            },
+            {
+              "value": "3/60",
+              "label": "clinic.specialties.options.3/60"
+            },
+            {
+              "value": "2/60",
+              "label": "clinic.specialties.options.2/60"
+            },
+            {
+              "value": "1/60",
+              "label": "clinic.specialties.options.1/60"
+            },
+            {
+              "value": "CF",
+              "label": "clinic.specialties.options.CF"
+            },
+            {
+              "value": "HM",
+              "label": "clinic.specialties.options.HM"
+            },
+            {
+              "value": "PL",
+              "label": "clinic.specialties.options.PL"
+            },
+            {
+              "value": "NPL",
+              "label": "clinic.specialties.options.NPL"
+            }
+          ]
+        },
+        {
+          "key": "sphereLeft",
+          "label": "clinic.specialties.fields.sphereLeft",
+          "type": "number",
+          "required": false,
+          "retired": false,
+          "min": -40,
+          "max": 40,
+          "exclusiveMin": false,
+          "unit": "clinic.specialties.units.dioptre"
+        },
+        {
+          "key": "cylinderLeft",
+          "label": "clinic.specialties.fields.cylinderLeft",
+          "type": "number",
+          "required": false,
+          "retired": false,
+          "min": -20,
+          "max": 20,
+          "exclusiveMin": false,
+          "unit": "clinic.specialties.units.dioptre"
+        },
+        {
+          "key": "axisLeft",
+          "label": "clinic.specialties.fields.axisLeft",
+          "type": "int",
+          "required": false,
+          "retired": false,
+          "min": 0,
+          "max": 180,
+          "exclusiveMin": false,
+          "unit": "clinic.specialties.units.degrees"
+        },
+        {
+          "key": "addLeft",
+          "label": "clinic.specialties.fields.addLeft",
+          "type": "number",
+          "required": false,
+          "retired": false,
+          "min": 0,
+          "max": 10,
+          "exclusiveMin": false,
+          "unit": "clinic.specialties.units.dioptre"
+        },
+        {
+          "key": "iopMmHgLeft",
+          "label": "clinic.specialties.fields.iopMmHgLeft",
+          "type": "number",
+          "required": false,
+          "retired": false,
+          "min": 0,
+          "max": 100,
+          "exclusiveMin": false,
+          "unit": "clinic.specialties.units.mmHg"
+        },
+        {
+          "key": "anteriorSegmentLeft",
+          "label": "clinic.specialties.fields.anteriorSegmentLeft",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "lensLeft",
+          "label": "clinic.specialties.fields.lensLeft",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "fundusLeft",
+          "label": "clinic.specialties.fields.fundusLeft",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "refractionType",
+          "label": "clinic.specialties.fields.refractionType",
+          "type": "choice",
+          "required": false,
+          "retired": false,
+          "choices": [
+            {
+              "value": "subjective",
+              "label": "clinic.specialties.options.subjective"
+            },
+            {
+              "value": "cycloplegic",
+              "label": "clinic.specialties.options.cycloplegic"
+            },
+            {
+              "value": "final",
+              "label": "clinic.specialties.options.final"
+            }
+          ]
+        },
+        {
+          "key": "iopMethod",
+          "label": "clinic.specialties.fields.iopMethod",
+          "type": "text",
+          "required": false,
+          "retired": false,
+          "maxLength": 200
+        },
+        {
+          "key": "pupillaryDistanceMm",
+          "label": "clinic.specialties.fields.pupillaryDistanceMm",
+          "type": "number",
+          "required": false,
+          "retired": false,
+          "min": 0,
+          "max": 100,
+          "exclusiveMin": false,
+          "unit": "clinic.specialties.units.mm"
+        },
+        {
+          "key": "plan",
+          "label": "clinic.specialties.fields.plan",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "notes",
+          "label": "clinic.specialties.fields.notes",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        }
+      ],
+      "measurements": [],
+      "rules": [
+        "cylinder_axis_right",
+        "cylinder_axis_left"
+      ]
+    },
+    {
+      "id": "diabetes_followup",
+      "label": "clinic.specialties.forms.diabetes_followup",
+      "version": 1,
+      "kind": "entry",
+      "fields": [
+        {
+          "key": "homeReadings",
+          "label": "clinic.specialties.fields.homeReadings",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "hypoglycaemiaEpisodes",
+          "label": "clinic.specialties.fields.hypoglycaemiaEpisodes",
+          "type": "int",
+          "required": false,
+          "retired": false,
+          "min": 0,
+          "max": 1000,
+          "exclusiveMin": false
+        },
+        {
+          "key": "footExamination",
+          "label": "clinic.specialties.fields.footExamination",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "eyeExaminationDate",
+          "label": "clinic.specialties.fields.eyeExaminationDate",
+          "type": "date",
+          "required": false,
+          "retired": false
+        },
+        {
+          "key": "kidneyTestDate",
+          "label": "clinic.specialties.fields.kidneyTestDate",
+          "type": "date",
+          "required": false,
+          "retired": false
+        },
+        {
+          "key": "plan",
+          "label": "clinic.specialties.fields.plan",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "notes",
+          "label": "clinic.specialties.fields.notes",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        }
+      ],
+      "measurements": [
+        "systolic",
+        "diastolic",
+        "weightKg",
+        "glucoseMgDl",
+        "waistCm"
+      ],
+      "rules": []
+    },
+    {
+      "id": "cardiac_investigation",
+      "label": "clinic.specialties.forms.cardiac_investigation",
+      "version": 1,
+      "kind": "entry",
+      "fields": [
+        {
+          "key": "type",
+          "label": "clinic.specialties.fields.type",
+          "type": "choice",
+          "required": true,
+          "retired": false,
+          "choices": [
+            {
+              "value": "ecg",
+              "label": "clinic.specialties.options.ecg"
+            },
+            {
+              "value": "echocardiogram",
+              "label": "clinic.specialties.options.echocardiogram"
+            },
+            {
+              "value": "stress_test",
+              "label": "clinic.specialties.options.stress_test"
+            },
+            {
+              "value": "holter",
+              "label": "clinic.specialties.options.holter"
+            },
+            {
+              "value": "abpm",
+              "label": "clinic.specialties.options.abpm"
+            },
+            {
+              "value": "angiography",
+              "label": "clinic.specialties.options.angiography"
+            },
+            {
+              "value": "other",
+              "label": "clinic.specialties.options.other"
+            }
+          ]
+        },
+        {
+          "key": "ejectionFractionPercent",
+          "label": "clinic.specialties.fields.ejectionFractionPercent",
+          "type": "number",
+          "required": false,
+          "retired": false,
+          "min": 0,
+          "max": 100,
+          "exclusiveMin": false,
+          "unit": "clinic.specialties.units.percent"
+        },
+        {
+          "key": "result",
+          "label": "clinic.specialties.fields.result",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "plan",
+          "label": "clinic.specialties.fields.plan",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "notes",
+          "label": "clinic.specialties.fields.notes",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        }
+      ],
+      "measurements": [
+        "systolic",
+        "diastolic",
+        "pulse"
+      ],
+      "rules": []
+    },
+    {
+      "id": "ent_examination",
+      "label": "clinic.specialties.forms.ent_examination",
+      "version": 1,
+      "kind": "entry",
+      "fields": [
+        {
+          "key": "earRight",
+          "label": "clinic.specialties.fields.earRight",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "earLeft",
+          "label": "clinic.specialties.fields.earLeft",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "nose",
+          "label": "clinic.specialties.fields.nose",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "throat",
+          "label": "clinic.specialties.fields.throat",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "larynx",
+          "label": "clinic.specialties.fields.larynx",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "neck",
+          "label": "clinic.specialties.fields.neck",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "endoscopy",
+          "label": "clinic.specialties.fields.endoscopy",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "plan",
+          "label": "clinic.specialties.fields.plan",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "notes",
+          "label": "clinic.specialties.fields.notes",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        }
+      ],
+      "measurements": [],
+      "rules": []
+    },
+    {
+      "id": "hearing_test",
+      "label": "clinic.specialties.forms.hearing_test",
+      "version": 1,
+      "kind": "entry",
+      "fields": [
+        {
+          "key": "thresholds",
+          "label": "clinic.specialties.fields.thresholds",
+          "type": "rows",
+          "required": false,
+          "retired": false,
+          "maxRows": 40,
+          "fields": [
+            {
+              "key": "side",
+              "label": "clinic.specialties.fields.side",
+              "type": "choice",
+              "required": true,
+              "retired": false,
+              "choices": [
+                {
+                  "value": "right",
+                  "label": "clinic.specialties.options.right"
+                },
+                {
+                  "value": "left",
+                  "label": "clinic.specialties.options.left"
+                }
+              ]
+            },
+            {
+              "key": "conduction",
+              "label": "clinic.specialties.fields.conduction",
+              "type": "choice",
+              "required": true,
+              "retired": false,
+              "choices": [
+                {
+                  "value": "air",
+                  "label": "clinic.specialties.options.air"
+                },
+                {
+                  "value": "bone",
+                  "label": "clinic.specialties.options.bone"
+                }
+              ]
+            },
+            {
+              "key": "frequencyHz",
+              "label": "clinic.specialties.fields.frequencyHz",
+              "type": "choice",
+              "required": true,
+              "retired": false,
+              "choices": [
+                {
+                  "value": "250",
+                  "label": "clinic.specialties.options.250"
+                },
+                {
+                  "value": "500",
+                  "label": "clinic.specialties.options.500"
+                },
+                {
+                  "value": "1000",
+                  "label": "clinic.specialties.options.1000"
+                },
+                {
+                  "value": "2000",
+                  "label": "clinic.specialties.options.2000"
+                },
+                {
+                  "value": "3000",
+                  "label": "clinic.specialties.options.3000"
+                },
+                {
+                  "value": "4000",
+                  "label": "clinic.specialties.options.4000"
+                },
+                {
+                  "value": "6000",
+                  "label": "clinic.specialties.options.6000"
+                },
+                {
+                  "value": "8000",
+                  "label": "clinic.specialties.options.8000"
+                }
+              ]
+            },
+            {
+              "key": "thresholdDb",
+              "label": "clinic.specialties.fields.thresholdDb",
+              "type": "number",
+              "required": true,
+              "retired": false,
+              "min": -20,
+              "max": 140,
+              "exclusiveMin": false,
+              "unit": "clinic.specialties.units.db"
+            }
+          ]
+        },
+        {
+          "key": "tympanogramRight",
+          "label": "clinic.specialties.fields.tympanogramRight",
+          "type": "choice",
+          "required": false,
+          "retired": false,
+          "choices": [
+            {
+              "value": "A",
+              "label": "clinic.specialties.options.A"
+            },
+            {
+              "value": "As",
+              "label": "clinic.specialties.options.As"
+            },
+            {
+              "value": "Ad",
+              "label": "clinic.specialties.options.Ad"
+            },
+            {
+              "value": "B",
+              "label": "clinic.specialties.options.B"
+            },
+            {
+              "value": "C",
+              "label": "clinic.specialties.options.C"
+            },
+            {
+              "value": "not_done",
+              "label": "clinic.specialties.options.not_done"
+            }
+          ]
+        },
+        {
+          "key": "tympanogramLeft",
+          "label": "clinic.specialties.fields.tympanogramLeft",
+          "type": "choice",
+          "required": false,
+          "retired": false,
+          "choices": [
+            {
+              "value": "A",
+              "label": "clinic.specialties.options.A"
+            },
+            {
+              "value": "As",
+              "label": "clinic.specialties.options.As"
+            },
+            {
+              "value": "Ad",
+              "label": "clinic.specialties.options.Ad"
+            },
+            {
+              "value": "B",
+              "label": "clinic.specialties.options.B"
+            },
+            {
+              "value": "C",
+              "label": "clinic.specialties.options.C"
+            },
+            {
+              "value": "not_done",
+              "label": "clinic.specialties.options.not_done"
+            }
+          ]
+        },
+        {
+          "key": "report",
+          "label": "clinic.specialties.fields.report",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "notes",
+          "label": "clinic.specialties.fields.notes",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        }
+      ],
+      "measurements": [],
+      "rules": []
+    },
+    {
+      "id": "urology_visit",
+      "label": "clinic.specialties.forms.urology_visit",
+      "version": 1,
+      "kind": "entry",
+      "fields": [
+        {
+          "key": "symptoms",
+          "label": "clinic.specialties.fields.symptoms",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "urinaryFrequencyDay",
+          "label": "clinic.specialties.fields.urinaryFrequencyDay",
+          "type": "int",
+          "required": false,
+          "retired": false,
+          "min": 0,
+          "max": 100,
+          "exclusiveMin": false
+        },
+        {
+          "key": "nocturia",
+          "label": "clinic.specialties.fields.nocturia",
+          "type": "int",
+          "required": false,
+          "retired": false,
+          "min": 0,
+          "max": 100,
+          "exclusiveMin": false
+        },
+        {
+          "key": "residualVolumeMl",
+          "label": "clinic.specialties.fields.residualVolumeMl",
+          "type": "number",
+          "required": false,
+          "retired": false,
+          "min": 0,
+          "max": 5000,
+          "exclusiveMin": false,
+          "unit": "clinic.specialties.units.ml"
+        },
+        {
+          "key": "prostateVolumeMl",
+          "label": "clinic.specialties.fields.prostateVolumeMl",
+          "type": "number",
+          "required": false,
+          "retired": false,
+          "min": 0,
+          "max": 1000,
+          "exclusiveMin": false,
+          "unit": "clinic.specialties.units.ml"
+        },
+        {
+          "key": "stoneDetails",
+          "label": "clinic.specialties.fields.stoneDetails",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "examination",
+          "label": "clinic.specialties.fields.examination",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "cystoscopyReport",
+          "label": "clinic.specialties.fields.cystoscopyReport",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "plan",
+          "label": "clinic.specialties.fields.plan",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "notes",
+          "label": "clinic.specialties.fields.notes",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        }
+      ],
+      "measurements": [],
+      "rules": []
+    },
+    {
+      "id": "semen_analysis",
+      "label": "clinic.specialties.forms.semen_analysis",
+      "version": 1,
+      "kind": "entry",
+      "fields": [
+        {
+          "key": "abstinenceDays",
+          "label": "clinic.specialties.fields.abstinenceDays",
+          "type": "int",
+          "required": false,
+          "retired": false,
+          "min": 0,
+          "max": 365,
+          "exclusiveMin": false,
+          "unit": "clinic.specialties.units.days"
+        },
+        {
+          "key": "volumeMl",
+          "label": "clinic.specialties.fields.volumeMl",
+          "type": "number",
+          "required": false,
+          "retired": false,
+          "min": 0,
+          "max": 50,
+          "exclusiveMin": false,
+          "unit": "clinic.specialties.units.ml"
+        },
+        {
+          "key": "concentrationMillionPerMl",
+          "label": "clinic.specialties.fields.concentrationMillionPerMl",
+          "type": "number",
+          "required": false,
+          "retired": false,
+          "min": 0,
+          "max": 2000,
+          "exclusiveMin": false,
+          "unit": "clinic.specialties.units.millionMl"
+        },
+        {
+          "key": "totalMotilityPercent",
+          "label": "clinic.specialties.fields.totalMotilityPercent",
+          "type": "number",
+          "required": false,
+          "retired": false,
+          "min": 0,
+          "max": 100,
+          "exclusiveMin": false,
+          "unit": "clinic.specialties.units.percent"
+        },
+        {
+          "key": "progressiveMotilityPercent",
+          "label": "clinic.specialties.fields.progressiveMotilityPercent",
+          "type": "number",
+          "required": false,
+          "retired": false,
+          "min": 0,
+          "max": 100,
+          "exclusiveMin": false,
+          "unit": "clinic.specialties.units.percent"
+        },
+        {
+          "key": "normalFormsPercent",
+          "label": "clinic.specialties.fields.normalFormsPercent",
+          "type": "number",
+          "required": false,
+          "retired": false,
+          "min": 0,
+          "max": 100,
+          "exclusiveMin": false,
+          "unit": "clinic.specialties.units.percent"
+        },
+        {
+          "key": "report",
+          "label": "clinic.specialties.fields.report",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "notes",
+          "label": "clinic.specialties.fields.notes",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        }
+      ],
+      "measurements": [],
+      "rules": []
+    },
+    {
+      "id": "neurology_examination",
+      "label": "clinic.specialties.forms.neurology_examination",
+      "version": 1,
+      "kind": "entry",
+      "fields": [
+        {
+          "key": "consciousness",
+          "label": "clinic.specialties.fields.consciousness",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "cranialNerves",
+          "label": "clinic.specialties.fields.cranialNerves",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "sensation",
+          "label": "clinic.specialties.fields.sensation",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "reflexes",
+          "label": "clinic.specialties.fields.reflexes",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "coordination",
+          "label": "clinic.specialties.fields.coordination",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "gait",
+          "label": "clinic.specialties.fields.gait",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "strength",
+          "label": "clinic.specialties.fields.strength",
+          "type": "rows",
+          "required": false,
+          "retired": false,
+          "maxRows": 40,
+          "fields": [
+            {
+              "key": "limb",
+              "label": "clinic.specialties.fields.limb",
+              "type": "choice",
+              "required": true,
+              "retired": false,
+              "choices": [
+                {
+                  "value": "right_arm",
+                  "label": "clinic.specialties.options.right_arm"
+                },
+                {
+                  "value": "left_arm",
+                  "label": "clinic.specialties.options.left_arm"
+                },
+                {
+                  "value": "right_leg",
+                  "label": "clinic.specialties.options.right_leg"
+                },
+                {
+                  "value": "left_leg",
+                  "label": "clinic.specialties.options.left_leg"
+                }
+              ]
+            },
+            {
+              "key": "grade",
+              "label": "clinic.specialties.fields.grade",
+              "type": "choice",
+              "required": true,
+              "retired": false,
+              "choices": [
+                {
+                  "value": "0",
+                  "label": "clinic.specialties.options.0"
+                },
+                {
+                  "value": "1",
+                  "label": "clinic.specialties.options.1"
+                },
+                {
+                  "value": "2",
+                  "label": "clinic.specialties.options.2"
+                },
+                {
+                  "value": "3",
+                  "label": "clinic.specialties.options.3"
+                },
+                {
+                  "value": "4",
+                  "label": "clinic.specialties.options.4"
+                },
+                {
+                  "value": "5",
+                  "label": "clinic.specialties.options.5"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "plan",
+          "label": "clinic.specialties.fields.plan",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "notes",
+          "label": "clinic.specialties.fields.notes",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        }
+      ],
+      "measurements": [],
+      "rules": []
+    },
+    {
+      "id": "attack_log",
+      "label": "clinic.specialties.forms.attack_log",
+      "version": 1,
+      "kind": "entry",
+      "fields": [
+        {
+          "key": "type",
+          "label": "clinic.specialties.fields.type",
+          "type": "choice",
+          "required": true,
+          "retired": false,
+          "choices": [
+            {
+              "value": "seizure",
+              "label": "clinic.specialties.options.seizure"
+            },
+            {
+              "value": "headache",
+              "label": "clinic.specialties.options.headache"
+            },
+            {
+              "value": "dizziness",
+              "label": "clinic.specialties.options.dizziness"
+            },
+            {
+              "value": "other",
+              "label": "clinic.specialties.options.other"
+            }
+          ]
+        },
+        {
+          "key": "attacks",
+          "label": "clinic.specialties.fields.attacks",
+          "type": "int",
+          "required": false,
+          "retired": false,
+          "min": 1,
+          "max": 10000,
+          "exclusiveMin": false
+        },
+        {
+          "key": "periodStart",
+          "label": "clinic.specialties.fields.periodStart",
+          "type": "date",
+          "required": false,
+          "retired": false
+        },
+        {
+          "key": "periodEnd",
+          "label": "clinic.specialties.fields.periodEnd",
+          "type": "date",
+          "required": false,
+          "retired": false
+        },
+        {
+          "key": "severity",
+          "label": "clinic.specialties.fields.severity",
+          "type": "int",
+          "required": false,
+          "retired": false,
+          "min": 0,
+          "max": 10,
+          "exclusiveMin": false
+        },
+        {
+          "key": "durationText",
+          "label": "clinic.specialties.fields.durationText",
+          "type": "text",
+          "required": false,
+          "retired": false,
+          "maxLength": 200
+        },
+        {
+          "key": "triggers",
+          "label": "clinic.specialties.fields.triggers",
+          "type": "text",
+          "required": false,
+          "retired": false,
+          "maxLength": 200
+        },
+        {
+          "key": "description",
+          "label": "clinic.specialties.fields.description",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "notes",
+          "label": "clinic.specialties.fields.notes",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        }
+      ],
+      "measurements": [],
+      "rules": []
+    },
+    {
+      "id": "wound_followup",
+      "label": "clinic.specialties.forms.wound_followup",
+      "version": 1,
+      "kind": "entry",
+      "fields": [
+        {
+          "key": "site",
+          "label": "clinic.specialties.fields.site",
+          "type": "text",
+          "required": false,
+          "retired": false,
+          "maxLength": 200
+        },
+        {
+          "key": "lengthCm",
+          "label": "clinic.specialties.fields.lengthCm",
+          "type": "number",
+          "required": false,
+          "retired": false,
+          "min": 0,
+          "max": 200,
+          "exclusiveMin": false,
+          "unit": "clinic.specialties.units.cm"
+        },
+        {
+          "key": "widthCm",
+          "label": "clinic.specialties.fields.widthCm",
+          "type": "number",
+          "required": false,
+          "retired": false,
+          "min": 0,
+          "max": 200,
+          "exclusiveMin": false,
+          "unit": "clinic.specialties.units.cm"
+        },
+        {
+          "key": "depthCm",
+          "label": "clinic.specialties.fields.depthCm",
+          "type": "number",
+          "required": false,
+          "retired": false,
+          "min": 0,
+          "max": 200,
+          "exclusiveMin": false,
+          "unit": "clinic.specialties.units.cm"
+        },
+        {
+          "key": "discharge",
+          "label": "clinic.specialties.fields.discharge",
+          "type": "text",
+          "required": false,
+          "retired": false,
+          "maxLength": 200
+        },
+        {
+          "key": "stitchesRemovedOn",
+          "label": "clinic.specialties.fields.stitchesRemovedOn",
+          "type": "date",
+          "required": false,
+          "retired": false
+        },
+        {
+          "key": "description",
+          "label": "clinic.specialties.fields.description",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "plan",
+          "label": "clinic.specialties.fields.plan",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        },
+        {
+          "key": "notes",
+          "label": "clinic.specialties.fields.notes",
+          "type": "long",
+          "required": false,
+          "retired": false,
+          "maxLength": 4000
+        }
+      ],
+      "measurements": [],
+      "rules": []
+    }
+  ]
+}

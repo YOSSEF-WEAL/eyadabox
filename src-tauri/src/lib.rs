@@ -13,7 +13,7 @@ use tauri_plugin_dialog::DialogExt;
 
 const MAX_LOGIN_FAILURES: i64 = 5;
 const LOCK_SECONDS: u64 = 15 * 60;
-const CURRENT_SCHEMA_VERSION: i64 = 10;
+const CURRENT_SCHEMA_VERSION: i64 = 11;
 // Oldest schema whose backups can be restored; initialization then applies the later migrations.
 const MIN_RESTORABLE_SCHEMA_VERSION: i64 = 4;
 const PRIVATE_NOTES_TABLES: [&str; 4] = ["private_notes_keyring", "private_notes_recovery", "private_notes_grants", "patient_private_notes"];
@@ -188,20 +188,30 @@ fn current_user(app: AppHandle, state: State<AuthState>) -> Result<Option<SafeUs
   resolve_session_user(&db, &state.0)
 }
 #[tauri::command]
-fn bootstrap_first_admin(app: AppHandle, state: State<AuthState>, display_name: String, username: String, password: String) -> Result<SafeUser, String> {
+fn bootstrap_first_admin(app: AppHandle, state: State<AuthState>, display_name: String, username: String, password: String, specialty_id: String) -> Result<SafeUser, String> {
+  let user = bootstrap_first_admin_core(&mut open_db(&app)?, &display_name, &username, &password, &specialty_id)?;
+  *state.0.lock().map_err(|_| "AUTH_UNAVAILABLE")? = Some(user.clone());
+  Ok(user)
+}
+fn bootstrap_first_admin_core(db: &mut Connection, display_name: &str, username: &str, password: &str, specialty_id: &str) -> Result<SafeUser, String> {
   let name = display_name.trim().to_owned(); let username = normalize_username(&username);
   if name.is_empty() { return Err("AUTH_DISPLAY_NAME_REQUIRED".into()); }
   if !valid_username(&username) { return Err("AUTH_USERNAME_INVALID".into()); }
   if !valid_password(&password) { return Err("AUTH_PASSWORD_WEAK".into()); }
-  let mut db = open_db(&app)?; let tx = db.transaction().map_err(|_| "AUTH_UNAVAILABLE")?;
+  if !data::specialties::known(specialty_id)? { return Err("SPECIALTY_INVALID".into()); }
+  let tx = db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate).map_err(|_| "AUTH_UNAVAILABLE")?;
   let exists: i64 = tx.query_row("SELECT count(*) FROM staff_users WHERE is_active=1 AND length(trim(password_hash))>0", [], |r| r.get(0)).map_err(|_| "AUTH_UNAVAILABLE")?;
   if exists > 0 { return Err("AUTH_SETUP_COMPLETE".into()); }
   let salt = SaltString::generate(&mut OsRng);
   let hash = Argon2::default().hash_password(password.as_bytes(), &salt).map_err(|_| "AUTH_UNAVAILABLE")?.to_string();
   let id = format!("staff-{}", std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_nanos()); let stamp = now();
   tx.execute("INSERT INTO staff_users (id, username, password_hash, display_name, role, is_active, created_at, updated_at, password_updated_at) VALUES (?1, ?2, ?3, ?4, 'admin', 1, ?5, ?5, ?5)", params![id, username, hash, name, stamp]).map_err(|_| "AUTH_USERNAME_TAKEN")?;
-  audit(&tx, Some(&id), "auth.bootstrap", &id)?; tx.commit().map_err(|_| "AUTH_UNAVAILABLE")?;
-  let user = SafeUser { id, display_name:name, username, role:"admin".into(), avatar_data_url:None, profile_phone:None, profile_bio:None }; start_session(&db, &user)?; *state.0.lock().map_err(|_| "AUTH_UNAVAILABLE")? = Some(user.clone()); Ok(user)
+  data::specialties::bootstrap(&tx, specialty_id)?;
+  audit(&tx, Some(&id), "auth.bootstrap", &id)?;
+  let user = SafeUser { id, display_name:name, username, role:"admin".into(), avatar_data_url:None, profile_phone:None, profile_bio:None };
+  start_session(&tx, &user)?;
+  tx.commit().map_err(|_| "AUTH_UNAVAILABLE")?;
+  Ok(user)
 }
 #[tauri::command]
 fn sign_in(app: AppHandle, state: State<AuthState>, notes: State<data::private_notes::NotesState>, username: String, password: String) -> Result<SafeUser, String> {
@@ -445,6 +455,8 @@ fn validate_restore_candidate(path: &Path, reference: Option<&BTreeMap<i64, Vec<
   if newest >= 8 {for table in ["patient_medical_profiles","patient_measurements"] {if !sqlite_table_exists(&db,table)?{return Err("RESTORE_INCOMPATIBLE_SCHEMA".into());}}}
   if newest >= 9 && (!sqlite_table_exists(&db,"appointment_series")? || !sqlite_column_exists(&db,"appointments","series_id")?) { return Err("RESTORE_INCOMPATIBLE_SCHEMA".into()); }
   if newest >= 10 {for table in ["patient_attachments","patient_attachment_bytes"] {if !sqlite_table_exists(&db,table)?{return Err("RESTORE_INCOMPATIBLE_SCHEMA".into());}}}
+  if newest >= 11 && (!sqlite_table_exists(&db,"clinic_specialties")? || !sqlite_column_exists(&db,"clinic_settings","specialties_revision")?) { return Err("RESTORE_INCOMPATIBLE_SCHEMA".into()); }
+  if newest >= 11 { for column in ["specialty_id","is_primary","position"] { if !sqlite_column_exists(&db,"clinic_specialties",column)? { return Err("RESTORE_INCOMPATIBLE_SCHEMA".into()); } } }
   for version in 1..=newest {
     match rows.get(&version) {
       Some((true, _)) => {}
@@ -869,6 +881,9 @@ pub fn run() {
       database::initialize_database,
       auth_status,
       bootstrap_first_admin,
+      data::specialties::specialties_get,
+      data::specialties::specialties_preview,
+      data::specialties::specialties_save,
       sign_in,
       sign_out,
       current_user,

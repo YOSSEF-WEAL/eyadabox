@@ -1,6 +1,6 @@
 # Task 14 — Clinic specialties
 
-Status: **specified, not implemented**. Research and specification date: 2026-12-27.
+Status: **phase 1 implemented and verified; phases 2–6 pending**. Research and specification date: 2026-12-27.
 Base: `codex/daily-clinic-work` (schema 10). New migrations start at `0011`.
 
 ## 1. Goal
@@ -292,7 +292,7 @@ The settings page shows the preview before confirmation: "will appear", "will be
 
 ## 12. Implementation tasks
 
-- [ ] **Phase 1 — Selection.** Catalogue file and its consistency tests; migration 0011; get/preview/save; setup choice; Settings tab.
+- [x] **Phase 1 — Selection.** Catalogue file and its consistency tests; migration 0011; get/preview/save; setup choice; Settings tab.
 - [ ] **Phase 2 — Measurements.** Migration 0012; extended fields; per-specialty offering; safe correction of old rows; ratio; trend chart.
 - [ ] **Phase 3 — Record engine.** Migration 0013; commands; generic renderer; courses; earlier records; all forms except the special views below.
 - [ ] **Phase 4 — Mothers, children and eyes.** Pregnancy calculations and summary, antenatal rows, growth visit, vaccination history, eye R/L table.
@@ -318,3 +318,41 @@ The settings page shows the preview before confirmation: "will appear", "will be
 - A doctor of each specialty should review its fields and Arabic medical terms. The lists come from public pages and forms, not from observing Egyptian clinics.
 - The owner should get legal advice on Law 151/2020.
 - Later candidates: printing a diet plan or glasses prescription, before/after photo comparison, reviewed vaccination reminders, licensed growth curves, prepaid sessions with billing, custom forms, more specialties.
+
+## 15. Implementation report — phase 1
+
+Branch `codex/clinic-specialties` starts at `876ffd4` on `codex/daily-clinic-work`. That tip already committed this specification and task 13's review follow-up. The tracked tree was clean; only the existing untracked `.mece/` directory was present and it remains untouched.
+
+Phase-1 commit: `feat: add clinic specialty selection with shared catalogue` (the commit containing this report). **This is a completed phase checkpoint, not completion of task 14. Phases 2–6 have not started.** Current schema is **11**; minimum restorable schema remains **4**.
+
+### Changes and files
+
+- `src/features/specialties/catalogue.json` defines all 16 specialties, 35 version-1 forms, fields and nested rows, required flags, limits, choices, course links, specialty-specific suggestions, psychiatry's treatment-plan label/home-programme restriction, and 20 ordered measurement fields. These are definitions for the later phases; the new forms and extra measurements are not yet writable. Rust embeds this exact file with `include_str!`; TypeScript imports it. Catalogue types, ordered-union helpers, selection validation, typed repository/service and stable error mapping live beside it.
+- `src-tauri/migrations/0011_clinic_specialties.sql` adds only `clinic_specialties`, its single-primary/position constraints, the explicit `general` seed, and `clinic_settings.specialties_revision`. No practitioner text is interpreted. Migrations 0001–0010, dependencies, Tauri configuration, CSP, capabilities and `REQUIRED_TABLES` are unchanged.
+- `src-tauri/src/data/specialties.rs` implements `specialties_get` for all saved-session roles and admin-only `specialties_preview`/`specialties_save`. The latter commands resolve fresh authorization and selection under IMMEDIATE transactions. Unknown/duplicate IDs, more than five additional choices, damaged selections and stale revisions fail closed. Preview returns added/hidden forms and measurement fields in catalogue order; hidden-record counts use only form IDs, with no values read. Before schema 13 those counts are zero because no clinical-record tables exist. Once those tables exist, both are counted. Save modifies only the selection and its revision, with an IDs-only audit in the same transaction; patient and clinical rows are not rewritten.
+- `src-tauri/src/lib.rs` and `database.rs` register schema 11 and its commands. Restore checks the new table/columns only for schema 11 onward, preserving schema-4–10 compatibility. Bootstrap now takes a required known specialty and saves it alongside the first administrator, audit and session in one IMMEDIATE transaction. A failure in any part leaves no partial setup.
+- `src/components/specialties/{SpecialtySelect,SpecialtySettings}.tsx`, `src/pages/AuthPages/ClinicAuth.tsx`, the auth provider/service and the existing Settings page add an initially empty required setup choice and the Specialty tab. The tab supports one primary and up to five additional choices, explicit preview followed by confirmation, kept-record counts, a suggestion to add a specialty when both are served, and explicit reload after a conflict. Refused saves preserve the choices. Obsolete initial loads are ignored; loaded choices are not reset by changing language. Settings access remains administrator-only as before; page access was not widened.
+- English/Arabic labels, units, options, suggestions, helper text and errors are in `src/locales/{en,ar}/common.json`. Existing translation values are unchanged. The controlled select uses the existing Label and theme styling because the template Select owns its value internally and cannot safely reflect a conflict reload. Existing Checkbox/Button primitives are reused, with logical utilities and dark variants. No global provider or package was added.
+
+### Exact verification
+
+| Check | Before changes | After phase 1 |
+| --- | --- | --- |
+| `cargo test --manifest-path src-tauri/Cargo.toml --lib -j 1` | 149 passed, 0 failed, 1 ignored benchmark | 160 passed, 0 failed, 1 ignored benchmark |
+| `npm test` | 102 passed, 0 failed/skipped | 106 passed, 0 failed/skipped |
+| `npx tsc --noEmit -p tsconfig.app.json` | passed | passed |
+| `npm run lint` | 0 errors, 5 existing warnings | 0 errors, same 5 warnings |
+
+The added **11 native tests** cover: shared catalogue/type/label consistency; every role and revoked/expired/deactivated/uncredentialed sessions; native ID/duplicate/count/primary constraints; union preview and metadata-only hidden counts; midway and audit rollback; two admins on separate connections saving the same revision; every schema 4–10 upgraded/restored to general with every existing table's old column values unchanged; a current backup retaining its own primary/additional choices/revision; missing version-specific table/columns; migration interruption/retry; bootstrap validation and audit/session failure rollback; unchanged medical/patient/practitioner rows across switching; and every existing Danger Zone cleanup retaining specialty selection/revision. All database files are temporary or in memory and temporary directories are removed through a checked cleanup guard.
+
+The added **4 frontend tests** cover all catalogue translation references and matching English/Arabic key sets; a real TypeScript compile of the JSON literal against its declared types plus the Rust shared-file reference; selection bounds and canonical form/measurement unions; separate preview/save calls and an IDs-only service projection; and required setup forwarding/no default plus bilingual errors. The Rust catalogue parser denies unrecognized definition properties. The previously ignored 500 MB benchmark was not rerun because this phase changes no attachment/backup IO path. Independent Rust/frontend/type/lint checks ran in parallel. `git diff --check` and protected-file comparisons pass.
+
+### Remaining work and limits
+
+There is no phase-1 specification deviation. Bootstrap's session insertion was moved inside its existing transaction so a session failure cannot leave a half-completed setup. The controlled select is a local UI choice, not a new dependency or provider. No additional medical field, rule, diagnosis, grading, vaccine schedule, dose or device-setting recommendation was added beyond the specification.
+
+**Not implemented or tested yet:** migration 0012 and extended measurement persistence/correction/trends; migration 0013 and the record engine/forms/earlier-records views; inactive-form create/update/delete refusal; linked course/appointment validation; malformed clinical `values_json`; entry-plus-measurement rollback; pregnancy calculations; child history/age views; fixed eye columns; tooth chart/history and dental workflows; and the complete 16 × 15 switch-and-return matrix over clinical courses, entries and measurements. These belong to phases 2–6. The current ordinary medical screen is unchanged by selecting a specialty until phase 2 adds field offering. A full task-14 release is therefore not ready.
+
+No running app or screen was opened. Setup navigation, native window interactions, Arabic/RTL/dark appearance, keyboard interactions, restore restart and desktop print preview remain unverified manually. No build, packaging, app launch, real `com.eyadabox.clinicdesk` data access, dependency installation, version change, tag, push, merge or release was performed.
+
+Doctors from each specialty still need to review the catalogue fields, units, choice labels and Arabic terminology before release. The catalogue follows the supplied specification; it is not a clinical recommendation. Future structured records and the current medical data are **not encrypted**; psychiatry conversation content must remain in the existing encrypted confidential notes. No change was made to that encryption or its permissions.

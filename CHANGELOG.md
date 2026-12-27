@@ -4,6 +4,7 @@
 
 ### Added
 
+- Clinic specialty selection during first setup and in an administrator Settings tab, with a shared 16-specialty catalogue, change preview, confirmation and stale-edit protection. Specialty-specific records and measurement screens are pending later phases.
 - Patient attachments stored in SQLite, with native type/size checks, clinician-only image preview/copy/delete, and metadata access for reception. Files are not encrypted.
 - Backup settings show current attachment size; large file and backup operations run in background workers.
 - Repeated appointments with editable previews, atomic group saving, series badges and protected this/later cancellation.
@@ -14,6 +15,7 @@
 
 ### Changed
 
+- Schema 11 stores clinic specialty choices and their revision; older supported databases become general practice without changing existing records. First setup now commits the specialty, administrator and session atomically.
 - Schema 10 separates attachment metadata from file BLOBs; supported schema-4 and later backups still restore and upgrade.
 - Schema 9 adds appointment series links; schema-4 and later supported backups still restore and upgrade.
 - Schema 6 adds practitioner time off. Schema-4 and schema-5 backups can still restore and upgrade.

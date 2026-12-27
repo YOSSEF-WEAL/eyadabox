@@ -31,7 +31,7 @@ The initial UI languages are English and Arabic. The selected interface language
 | [08](tasks/08-local-auth-and-onboarding.md) | Local authentication and first-run onboarding | Implemented — onboarding, persistent expiring sessions, role access, admin staff credentials, and profile password change; runtime verification pending user-authorized command |
 | [12](tasks/12-appointment-ranges.md) | Appointment ranges and joined labels | Implemented — native period queries, bounded dashboard preview, complete overdue notifications, efficient schedule reads and Arabic calendar locales; runtime visual checklist pending |
 | [13](tasks/13-daily-clinic-work.md) | Daily clinic work | Implemented — all five daily-work phases, schema 10, role-checked attachments and native transactional workflows; desktop/manual checklist pending |
-| [14](tasks/14-clinic-specialties.md) | Clinic specialties | Specified, not implemented — 16 specialties, 35 clinical forms, safe switching that keeps old records |
+| [14](tasks/14-clinic-specialties.md) | Clinic specialties | Phase 1 implemented — shared catalogue, schema 11, atomic setup choice and admin selection preview/save; phases 2–6 pending |
 
 Each task contains scope, implementation details, dependencies, and acceptance criteria. A task is not marked complete until its acceptance criteria have been verified without running a build unless the user explicitly asks for one.
 

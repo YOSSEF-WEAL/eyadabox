@@ -7,7 +7,7 @@ use tauri::{AppHandle, Manager};
 pub struct Startup(pub Result<(), String>);
 pub struct Ready(pub Mutex<bool>);
 
-pub const MIGRATIONS: [(&str, &str); 10] = [
+pub const MIGRATIONS: [(&str, &str); 11] = [
     (
         "create_clinic_core_schema",
         include_str!("../migrations/0001_clinic_core_schema.sql"),
@@ -45,6 +45,7 @@ pub const MIGRATIONS: [(&str, &str); 10] = [
         include_str!("../migrations/0009_appointment_series.sql"),
     ),
     ("add_patient_attachments", include_str!("../migrations/0010_patient_attachments.sql")),
+    ("add_clinic_specialties", include_str!("../migrations/0011_clinic_specialties.sql")),
 ];
 pub const HISTORY: &str = "CREATE TABLE IF NOT EXISTS _sqlx_migrations (
     version BIGINT PRIMARY KEY,

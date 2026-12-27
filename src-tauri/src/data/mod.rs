@@ -12,6 +12,7 @@ pub mod staff;
 pub mod time_off;
 pub mod queue;
 pub mod medical;
+pub mod specialties;
 
 use crate::SafeUser;
 use rusqlite::{Connection, Params, Row};
